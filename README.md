@@ -4,6 +4,8 @@ A two-player couch shooter where **every shot is a piece of you**.
 
 Open `index.html` in any modern browser. There's no build step and nothing to install.
 
+The arena is rendered in 3D with WebGL ([three.js](https://threejs.org), loaded from cdnjs). You get lit, squishy blobs with real shadows, tall pillars, a floating black-hole core with a spinning accretion disc, gem-like shards, and the camera pushes in when someone pops. The **3D on/off** button (in the top bar, or the pause menu on phones) switches to a flat 2D view for slower devices. If WebGL or the library isn't available, for example when playing offline, the game falls back to 2D automatically. Gameplay is identical in both views.
+
 ## The twist
 
 - **Your ammo is your body.** Firing tears mass off your blob. Tap for small fast pellets, or hold to charge and hurl a big slow chunk.
