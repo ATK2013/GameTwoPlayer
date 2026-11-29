@@ -26,4 +26,11 @@ Drop below 5 mass and you pop. First to 3 rounds wins.
 
 **Gamepads:** the left stick moves, the right stick aims, `RT`/`A` shoots, `LB`/`B` dashes and `Start` pauses. With one pad connected it controls NOX. With two, each player gets one.
 
-**Touch:** each player gets one half of the screen. Drag anywhere in your half to move, and use the SHOOT and DASH buttons in your corner.
+## On a phone or tablet
+
+Open the same page on a phone. The scoreboard and controls switch to touch automatically.
+
+- **Upright (tabletop mode):** lay the phone flat between the two players. The arena rotates so SOL plays from the bottom edge and NOX from the top. Each player's controls, score and banners face them.
+- **Sideways:** SOL takes the left half and NOX the right.
+
+Drag anywhere on your side to move. Tap **SHOOT** for a pellet, hold it to charge, or drag from the button to aim by hand. Without a drag, the shot goes the way you're moving, with generous aim assist. Tap **DASH** to dash. The phone vibrates on hits, pops and eruptions where the browser allows it, and the pause menu has a fullscreen button.
