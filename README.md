@@ -1,10 +1,81 @@
 # SHED
 
-A two-player couch shooter where **every shot is a piece of you**.
+A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and eight modes, including a 15-player battle royale around a supermassive black hole and a first-person hide and seek.
 
-Open `index.html` in any modern browser. There's no build step and nothing to install.
+Open `index.html` in any modern browser. There's no build step and nothing to install. The scripts live in `js/`:
 
-The arena is rendered in 3D with WebGL ([three.js](https://threejs.org), loaded from cdnjs). You get lit, squishy blobs with real shadows, tall pillars, a floating black-hole core with a spinning accretion disc, gem-like shards, and the camera pushes in when someone pops. The **3D on/off** button (in the top bar, or the pause menu on phones) switches to a flat 2D view for slower devices. If WebGL or the library isn't available, for example when playing offline, the game falls back to 2D automatically. Gameplay is identical in both views.
+| File | What it holds |
+|---|---|
+| `js/core.js` | Shared pieces: audio, keyboard, gamepad, mouse and touch input, skins, the 3D blob, guns, the black hole, menus and the app switcher |
+| `js/lobby.js` | The front end: 3D party stage, mode picker, locker, party bar, matchmaking |
+| `js/royale.js` | One engine with settings for the six arena modes |
+| `js/hideseek.js` | First-person hide and seek |
+| `js/duel.js` | The original Classic Duel |
+
+Everything is rendered with WebGL ([three.js](https://threejs.org) r128 from cdnjs). The new modes need WebGL. Classic Duel falls back to 2D without it.
+
+**Players:** everything is local. One or two people play on the same device, on a shared keyboard, gamepads or one phone. Bots fill every other slot, so "15 players" means you, an optional second player in split screen, and up to 14 bots. There's no online play because the game is a static page with no server.
+
+## The lobby
+
+- **Play:** pick a mode, a party size (Solo, Duo, Trio, Squad, or up to 7) and bot skill (Chill, Normal, Sweaty). Your party stands on pedestals in front of a black hole. Bots fill the empty party slots.
+- **Player 2 joins** by pressing `.`, pressing `A` on a second gamepad, or tapping the Join card. Names are editable on the party cards.
+- **Locker:** 13 skins in four rarities (Common, Rare, Epic, Legendary), all unlocked. Each has its own pattern and some have accessories: crown, halo, top hat, horns, antennae, visor, orbiting moon and more. Player 1 and Player 2 each pick their own.
+- `Enter` starts matchmaking. Your choices are remembered.
+
+## Modes
+
+| Mode | Players | What's different |
+|---|---|---|
+| **Battle Royale** | 15 | Ride a comet around the map and press shoot to drop. Loot guns at named landmarks, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. |
+| **Bullet Royale** | 15 | The fast one: a smaller map, a zone that runs about 2.4× faster, more starting mass, and everyone lands with an Epic gun. Two to three minutes. |
+| **Lance Only** | 15 | Railguns only. Everyone starts light, so a couple of hits pop anyone. |
+| **Wandering Hole** | 15 | The black hole drifts across the map. Singularity guns are common. |
+| **Horizon Rumble** | 7 v 7 | Team deathmatch around a fixed black hole. Respawn in 4 seconds. First team to 30 pops. |
+| **Gorge** | 12 | Free for all. Mass rains from the sky for three minutes and the biggest blob at the end wins. Respawns on. |
+| **Hide & Seek** | 4–8 | First person in a maze under a black hole sky. See below. |
+| **Classic Duel** | 2 | The original one-screen 1v1, described below. |
+
+### Guns
+
+Shooting always costs your own mass, and misses turn into food, so every gun is a different way to spend yourself. You carry the Pebbler plus two found guns. Rarity raises damage and lowers mass cost.
+
+| Gun | How it works |
+|---|---|
+| Pebbler | Tap for pellets, hold to hurl a big chunk |
+| Spray | Fast automatic fire with a wide spread |
+| Scatter | Seven pellets that die off quickly. Brutal up close |
+| Lance | Railgun shot that goes through several blobs |
+| Lobber | Arcs over cover and bursts where it lands |
+| Leech | Short beam that drinks the target's mass into you |
+| Singularity | Fires a tiny black hole that pulls in blobs, shards and bullets, then bursts |
+
+Big blobs still swallow smaller enemies on contact, dashing rams, the hole bends bullets, and the zone dissolves you outside it.
+
+### Hide & Seek
+
+One player is the seeker and carries the only gun. A bolt hits instantly and catches a hider in one shot. The seeker counts with eyes closed for 12 seconds while everyone else runs into the maze. Hiders win if anyone is still hidden when the 2:30 timer ends.
+
+- **Hiders** sprint on a stamina bar and can drop a **decoy** (swap key) that runs off down a corridor and fools the seeker.
+- **The seeker** sprints too and can send out a **pulse** (swap key) that shows every hider within range through walls for a few seconds.
+- Hiders hear a heartbeat when the seeker gets close. Caught players watch the hunt from a ghost camera.
+- Pick the seeker in the lobby: random, Player 1, Player 2 or a bot.
+
+## Controls in the new modes
+
+| | Player 1 | Player 2 |
+|---|---|---|
+| Move | `W A S D` | Arrow keys |
+| Shoot / drop from the comet | `F` or left mouse | `.` |
+| Dash (sprint in Hide & Seek) | `G` or right mouse | `/` |
+| Swap gun, pick up (decoy or pulse in Hide & Seek) | `R` | `,` |
+| Aim | Mouse, or the way you move, with aim assist | The way you move, with aim assist |
+
+In Hide & Seek, up/down moves and left/right turns. When playing alone, click the view to use the mouse to look, then `A`/`D` strafe. `Esc` pauses and `M` toggles sound. **Gamepad:** the left stick moves, the right stick aims (or looks), `RT` shoots, `LB` dashes, `Y` swaps and `Start` pauses. **Touch:** drag on the left side to move and use the on-screen buttons. In Hide & Seek, drag the right side to look. Two players on one phone get a split screen: lay it flat and each person gets the half nearest them, facing them.
+
+# Classic Duel
+
+The original mode: two blobs, one screen, first to 3 rounds. It keeps its fixed SOL (amber) and NOX (violet) colours, so skins apply only to the new modes. The **3D on/off** button switches the duel to a flat 2D view for slower devices, and it falls back to 2D on its own when WebGL isn't available.
 
 ## The twist
 
