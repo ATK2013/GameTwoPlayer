@@ -121,10 +121,20 @@ const regenBots = () => { const names = S.botNames(6); partyBots = names.map(n =
 regenBots();
 let tab = 'play', lockerFor = 0, mmTimer = null, joinBounce = [0, 0, 0, 0, 0, 0, 0];
 
+const NET = S.net;
+const netClient = () => NET && NET.role === 'client' && NET.online;
+const netHost = () => NET && NET.role === 'host';
+const shownMode = () => (netClient() && NET.lobby ? S.mode(NET.lobby.mode) : S.mode(P.mode));
 function partyMembers() {
-  const m = S.mode(P.mode);
+  const m = shownMode();
+  if (netClient()) {
+    // a joined player sees the host's lobby
+    const L = NET.lobby || { host: { name: 'Host', skin: 'ember' }, list: [] };
+    return [{ kind: 'net', name: L.host.name, skin: L.host.skin, note: 'Host' }, ...L.list.map(x => x.id === NET.me ? { kind: 'p1', name: P.p1.name || 'SOL', skin: P.p1.skin } : { kind: 'net', name: x.name, skin: x.skin, note: 'Online' })];
+  }
   const out = [{ kind: 'p1', name: P.p1.name || 'SOL', skin: P.p1.skin }];
   if (P.p2Joined || m.id === 'duel') out.push({ kind: 'p2', name: P.p2.name || 'NOX', skin: P.p2.skin });
+  if (netHost()) for (const x of NET.list()) out.push({ kind: 'net', name: x.name, skin: x.skin, note: 'Online', netId: x.id });
   let size = out.length;
   if (m.party) size = Math.max(P.teamSize, out.length);
   if (m.fixedParty) size = m.fixedParty;
@@ -282,7 +292,7 @@ function seg(el, items, cur, onPick) {
   });
 }
 function refresh() {
-  const m = S.mode(P.mode);
+  const m = shownMode();
   if (P.p2Joined && m.party && P.teamSize < 2) P.teamSize = 2;
   $('modeFamily').textContent = m.family; $('modeName').textContent = m.name; $('modeTag').textContent = m.tag;
   $('modeMeta').innerHTML = m.meta.map(x => `<span>${x}</span>`).join('');
@@ -301,9 +311,13 @@ function refresh() {
   $('fieldBots').hidden = m.id === 'duel';
   seg($('segBots'), SKILLS.map((l, i) => ({ label: l, value: i })), P.bots, v => { P.bots = v; S.saveProfile(); refresh(); });
   const needs3D = m.app !== 'duel' && !S.gl();
-  $('playSub').textContent = needs3D ? 'Needs WebGL' : S.touchOn ? m.name : 'Enter · ' + m.name;
-  $('playBtn').disabled = needs3D; $('playBtn').style.opacity = needs3D ? 0.5 : 1;
-  renderParty(); renderLocker(); syncBlobs();
+  const offline = netHost() && NET.list().length && m.app !== 'royale';
+  const blocked = needs3D || netClient() || offline;
+  $('playSub').textContent = needs3D ? 'Needs WebGL' : netClient() ? 'Waiting for the host' : offline ? 'Online plays the royale modes' : S.touchOn ? m.name : 'Enter · ' + m.name;
+  $('playBtn').disabled = blocked; $('playBtn').style.opacity = blocked ? 0.5 : 1;
+  $('changeMode').hidden = netClient();
+  renderParty(); renderLocker(); syncBlobs(); renderOnline();
+  if (netHost()) NET.syncLobby();
 }
 function renderParty() {
   const bar = $('partyBar'); bar.innerHTML = '';
@@ -313,6 +327,10 @@ function renderParty() {
     const cv = document.createElement('canvas'); S.skinSwatch(cv, S.skin(p.skin), 40); c.appendChild(cv);
     if (p.kind === 'bot') {
       c.insertAdjacentHTML('beforeend', `<b style="font:800 13px var(--f-display)">${p.name}</b><small>Bot · fills slot ${i + 1}</small>`);
+    } else if (p.kind === 'net') {
+      const b = document.createElement('b'); b.style.font = '800 13px var(--f-display)'; b.textContent = p.name;
+      const sm = document.createElement('small'); sm.textContent = p.note || 'Online';
+      c.append(b, sm);
     } else {
       const who = p.kind === 'p1' ? 'p1' : 'p2';
       const inp = document.createElement('input'); inp.maxLength = 10; inp.value = P[who].name; inp.setAttribute('aria-label', (who === 'p1' ? 'Player 1' : 'Player 2') + ' name');
@@ -326,7 +344,7 @@ function renderParty() {
     }
     bar.appendChild(c);
   });
-  if (!P.p2Joined && m.id !== 'duel') {
+  if (!P.p2Joined && m.id !== 'duel' && !netClient()) {
     const j = document.createElement('div'); j.className = 'pcard join'; j.setAttribute('role', 'button'); j.tabIndex = 0;
     j.innerHTML = `<span style="grid-row:span 2;font:900 22px var(--f-display);width:40px;text-align:center">+</span><b>Player 2</b><small>${S.touchOn ? 'Tap to join (split screen)' : 'Press . or a gamepad A'}</small>`;
     j.addEventListener('click', join2); j.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); join2(); } });
@@ -383,16 +401,60 @@ function openModes() {
 }
 
 // ----------------------------------------------------------------------
+//  online pane
+// ----------------------------------------------------------------------
+function renderOnline() {
+  if (!NET) return;
+  const role = NET.role, joined = netClient();
+  $('onDot').hidden = !(role === 'host' ? NET.list().length : joined);
+  $('onIdle').hidden = !!role;
+  $('onLeave').hidden = !role;
+  $('onHostBox').hidden = role !== 'host';
+  $('onClientBox').hidden = !(role === 'client' && $('onReplyOut').value && !joined);
+  $('onStatus').textContent = NET.status || (role ? '' : 'Play with friends on other devices. One of you hosts, everyone else joins.');
+  $('onError').hidden = !NET.error; $('onError').textContent = NET.error || '';
+  if (role === 'host') {
+    $('onRoomWrap').hidden = !NET.code; $('onRoomCode').textContent = NET.code || '';
+    $('onRoomNote').textContent = NET.code ? 'Friends open this same page, go to Online and type the code under Join a game.'
+      : NET.roomAvailable === false ? 'Room codes need the published page. Here, invite friends with a code below.' : 'Getting a room code…';
+    if (NET.roomAvailable === false) $('onManual').open = true;
+  }
+  if (!NET.supported) { $('onHost').disabled = $('onJoin').disabled = $('onAnswer').disabled = true; $('onStatus').textContent = 'This browser cannot connect to other players.'; }
+  const list = $('onList'); list.innerHTML = '';
+  const add = (name, me, note) => { const li = document.createElement('li'); li.textContent = name + (note ? ' · ' + note : ''); if (me) li.className = 'me'; list.appendChild(li); };
+  if (role === 'host') { add(P.p1.name || 'SOL', true, 'host'); for (const x of NET.list()) add(x.name, false); }
+  else if (joined && NET.lobby) { add(NET.lobby.host.name, false, 'host'); for (const x of NET.lobby.list) add(x.id === NET.me ? (P.p1.name || 'SOL') : x.name, x.id === NET.me); }
+}
+const copy = async (el, btn) => { try { await navigator.clipboard.writeText(el.value); btn.textContent = 'Copied'; } catch (e) { el.select(); btn.textContent = 'Select and copy'; } setTimeout(() => { btn.textContent = btn.dataset.label; }, 1600); };
+const guard = async (fn) => { try { await fn(); } catch (e) { if (!NET.error) { NET.error = e && e.message && e.message.length < 120 ? e.message : 'That did not work. Try again'; NET.emit(); } } };
+function wireOnline() {
+  if (!NET) return;
+  NET.on(() => { if (S.current === 'lobby') refresh(); else renderOnline(); });
+  for (const id of ['onCopy', 'onCopyReply']) $(id).dataset.label = $(id).textContent;
+  $('onHost').addEventListener('click', () => guard(async () => { S.unlockAudio(); S.sfx.select(); $('onInviteOut').value = ''; await NET.host(); }));
+  $('onJoin').addEventListener('click', () => guard(async () => { S.unlockAudio(); S.sfx.select(); $('onReplyOut').value = ''; await NET.joinRoom($('onCode').value); }));
+  $('onCode').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('onJoin').click(); });
+  for (const id of ['onInvite', 'onReply']) $(id).addEventListener('keydown', e => e.stopPropagation());
+  $('onAnswer').addEventListener('click', () => guard(async () => { S.unlockAudio(); $('onReplyOut').value = await NET.answerInvite($('onInvite').value); renderOnline(); }));
+  $('onMakeInvite').addEventListener('click', () => guard(async () => { const c = await NET.invite(); $('onInviteOut').value = c; $('onInviteOut').hidden = false; $('onCopy').hidden = false; }));
+  $('onCopy').addEventListener('click', () => copy($('onInviteOut'), $('onCopy')));
+  $('onCopyReply').addEventListener('click', () => copy($('onReplyOut'), $('onCopyReply')));
+  $('onAccept').addEventListener('click', () => guard(async () => { await NET.acceptReply($('onReply').value); $('onReply').value = ''; }));
+  $('onLeave').addEventListener('click', () => { NET.leave(); $('onReplyOut').value = ''; $('onInviteOut').value = ''; $('onInviteOut').hidden = $('onCopy').hidden = true; refresh(); });
+}
+
+// ----------------------------------------------------------------------
 //  matchmaking and launch
 // ----------------------------------------------------------------------
 function launchCfg() {
   const m = S.mode(P.mode); const mem = partyMembers();
-  const humans = mem.filter(x => x.kind !== 'bot').map(x => ({ name: x.name, skin: x.skin, idx: x.kind === 'p1' ? 0 : 1 }));
-  return { mode: m.id, teamSize: m.party ? Math.max(P.teamSize, humans.length) : (m.fixedParty || 1), skill: P.bots, humans,
+  const humans = mem.filter(x => x.kind === 'p1' || x.kind === 'p2').map(x => ({ name: x.name, skin: x.skin, idx: x.kind === 'p1' ? 0 : 1 }));
+  const remotes = netHost() && m.app === 'royale' ? NET.list().map(x => ({ name: x.name, skin: x.skin, netId: x.id })) : [];
+  return { mode: m.id, teamSize: m.party ? Math.max(P.teamSize, humans.length) : (m.fixedParty || 1), skill: P.bots, humans, remotes, net: remotes.length ? 'host' : null,
     partyBots: mem.filter(x => x.kind === 'bot').map(x => ({ name: x.name, skin: x.skin })), players: m.id === 'hide' ? Math.max(P.hidePlayers, humans.length + 1) : m.players, seeker: P.seeker };
 }
 function play() {
-  if (!$('matchmaking').hidden || !$('modeSelect').hidden) return;
+  if (!$('matchmaking').hidden || !$('modeSelect').hidden || $('playBtn').disabled) return;
   const m = S.mode(P.mode); S.unlockAudio();
   if (m.app === 'duel') { S.sfx.select(); setTimeout(() => S.switchTo('duel'), 0); return; }
   if (!S.gl()) return;
@@ -401,9 +463,9 @@ function play() {
   cfg.otherNames = others;
   $('mmMode').textContent = m.name; $('mmList').innerHTML = ''; $('matchmaking').hidden = false;
   S.sfx.whoosh();
-  const total = cfg.players; let have = Math.min(total, cfg.humans.length + cfg.partyBots.length);
+  const names = [...cfg.humans.map(h => h.name), ...cfg.remotes.map(h => h.name), ...cfg.partyBots.map(b => b.name)];
+  const total = cfg.players; let have = Math.min(total, names.length);
   const show = () => { $('mmCount').textContent = `${have} / ${total} players`; };
-  const names = [...cfg.humans.map(h => h.name), ...cfg.partyBots.map(b => b.name)];
   for (const n of names) { const li = document.createElement('li'); li.textContent = n; $('mmList').appendChild(li); }
   show();
   let k = 0; const step = Math.max(14, 1300 / Math.max(1, total - have));
@@ -432,6 +494,7 @@ function wire() {
   $('playBtn').addEventListener('click', play);
   $('lbSound').addEventListener('click', () => { S.unlockAudio(); S.setMuted(!S.muted); });
   $('matchmaking').addEventListener('click', cancelMM);
+  wireOnline();
 }
 
 let t0 = 0;

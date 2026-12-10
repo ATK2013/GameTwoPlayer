@@ -249,6 +249,25 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
 .how-grid .ctl { background: var(--ground); }
 .how-grid p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 
+.on-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ally, #4fd8a5); margin-left: 6px; vertical-align: middle; }
+.on-status { margin: 0; color: var(--text); }
+.on-err { margin: 0; color: var(--danger); font-weight: 700; }
+.on-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.on-box { display: grid; gap: 10px; align-content: start; background: var(--ground); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.on-box h3 { margin: 0; font: 800 16px var(--f-display); }
+.on-box p { margin: 0; color: var(--muted); }
+.on-row { display: flex; gap: 8px; }
+.on-row input { flex: 1; min-width: 0; font: 900 22px var(--f-display); letter-spacing: .2em; text-transform: uppercase; text-align: center; }
+.on-box input, .on-box textarea { color: var(--text); background: var(--panel-solid); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.on-box textarea { font: 600 11px var(--f-mono); resize: vertical; width: 100%; box-sizing: border-box; word-break: break-all; }
+.on-code { display: grid; justify-items: start; }
+.on-code small { color: var(--muted); font: 700 11px var(--f-body); letter-spacing: .08em; text-transform: uppercase; }
+.on-code b { font: 900 44px var(--f-display); letter-spacing: .18em; }
+.on-steps { display: grid; gap: 8px; margin-top: 10px; }
+.on-box summary { cursor: pointer; font-weight: 700; }
+.on-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.on-list li { font: 700 12px var(--f-body); padding: 5px 11px; border-radius: 999px; background: var(--panel-solid); border: 1px solid var(--line); }
+.on-list li.me { border-color: var(--sol); }
 .ov { position: fixed; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; overflow: auto;
   padding: calc(var(--safe-t) + 16px) max(16px, var(--safe-r)) calc(var(--safe-b) + 16px) max(16px, var(--safe-l));
   background: color-mix(in srgb, var(--ground) 70%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -314,6 +333,7 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
     <div class="lb-logo">SHED</div>
     <nav class="lb-tabs" aria-label="Lobby sections">
       <button class="lb-tab on" data-tab="play" type="button">Play</button>
+      <button class="lb-tab" data-tab="online" type="button">Online<i class="on-dot" id="onDot" hidden></i></button>
       <button class="lb-tab" data-tab="locker" type="button">Locker</button>
       <button class="lb-tab" data-tab="how" type="button">How<span class="lb-long"> to play</span></button>
     </nav>
@@ -340,6 +360,47 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
       <div class="field" id="fieldPlayers" hidden><label>Players <b id="playersLabel">6</b></label><div class="seg" id="segPlayers"></div></div>
       <div class="field" id="fieldSeeker" hidden><label>Seeker</label><div class="seg" id="segSeeker"></div></div>
       <div class="field" id="fieldBots"><label>Bot skill</label><div class="seg" id="segBots"></div></div>
+    </aside>
+    <aside class="lb-panel" data-pane="online" hidden>
+      <div class="ov-head"><h2>Play online</h2><button class="btn ghost" id="onLeave" type="button" hidden>Leave</button></div>
+      <p class="on-status" id="onStatus">Play with friends on other devices. One of you hosts, everyone else joins.</p>
+      <p class="on-err" id="onError" hidden></p>
+      <div class="on-grid" id="onIdle">
+        <div class="on-box">
+          <h3>Host a game</h3>
+          <p>Friends join your lobby. You pick the mode and press Play, and bots fill every other slot.</p>
+          <button class="btn" id="onHost" type="button">Host</button>
+        </div>
+        <div class="on-box">
+          <h3>Join a game</h3>
+          <div class="on-row"><input id="onCode" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" aria-label="Room code"><button class="btn" id="onJoin" type="button">Join</button></div>
+          <label class="note" for="onInvite">Or paste an invite code from the host</label>
+          <textarea id="onInvite" rows="2" spellcheck="false" placeholder="SHED1…"></textarea>
+          <button class="btn ghost" id="onAnswer" type="button">Answer invite</button>
+        </div>
+      </div>
+      <div class="on-box" id="onHostBox" hidden>
+        <div class="on-code" id="onRoomWrap" hidden><small>Room code</small><b id="onRoomCode">····</b></div>
+        <p class="note" id="onRoomNote"></p>
+        <details id="onManual">
+          <summary>Invite with a code instead</summary>
+          <div class="on-steps">
+            <button class="btn ghost" id="onMakeInvite" type="button">Make an invite code</button>
+            <textarea id="onInviteOut" rows="3" readonly spellcheck="false" aria-label="Invite code" hidden></textarea>
+            <button class="chip" id="onCopy" type="button" hidden>Copy invite</button>
+            <label class="note" for="onReply">Your friend pastes it under Join a game and sends back a reply code. Paste it here:</label>
+            <textarea id="onReply" rows="2" spellcheck="false" placeholder="Reply code"></textarea>
+            <button class="btn ghost" id="onAccept" type="button">Connect</button>
+          </div>
+        </details>
+      </div>
+      <div class="on-box" id="onClientBox" hidden>
+        <label class="note" for="onReplyOut">Send this reply code back to the host</label>
+        <textarea id="onReplyOut" rows="3" readonly spellcheck="false"></textarea>
+        <button class="chip" id="onCopyReply" type="button">Copy reply</button>
+      </div>
+      <ul class="on-list" id="onList"></ul>
+      <p class="note">Online play covers the six royale modes, for up to 8 people plus bots. The host's browser runs the match. Browsers connect directly and use a public STUN server to find each other, and some strict networks block that.</p>
     </aside>
     <aside class="lb-panel" data-pane="locker" hidden>
       <div class="ov-head"><h2>Locker</h2><div class="seg" id="segLockerFor"></div></div>
@@ -526,6 +587,7 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/core.js"></script>
 <script src="js/duel.js"></script>
+<script src="js/net.js"></script>
 <script src="js/lobby.js"></script>
 <script src="js/royale.js"></script>
 <script src="js/hideseek.js"></script>

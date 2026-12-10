@@ -633,7 +633,8 @@ S.resultsCard = {
   show(r) {
     this.r = r; $('resEyebrow').textContent = r.eyebrow || ''; $('resPlace').textContent = r.place || '';
     $('resPlace').style.color = r.color || 'var(--text)'; $('resTitle').textContent = r.title || '';
-    $('resBody').innerHTML = (r.rows || []).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+    const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    $('resBody').innerHTML = (r.rows || []).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
     $('mResults').hidden = false;
   },
   hide() { $('mResults').hidden = true; },
@@ -681,7 +682,8 @@ S.switchTo = (name, cfg) => {
 // main loop for everything except the duel, which keeps its own
 let last = performance.now();
 function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  S.rawDt = Math.min(0.25, (now - last) / 1000);
+  const dt = Math.min(0.05, S.rawDt); last = now;
   if (S.current && S.current !== 'duel') {
     S.pollPads(S.profile && S.profile.p2Joined);
     const app = S.apps[S.current];
@@ -690,6 +692,22 @@ function loop(now) {
   S.tapped.clear(); S.mouse.wheel = 0;
   requestAnimationFrame(loop);
 }
+
+// an online host keeps its match running while its tab is hidden, or everyone else would freeze.
+// Hidden tabs pause animation frames, so a small worker supplies the ticks instead.
+let bgWorker = null, bgTimer = null, bgLast = 0;
+function bgTick() {
+  if (!document.hidden) { bgLast = 0; return; }
+  const app = S.current && S.apps[S.current]; if (!app || !app.bgFrame) return;
+  const now = performance.now(), dt = bgLast ? Math.min(0.25, (now - bgLast) / 1000) : 0.033; bgLast = now;
+  try { app.bgFrame(dt); } catch (e) { console.error(e); }
+}
+S.keepAlive = on => {
+  if (on && !bgWorker && !bgTimer) {
+    try { bgWorker = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], { type: 'text/javascript' }))); bgWorker.onmessage = bgTick; }
+    catch (e) { bgWorker = null; bgTimer = setInterval(bgTick, 33); }
+  } else if (!on) { if (bgWorker) bgWorker.terminate(); if (bgTimer) clearInterval(bgTimer); bgWorker = bgTimer = null; }
+};
 
 // the player profile: names, skins, party, chosen mode
 S.profile = Object.assign({ p1: { name: 'SOL', skin: 'ember' }, p2: { name: 'NOX', skin: 'nightshade' }, p2Joined: false, mode: 'royale', teamSize: 1, bots: 1, hidePlayers: 6, seeker: 'random' }, S.store.get('profile', {}));
