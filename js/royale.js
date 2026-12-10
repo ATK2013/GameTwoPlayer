@@ -15,7 +15,8 @@ const ZONE = [
   { wait: 26, shrink: 25, r: 0.14, dps: 6 }, { wait: 20, shrink: 20, r: 0.06, dps: 9 }, { wait: 15, shrink: 40, r: 0, dps: 14 },
 ];
 const MODE = {
-  royale: { mapR: 2100, drop: true, zone: true, mass: 60, h0: 140, h1: 560, tm: 1, orbit: 26, loot: 95, pois: 8 },
+  // the big one: 100 players on a map ten times wider (a hundred times the area) than the variants
+  royale: { mapR: 21000, drop: true, zone: true, mass: 60, h0: 420, h1: 1700, tm: 2, orbit: 40, loot: 720, pois: 36, glideT: 10, glideSp: 1700, maxShards: 9000, food: 6000, feed: 45, big: true },
   bullet: { mapR: 1400, drop: true, zone: true, mass: 80, h0: 110, h1: 360, tm: 0.42, orbit: 13, loot: 55, pois: 5, startRarity: 2, dashMul: 0.5, speedMul: 1.12 },
   lance: { mapR: 1600, drop: true, zone: true, mass: 34, h0: 120, h1: 420, tm: 0.62, orbit: 18, loot: 45, pois: 6, only: 'lance', costMul: 0.6 },
   wander: { mapR: 2100, drop: true, zone: true, mass: 60, h0: 190, h1: 330, tm: 0.85, orbit: 24, loot: 95, pois: 8, moving: true, sing: 5 },
@@ -23,6 +24,14 @@ const MODE = {
   gorge: { mapR: 1300, drop: false, zone: false, mass: 40, h0: 170, h1: 170, loot: 36, pois: 0, respawn: 3, limit: 180, rain: true, ffa: true, lootRespawn: 12, decayAt: 400 },
 };
 const POI_NAMES = ['Gloopy Gulch', 'Wobble Woods', 'Crystal Crater', 'Splat Station', 'Ooze Oasis', 'Jelly Junction', 'Drip Docks', 'Squish Spires', 'Puddle Plaza', 'Mochi Mesa'];
+const POI_A = ['Gloopy', 'Wobble', 'Crystal', 'Splat', 'Ooze', 'Jelly', 'Drip', 'Squish', 'Puddle', 'Mochi', 'Fizzy', 'Sticky', 'Gooey', 'Bouncy', 'Murky', 'Sparkle', 'Slushy', 'Wiggly', 'Syrup', 'Custard'];
+const POI_B = ['Gulch', 'Woods', 'Crater', 'Station', 'Oasis', 'Junction', 'Docks', 'Spires', 'Plaza', 'Mesa', 'Hollow', 'Falls', 'Ridge', 'Lagoon', 'Fields', 'Bluffs', 'Grotto', 'Market', 'Harbor', 'Peaks'];
+function poiNames(n, rng) {
+  if (n <= POI_NAMES.length) return POI_NAMES.slice(0, n);
+  const used = new Set(POI_NAMES), out = POI_NAMES.slice();
+  while (out.length < n) { const nm = rng.pick(POI_A) + ' ' + rng.pick(POI_B); if (!used.has(nm)) { used.add(nm); out.push(nm); } }
+  return out;
+}
 const GUN_SCORE = { pebbler: 0, spray: 2, scatter: 2, lance: 2.2, lobber: 1.8, leech: 1.5, singularity: 2.5 };
 const PREF_RANGE = { pebbler: 300, spray: 280, scatter: 130, lance: 560, lobber: 380, leech: 190, singularity: 380 };
 const SKILL = [ { err: 0.32, react: 0.65, lead: 0.3, dodge: 0 }, { err: 0.16, react: 0.35, lead: 0.7, dodge: 0.15 }, { err: 0.06, react: 0.16, lead: 1, dodge: 0.45 } ];
@@ -199,14 +208,22 @@ function buildMap() {
   const M = G.M, rng = S.rng((Math.random() * 1e9) | 0);
   const add = (x, z, r, type, h) => { const o = { x, z, r, type, h: h || r, rot: rng.range(0, TAU), col: rng.next() }; G.obstacles.push(o); addObs(o); return o; };
   // points of interest
-  const nP = M.pois;
+  const nP = M.pois, names = poiNames(nP, rng);
   const a0 = rng.range(0, TAU);
   for (let i = 0; i < nP; i++) {
-    const a = a0 + i / nP * TAU + rng.range(-0.2, 0.2);
-    const d = rng.range(M.h1 + 420, M.mapR - 280);
-    const poi = { name: POI_NAMES[i % POI_NAMES.length], x: Math.cos(a) * d, z: Math.sin(a) * d, r: rng.range(170, 240), kind: i % 4 };
+    let a = a0 + i / nP * TAU + rng.range(-0.2, 0.2), d = rng.range(M.h1 + 420, M.mapR - 280);
+    if (M.big) {
+      // spread landmarks over the whole disc, keeping them apart
+      const lo = (M.h1 + 900) / M.mapR, hi = (M.mapR - 700) / M.mapR;
+      for (let tries = 0; tries < 60; tries++) {
+        a = rng.range(0, TAU); d = Math.sqrt(rng.range(lo * lo, hi * hi)) * M.mapR;
+        const x = Math.cos(a) * d, z = Math.sin(a) * d;
+        if (G.pois.every(q => Math.hypot(q.x - x, q.z - z) > 3000)) break;
+      }
+    }
+    const poi = { name: names[i], x: Math.cos(a) * d, z: Math.sin(a) * d, r: rng.range(170, 240) * (M.big ? 1.5 : 1), kind: i % 4 };
     G.pois.push(poi);
-    const k = rng.int(5, 8);
+    const k = rng.int(5, 8) * (M.big ? 2 : 1);
     for (let j = 0; j < k; j++) {
       const b = j / k * TAU + rng.range(-0.2, 0.2), rr = poi.r * rng.range(0.75, 1.1);
       const type = poi.kind === 0 ? 'crystal' : poi.kind === 1 ? 'tree' : poi.kind === 2 ? 'pillar' : 'rock';
@@ -237,12 +254,13 @@ function buildMap() {
   while (G.loot.length < M.loot) { const s = freeSpot((M.moving ? M.h0 : M.h1) + 120); addLoot(s.x, s.z, pickGun(rng.next), pickRarity(M.only ? 0.15 : 0)); G.lootSpots.push(s); }
   for (const l of G.loot) if (M.only) l.r = Math.max(1, l.r);
   // starting food
-  for (let i = 0; i < M.mapR * M.mapR / 9000; i++) { const s = freeSpot(M.h0 + 100, 10); addShard(s.x, s.z, rand(1, 3), null, 0, 0, null); }
+  const food = M.food || M.mapR * M.mapR / 9000;
+  for (let i = 0; i < food; i++) { const s = freeSpot(M.h0 + 100, 10); addShard(s.x, s.z, rand(1, 3), null, 0, 0, null); }
 }
 
-function addLoot(x, z, id, r) { const l = { x, z, id, r, t: rand(0, 9), alive: true, mesh: null }; G.loot.push(l); if (R) lootMesh(l); return l; }
+function addLoot(x, z, id, r) { const l = { x, z, id, r, t: rand(0, 9), alive: true, mesh: null }; G.loot.push(l); return l; }
 function addShard(x, z, m, col, vx = 0, vz = 0, noPick = null, y = 0, vy = 0) {
-  if (G.shards.length > 1500) { const old = G.shards.shift(); void old; }
+  if (G.shards.length > (G.M.maxShards || 1500)) G.shards.shift();
   G.shards.push({ x, z, y, vy, vx, vz, m, r: 2.5 + Math.sqrt(m) * 2.4, col: col || S.COL.core, noPick, t: 0, spin: rand(0, 9) });
 }
 function burstShards(x, z, total, col, noPick, speed = 260) {
@@ -480,7 +498,7 @@ function cycle(p) {
 // ----------------------------------------------------------------------
 function startGlide(p) {
   const c = G.comet;
-  p.state = 'glide'; p.x = c.x; p.z = c.z; p.y = 900; p.glide = 3.6; p.vx = 0; p.vz = 0;
+  p.state = 'glide'; p.x = c.x; p.z = c.z; p.y = 900; p.glide = G.M.glideT || 3.6; p.vx = 0; p.vz = 0;
   if (p.blob) p.blob.root.visible = true;
   if (p.human >= 0) S.sfx.whoosh();
 }
@@ -499,12 +517,12 @@ function updatePlayer(p, inp, dt) {
   const M = G.M;
   if (p.state === 'orbit') { if (inp.fireP || (p.human < 0 && G.comet.t >= p.dropAt) || G.comet.t > M.orbit * 0.97) startGlide(p); return; }
   if (p.state === 'glide') {
-    const sp = 650;
+    const sp = M.glideSp || 650, gT = M.glideT || 3.6;
     const k = 1 - Math.exp(-4 * dt);
     p.vx += (inp.mx * sp - p.vx) * k; p.vz += (inp.mz * sp - p.vz) * k;
     p.x += p.vx * dt; p.z += p.vz * dt;
     const d = Math.hypot(p.x, p.z); if (d > M.mapR - 40) { p.x *= (M.mapR - 40) / d; p.z *= (M.mapR - 40) / d; }
-    p.glide -= dt; p.y = Math.max(0, 900 * (p.glide / 3.6));
+    p.glide -= dt; p.y = Math.max(0, 900 * (p.glide / gT));
     if (Math.hypot(inp.mx, inp.mz) > 0.2) p.aim = Math.atan2(inp.mz, inp.mx);
     if (p.glide <= 0) land(p);
     return;
@@ -635,31 +653,62 @@ function updateOrbs(dt) {
     return true;
   });
 }
+// shards live in a coarse grid so 100 players and thousands of shards stay cheap
+const SC = 160;
+function buildShardGrid() {
+  const g = new Map();
+  for (const s of G.shards) { if (s.m <= 0.01) continue; const k = gridKey(Math.floor(s.x / SC), Math.floor(s.z / SC)); let a = g.get(k); if (!a) g.set(k, a = []); a.push(s); }
+  G.sgrid = g;
+}
+function nearShards(x, z, r, fn) {
+  if (!G.sgrid) return;
+  const x0 = Math.floor((x - r) / SC), x1 = Math.floor((x + r) / SC), z0 = Math.floor((z - r) / SC), z1 = Math.floor((z + r) / SC);
+  for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const a = G.sgrid.get(gridKey(cx, cz)); if (a) for (const s of a) if (s.m > 0.01) fn(s); }
+}
 function updateShards(dt) {
   const keep = [];
-  const ps = G.players.filter(p => alive(p) && p.state === 'ground');
+  const hx = G.hole.x, hz = G.hole.z, hr = G.hole.r;
   for (const s of G.shards) {
     if (s.m <= 0.01) continue;
     s.t += dt;
     if (s.y > 0 || s.vy) { s.vy -= 1200 * dt; s.y += s.vy * dt; if (s.y <= 0) { s.y = 0; s.vy = 0; } }
-    const k = Math.exp(-3 * dt); s.vx *= k; s.vz *= k;
-    const dhx = G.hole.x - s.x, dhz = G.hole.z - s.z, dh = Math.hypot(dhx, dhz);
-    if (dh < G.hole.r * 2.2) { const a = 260 * (1 - dh / (G.hole.r * 2.2)) + 30; s.vx += dhx / dh * a * dt; s.vz += dhz / dh * a * dt; }
-    s.x += s.vx * dt; s.z += s.vz * dt;
-    if (dh < G.hole.r) { G.holeEaten += s.m; continue; }
-    if (s.y <= 1 && s.t > 0.25) {
-      let took = false;
-      for (const p of ps) {
-        if (s.noPick === p && s.t < 1.2) continue;
-        const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz);
-        if (d < p.r + s.r) { p.mass += s.m; took = true; if (p.human >= 0) S.sfx.pickup(G.pickN = ((G.pickN || 0) + 1) % 24); break; }
-        if (d < p.r + 46) { s.vx += dx / d * 260 * dt * 3; s.vz += dz / d * 260 * dt * 3; }
-      }
-      if (took) continue;
+    const dhx = hx - s.x, dhz = hz - s.z;
+    if (Math.abs(dhx) < hr * 2.2 && Math.abs(dhz) < hr * 2.2) {
+      const dh = Math.hypot(dhx, dhz);
+      if (dh < hr) { G.holeEaten += s.m; continue; }
+      if (dh < hr * 2.2) { const a = 260 * (1 - dh / (hr * 2.2)) + 30; s.vx += dhx / dh * a * dt; s.vz += dhz / dh * a * dt; }
+    }
+    if (s.vx || s.vz) {
+      const k = Math.exp(-3 * dt); s.vx *= k; s.vz *= k;
+      s.x += s.vx * dt; s.z += s.vz * dt;
+      if (Math.abs(s.vx) + Math.abs(s.vz) < 0.5) { s.vx = 0; s.vz = 0; }
     }
     keep.push(s);
   }
   G.shards = keep;
+  buildShardGrid();
+  for (const p of G.players) {
+    if (!alive(p) || p.state !== 'ground') continue;
+    nearShards(p.x, p.z, p.r + 60, s => {
+      if (s.y > 1 || s.t <= 0.25 || (s.noPick === p && s.t < 1.2)) return;
+      const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz);
+      if (d < p.r + s.r) { p.mass += s.m; s.m = 0; if (p.human >= 0) S.sfx.pickup(G.pickN = ((G.pickN || 0) + 1) % 24); }
+      else if (d < p.r + 46) { s.vx += dx / d * 780 * dt; s.vz += dz / d * 780 * dt; }
+    });
+  }
+}
+// on the big map, food keeps appearing around whoever is still alive
+function feedTheWorld(dt) {
+  const M = G.M; if (!M.feed) return;
+  const live = G.players.filter(p => alive(p) && p.state === 'ground'); if (!live.length) return;
+  G.feedAcc = (G.feedAcc || 0) + dt * M.feed;
+  while (G.feedAcc >= 1) {
+    G.feedAcc--;
+    const p = live[Math.floor(Math.random() * live.length)];
+    const a = rand(0, TAU), d = rand(500, 1700), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
+    if (Math.hypot(x, z) > M.mapR - 60 || Math.hypot(x - G.hole.x, z - G.hole.z) < G.hole.r + 120 || insideObs(x, z, 12)) continue;
+    addShard(x, z, rand(1, 3), null);
+  }
 }
 
 // ----------------------------------------------------------------------
@@ -671,7 +720,13 @@ function botInput(p, dt) {
   const inp = { mx: 0, mz: 0, fire: false, dash: false, swap: false, aim: null, aimDist: null };
   if (p.state === 'orbit') return inp;
   if (p.state === 'glide') {
-    if (B.landX == null) { const poi = G.pois.length && Math.random() < 0.6 ? G.pois[Math.floor(Math.random() * G.pois.length)] : null; const s = poi ? freeSpot(0, 30, poi.x, poi.z, poi.r) : freeSpot(M.h1 + 200); B.landX = s.x; B.landZ = s.z; }
+    if (B.landX == null) {
+      const reach = (M.glideSp || 650) * (M.glideT || 3.6) * 0.8;
+      const near = G.pois.filter(q => Math.hypot(q.x - p.x, q.z - p.z) < reach);
+      const poi = near.length && Math.random() < 0.6 ? near[Math.floor(Math.random() * near.length)] : null;
+      const s = poi ? freeSpot(0, 30, poi.x, poi.z, poi.r) : M.big ? freeSpot(M.h1 + 200, 40, p.x, p.z, reach) : freeSpot(M.h1 + 200);
+      B.landX = s.x; B.landZ = s.z;
+    }
     const dx = B.landX - p.x, dz = B.landZ - p.z, d = Math.hypot(dx, dz); if (d > 20) { inp.mx = dx / d * Math.min(1, d / 200); inp.mz = dz / d * Math.min(1, d / 200); }
     return inp;
   }
@@ -708,7 +763,7 @@ function botInput(p, dt) {
     }
     if (!goal) {
       let bs = null, bd = 380;
-      for (const s of G.shards) { if (s.y > 2) continue; const d = Math.hypot(s.x - p.x, s.z - p.z) - s.m * 6; if (d < bd) { bd = d; bs = s; } }
+      nearShards(p.x, p.z, 440, s => { if (s.y > 2) return; const d = Math.hypot(s.x - p.x, s.z - p.z) - s.m * 6; if (d < bd) { bd = d; bs = s; } });
       if (bs) goal = { x: bs.x, z: bs.z, mode: 'eat' };
     }
     if (!goal) {
@@ -717,7 +772,8 @@ function botInput(p, dt) {
     }
     if (!goal) {
       if (B.mode !== 'wander' || Math.hypot(B.tx - p.x, B.tz - p.z) < 80 || B.stuck > 4) {
-        const c = z && z.state !== 'pre' ? freeSpot(0, 30, z.x, z.z, Math.max(100, z.r * 0.7)) : freeSpot(G.hole.r + 300);
+        const c = M.big ? (() => { const s = freeSpot(G.hole.r + 300, 30, p.x, p.z, 2600); if (z && z.state !== 'pre' && Math.hypot(s.x - z.x, s.z - z.z) > z.r * 0.8) return freeSpot(0, 30, lerp(p.x, z.x, 0.35), lerp(p.z, z.z, 0.35), 1500); return s; })()
+          : z && z.state !== 'pre' ? freeSpot(0, 30, z.x, z.z, Math.max(100, z.r * 0.7)) : freeSpot(G.hole.r + 300);
         B.tx = c.x; B.tz = c.z;
       }
       goal = { x: B.tx, z: B.tz, mode: 'wander' };
@@ -857,6 +913,7 @@ function step(dt) {
   updateBullets(dt);
   updateOrbs(dt);
   updateShards(dt);
+  feedTheWorld(dt);
   if (M.rain) { G.rainAcc += dt * 26; while (G.rainAcc >= 1) { G.rainAcc--; const s = freeSpot(M.h0 + 60, 6); const big = Math.random() < 0.05; addShard(s.x, s.z, big ? rand(6, 10) : rand(1, 3.2), S.SKINS[Math.floor(Math.random() * S.SKINS.length)].accent, 0, 0, null, rand(300, 600), -200); } }
   if (G.lootQueue) { G.lootQueue = G.lootQueue.filter(q => { if (G.t < q.t) return true; const s = G.lootSpots[Math.floor(Math.random() * G.lootSpots.length)] || freeSpot(M.h0 + 200); addLoot(s.x, s.z, pickGun(), pickRarity(G.mode === 'rumble' ? 0.05 : 0)); return false; }); }
   for (const pt of G.parts) { pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt; pt.vy -= 300 * dt; pt.vx *= 0.97; pt.vz *= 0.97; }
@@ -942,20 +999,20 @@ function buildScene() {
   const sun = new T.DirectionalLight(0xfff0dd, 0.95); sun.castShadow = !S.lowPower;
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0012; Object.assign(sun.shadow.camera, { near: 10, far: 3000 });
   scene.add(sun); scene.add(sun.target); R.sun = sun;
-  const sky = new T.Mesh(new T.SphereGeometry(10000, 40, 20), new T.MeshBasicMaterial({ map: tx.stars, side: T.BackSide, fog: false, depthWrite: false })); scene.add(sky);
+  const sky = new T.Mesh(new T.SphereGeometry(10000, 40, 20), new T.MeshBasicMaterial({ map: tx.stars, side: T.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; scene.add(sky); R.sky = sky;
   // ground with zone, grid, hole glow and map edge drawn in the shader
-  R.gu = { uZone: { value: new T.Vector3(0, 0, 1e6) }, uNext: { value: new T.Vector3(0, 0, 0) }, uHole: { value: new T.Vector3(0, 0, M.h0) }, uMapR: { value: M.mapR }, uTime: { value: 0 }, uNextOn: { value: 0 },
+  R.gu = { uZone: { value: new T.Vector3(0, 0, 1e6) }, uNext: { value: new T.Vector3(0, 0, 0) }, uHole: { value: new T.Vector3(0, 0, M.h0) }, uMapR: { value: M.mapR }, uTime: { value: 0 }, uNextOn: { value: 0 }, uGridFade: { value: 1 },
     uGridC: { value: new T.Color(S.COL.grid) }, uDanger: { value: new T.Color(S.COL.danger) }, uCore: { value: new T.Color(S.COL.core) } };
   const gm = new T.MeshStandardMaterial({ color: 0x221b36, roughness: 0.92 });
   gm.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, R.gu);
     sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vWP;\nuniform vec3 uZone; uniform vec3 uNext; uniform vec3 uHole; uniform float uMapR; uniform float uTime; uniform float uNextOn; uniform vec3 uGridC; uniform vec3 uDanger; uniform vec3 uCore;\n' + sh.fragmentShader
+    sh.fragmentShader = 'varying vec3 vWP;\nuniform vec3 uZone; uniform vec3 uNext; uniform vec3 uHole; uniform float uMapR; uniform float uTime; uniform float uNextOn; uniform float uGridFade; uniform vec3 uGridC; uniform vec3 uDanger; uniform vec3 uCore;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec2 wp = vWP.xz;
         vec2 gg = abs(fract(wp / 140.0) - 0.5) * 140.0;
         float gln = 1.0 - smoothstep(0.0, 2.2, min(gg.x, gg.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, uGridC, gln * 0.5);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uGridC, gln * 0.5 * uGridFade);
         float dhh = length(wp - uHole.xy) - uHole.z;
         diffuseColor.rgb = mix(diffuseColor.rgb, uCore, exp(-max(dhh, 0.0) / (uHole.z * 0.55)) * 0.5);`)
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
@@ -986,12 +1043,16 @@ function buildScene() {
     trunk: { geo: new T.CylinderGeometry(0.3, 0.42, 1, 8), mat: new T.MeshStandardMaterial({ color: 0x3a2d4f, roughness: 0.8 }), cols: ['#3a2d4f'] },
     canopy: { geo: new T.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat: new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25, transparent: true, opacity: 0.55, emissive: 0x150a25, side: T.DoubleSide, depthWrite: false }), cols: ['#ff7eb6', '#4fd8a5', '#7cc8ff', '#ffc23d'] },
   };
-  const lists = { rock: [], crystal: [], pillar: [], trunk: [], canopy: [] };
-  for (const o of G.obstacles) { if (o.type === 'tree') { lists.trunk.push(o); lists.canopy.push(o); } else lists[o.type].push(o); }
+  // obstacles are batched per tile so the big map only draws what is near each camera
+  const TILE = 3200, tiles = new Map();
+  const tileOf = o => { const k = Math.floor(o.x / TILE) + ',' + Math.floor(o.z / TILE); let t = tiles.get(k); if (!t) tiles.set(k, t = { x: (Math.floor(o.x / TILE) + 0.5) * TILE, z: (Math.floor(o.z / TILE) + 0.5) * TILE, lists: { rock: [], crystal: [], pillar: [], trunk: [], canopy: [] }, meshes: [] }); return t; };
+  for (const o of G.obstacles) { const L = tileOf(o).lists; if (o.type === 'tree') { L.trunk.push(o); L.canopy.push(o); } else L[o.type].push(o); }
   const dummy = new T.Object3D(), col = new T.Color();
-  for (const k in lists) {
-    const L = lists[k]; if (!L.length) continue; const ty = types[k];
+  R.tiles = [...tiles.values()];
+  for (const tile of R.tiles) for (const k in tile.lists) {
+    const L = tile.lists[k]; if (!L.length) continue; const ty = types[k];
     const im = new T.InstancedMesh(ty.geo, ty.mat, L.length); im.castShadow = !S.lowPower && k !== 'canopy'; im.receiveShadow = true;
+    im.frustumCulled = false; // three r128 culls instanced meshes by the base geometry, not the instances
     L.forEach((o, i) => {
       dummy.rotation.set(0, o.rot, 0);
       if (k === 'rock') { dummy.position.set(o.x, o.r * 0.3, o.z); dummy.scale.set(o.r, o.r * 0.75, o.r); dummy.rotation.set(o.rot * 0.3, o.rot, 0); }
@@ -1002,7 +1063,7 @@ function buildScene() {
       dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix);
       col.set(ty.cols[Math.floor(o.col * ty.cols.length)]); im.setColorAt(i, col);
     });
-    scene.add(im);
+    scene.add(im); tile.meshes.push(im);
   }
   // points of interest
   R.labels = [];
@@ -1013,7 +1074,7 @@ function buildScene() {
   }
   if (G.mode === 'rumble') for (const s of [-1, 1]) { const d = new T.Mesh(new T.RingGeometry(330, 342, 64), new T.MeshBasicMaterial({ color: s < 0 ? S.COL.ally : S.COL.danger, transparent: true, opacity: 0.6 })); d.rotation.x = -Math.PI / 2; d.position.set(s * M.mapR * 0.78, 1, 0); scene.add(d); }
   // shards and bullets
-  R.shardMesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.1, emissive: 0x1a1426, flatShading: true }), 1600);
+  R.shardMesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.1, emissive: 0x1a1426, flatShading: true }), 3000);
   R.shardMesh.frustumCulled = false; R.shardMesh.setColorAt(0, col.set('#fff')); R.shardMesh.count = 0; scene.add(R.shardMesh);
   R.bulletMesh = new T.InstancedMesh(new T.SphereGeometry(1, 12, 8), new T.MeshBasicMaterial({ color: 0xffffff }), 900);
   R.bulletMesh.frustumCulled = false; R.bulletMesh.setColorAt(0, col.set('#fff')); R.bulletMesh.count = 0; scene.add(R.bulletMesh);
@@ -1022,9 +1083,10 @@ function buildScene() {
   // comet
   if (G.comet) {
     R.comet = new T.Group();
+    R.cometK = Math.max(1, M.mapR / 2100 * 0.4);
     R.comet.add(new T.Mesh(new T.SphereGeometry(40, 24, 16), new T.MeshBasicMaterial({ color: '#fff4dc', fog: false })));
     const halo = new T.Sprite(new T.SpriteMaterial({ map: tx.glow, color: '#ffd9a0', blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); halo.scale.setScalar(360); R.comet.add(halo);
-    scene.add(R.comet);
+    R.comet.scale.setScalar(R.cometK); scene.add(R.comet);
   }
   // players
   const ringGeo = new T.RingGeometry(1.12, 1.4, 40), discGeo = new T.CircleGeometry(1, 24);
@@ -1039,7 +1101,6 @@ function buildScene() {
     p.shadow = new T.Mesh(discGeo, shadowMat); p.shadow.rotation.x = -Math.PI / 2; scene.add(p.shadow);
     p.gunKey = '';
   }
-  for (const l of G.loot) lootMesh(l);
   // lob landing marker
   R.marker = new T.Mesh(new T.RingGeometry(0.9, 1, 48), new T.MeshBasicMaterial({ color: S.COL.danger, transparent: true, opacity: 0.6, depthWrite: false })); R.marker.rotation.x = -Math.PI / 2; R.marker.visible = false; scene.add(R.marker);
   R.marker2 = R.marker.clone(); R.marker2.material = R.marker.material.clone(); scene.add(R.marker2);
@@ -1094,7 +1155,7 @@ function viewTarget(vw) {
   const p = vw.p, M = G.M;
   const k = Math.pow(clamp(vw.h / vw.w, 1, 2.2), 0.55) * (S.touchOn ? 1.22 : 1);
   if (p.state === 'orbit') return { x: G.comet.x * 0.45, z: G.comet.z * 0.45, D: M.mapR * 1.75 * k, label: null };
-  if (p.state === 'glide') return { x: p.x, z: p.z, D: lerp(760, M.mapR * 1.1, p.glide / 3.6) * k };
+  if (p.state === 'glide') return { x: p.x, z: p.z, D: lerp(760, M.mapR * (M.big ? 0.42 : 1.1), Math.pow(p.glide / (M.glideT || 3.6), M.big ? 1.6 : 1)) * k };
   if (!alive(p)) {
     if (!M.respawn && !G.over) { const s = spectateTarget(p); if (s) { vw.spect = s; return { x: s.x, z: s.z, D: (s.state === 'glide' ? 1400 : 680 + s.r * 6) * k }; } }
     vw.spect = null;
@@ -1111,6 +1172,11 @@ function proj(vw, x, y, z) {
   if (vw.rot) { sx = vw.w - sx; sy = vw.h - sy; }
   return { x: sx, y: sy };
 }
+// is a point close enough to any camera to be worth drawing?
+function nearView(x, z, pad, maxD = 1e9) {
+  for (const v of views) { if (v.D > maxD) continue; const r = v.D * 1.9 + pad; if (Math.abs(x - v.cx) < r && Math.abs(z - v.cz) < r) return true; }
+  return false;
+}
 function updateMeshes(dt) {
   const M = G.M, t = G.t, dm = R.dummy, col = R.col;
   // ground uniforms
@@ -1118,7 +1184,11 @@ function updateMeshes(dt) {
   R.gu.uTime.value = t; R.gu.uHole.value.set(G.hole.x, G.hole.z, G.hole.r);
   if (z && z.state !== 'pre') { R.gu.uZone.value.set(z.x, z.z, z.r); R.gu.uNext.value.set(z.nx, z.nz, z.nr); R.gu.uNextOn.value = z.state === 'wait' ? 1 : 0; }
   else R.gu.uNextOn.value = z && z.state === 'pre' ? 0 : 0;
-  if (R.wall) { R.wall.visible = z.state !== 'pre' && z.r < M.mapR * 1.05; R.wall.position.set(z.x, 160, z.z); R.wall.scale.set(Math.max(1, z.r), 320, Math.max(1, z.r)); R.wallMat.map.offset.x = -t * 0.05; }
+  if (R.wall) {
+    const wh = M.big ? clamp((views[0] ? views[0].D : 800) * 0.3, 320, 2400) : 320;
+    R.wall.visible = z.state !== 'pre' && z.r < M.mapR * 1.05; R.wall.position.set(z.x, wh / 2, z.z); R.wall.scale.set(Math.max(1, z.r), wh, Math.max(1, z.r));
+    R.wallMat.map.offset.x = -t * 0.05; R.wallMat.map.repeat.x = Math.max(60, Math.round(z.r / 35));
+  }
   // hole
   const danger = views.some(v => alive(v.p) && v.p.state === 'ground' && Math.hypot(v.p.x - G.hole.x, v.p.z - G.hole.z) < G.hole.r * 2.2) ? 0.6 : 0;
   R.hole.group.position.set(G.hole.x, G.hole.r * 0.55, G.hole.z); R.hole.update(t, G.hole.r, { danger, spin: 0.6, halo: 3.2 });
@@ -1129,11 +1199,11 @@ function updateMeshes(dt) {
     R.comet.visible = live || c.t < M.orbit + 4;
     R.comet.position.set(c.x, 900, c.z);
     const cc = S.color('#ffe2b0');
-    for (let i = 0; i < 40; i++) { const a = c.a - i * 0.012; glow.add(Math.cos(a) * c.r, 900, Math.sin(a) * c.r, cc, 0.5 * (1 - i / 40), 140 * (1 - i / 50)); }
+    for (let i = 0; i < 40; i++) { const a = c.a - i * 0.012; glow.add(Math.cos(a) * c.r, 900, Math.sin(a) * c.r, cc, 0.5 * (1 - i / 40), 140 * R.cometK * (1 - i / 50)); }
   }
   // players
   for (const p of G.players) {
-    const vis = p.state === 'ground' || p.state === 'glide';
+    const vis = (p.state === 'ground' || p.state === 'glide') && nearView(p.x, p.z, p.state === 'glide' ? 1200 : 300, 16000);
     p.blob.root.visible = vis; p.ring.visible = vis && p.state === 'ground'; p.shadow.visible = vis;
     if (!vis) continue;
     const gs = p.guns[p.cur], key = gs ? gs.id + gs.r : '';
@@ -1163,7 +1233,8 @@ function updateMeshes(dt) {
   // shards
   let n = 0;
   for (const s of G.shards) {
-    if (n >= 1600) break;
+    if (n >= 3000) break;
+    if (s.m <= 0.01 || !nearView(s.x, s.z, 60)) continue;
     dm.position.set(s.x, s.y + s.r * 0.8 + Math.sin(t * 3 + s.spin) * 1.5, s.z); dm.rotation.set(s.spin + t * 1.3, s.spin * 2 + t, 0); dm.scale.setScalar(s.r);
     dm.updateMatrix(); R.shardMesh.setMatrixAt(n, dm.matrix); R.shardMesh.setColorAt(n, S.color(s.col)); n++;
   }
@@ -1173,6 +1244,7 @@ function updateMeshes(dt) {
   dm.rotation.set(0, 0, 0);
   for (const b of G.bullets) {
     if (n >= 900) break;
+    if (!nearView(b.x, b.z, 200)) continue;
     dm.position.set(b.x, b.y, b.z); dm.scale.setScalar(b.kind === 'lob' ? b.r * 1.6 : b.r); dm.updateMatrix();
     R.bulletMesh.setMatrixAt(n, dm.matrix); col.set(b.col).lerp(S.color('#ffffff'), 0.25); R.bulletMesh.setColorAt(n, col); n++;
     const bc = S.color(b.col);
@@ -1190,14 +1262,19 @@ function updateMeshes(dt) {
     for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + t * 3, rr = o.gun.pull * (0.3 + 0.7 * ((t * 0.8 + i * 0.37) % 1)); glow.add(o.x + Math.cos(a) * rr * (1 - ((t * 0.8 + i * 0.37) % 1)), 20, o.z + Math.sin(a) * rr * (1 - ((t * 0.8 + i * 0.37) % 1)), cc, 0.5, 12); }
   }
   // loot
-  for (const l of G.loot) if (l.mesh) { l.mesh.userData.gun.rotation.y = t * 1.4 + l.t; l.mesh.userData.gun.position.y = 32 + Math.sin(t * 2 + l.t) * 6; }
-  if (G.loot.length > 400) G.loot = G.loot.filter(l => l.alive);
+  for (const l of G.loot) {
+    const near = l.alive && nearView(l.x, l.z, 400, 6000);
+    if (near && !l.mesh) lootMesh(l);
+    else if (!near && l.mesh) { R.scene.remove(l.mesh); l.mesh = null; }
+    if (l.mesh) { l.mesh.userData.gun.rotation.y = t * 1.4 + l.t; l.mesh.userData.gun.position.y = 32 + Math.sin(t * 2 + l.t) * 6; }
+  }
+  if (G.loot.length > Math.max(400, M.loot * 2)) G.loot = G.loot.filter(l => l.alive);
   // particles
-  for (const pt of G.parts) glow.add(pt.x, pt.y, pt.z, pt.c, pt.life / pt.max * 0.8, pt.s);
+  for (const pt of G.parts) if (nearView(pt.x, pt.z, 100)) glow.add(pt.x, pt.y, pt.z, pt.c, pt.life / pt.max * 0.8, pt.s);
   glow.flush();
 }
 function render(dt) {
-  const gl = S.gl(), rd = gl.renderer, v = S.view;
+  const gl = S.gl(), rd = gl.renderer, v = S.view, M = G.M;
   updateMeshes(dt);
   rd.setScissorTest(true);
   for (const vw of views) {
@@ -1207,14 +1284,17 @@ function render(dt) {
     vw.shake *= Math.exp(-8 * dt); vw.hurt = Math.max(0, vw.hurt - dt * 2.2);
     const sx = (Math.random() - 0.5) * vw.shake, sz = (Math.random() - 0.5) * vw.shake;
     const cam = vw.cam;
-    cam.aspect = vw.w / vw.h; cam.updateProjectionMatrix();
+    cam.aspect = vw.w / vw.h; cam.near = clamp(vw.D * 0.01, 5, 400); cam.far = vw.D * 4 + 12000; cam.updateProjectionMatrix();
     cam.position.set(vw.cx + sx, vw.D * 0.88, vw.cz + vw.D * 0.48 + sz); cam.up.set(0, 1, 0); cam.lookAt(vw.cx + sx, 0, vw.cz - 10 + sz);
+    R.sky.position.copy(cam.position); R.sky.scale.setScalar(cam.far * 0.85 / 10000);
+    const reach = vw.D * 3.2 + 2600; for (const tl of R.tiles) { const on = Math.hypot(tl.x - vw.cx, tl.z - vw.cz) < reach; for (const m of tl.meshes) m.visible = on; }
+    R.gu.uGridFade.value = clamp(1 - (vw.D - 2500) / 5000, 0, 1);
     if (vw.rot) cam.rotateZ(Math.PI);
     R.scene.fog.near = vw.D * 0.9; R.scene.fog.far = vw.D * 2.8 + 1000;
     R.sun.position.set(vw.cx + 350, 1100, vw.cz + 500); R.sun.target.position.set(vw.cx, 0, vw.cz); R.sun.target.updateMatrixWorld();
     const sc = R.sun.shadow.camera, ext = clamp(vw.D * 0.85, 500, 1600); if (sc.right !== ext) { sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.updateProjectionMatrix(); }
     R.sun.castShadow = !S.lowPower && vw.D < 2200;
-    const lo = clamp((vw.D - 1000) / 900, 0.12, 0.95); for (const l of R.labels) { l.material.opacity = lo; const s = clamp(vw.D / 1500, 0.5, 2.2); l.scale.set(l.material.map.image.width * 0.62 * s, l.material.map.image.height * 0.62 * s, 1); }
+    const lo = clamp((vw.D - 1000) / 900, 0.12, 0.95); for (const l of R.labels) { l.material.opacity = lo; const s = clamp(vw.D / 1500, 0.5, Math.max(2.2, M.mapR / 2500)); l.scale.set(l.material.map.image.width * 0.62 * s, l.material.map.image.height * 0.62 * s, 1); }
     R.glow.scale(vw.h * v.pr, cam.fov);
     rd.setViewport(vw.x, v.h - vw.y - vw.h, vw.w, vw.h); rd.setScissor(vw.x, v.h - vw.y - vw.h, vw.w, vw.h);
     rd.render(R.scene, cam);
@@ -1289,7 +1369,7 @@ function hudView(g, vw, li) {
   const hg = g.createRadialGradient(mx + G.hole.x * s, my + G.hole.z * s, G.hole.r * s * 0.8, mx + G.hole.x * s, my + G.hole.z * s, G.hole.r * s * 2.4);
   hg.addColorStop(0, S.rgba(S.COL.core, 0.55)); hg.addColorStop(1, S.rgba(S.COL.core, 0)); g.fillStyle = hg; g.beginPath(); g.arc(mx + G.hole.x * s, my + G.hole.z * s, G.hole.r * s * 2.4, 0, TAU); g.fill();
   g.fillStyle = '#000'; g.beginPath(); g.arc(mx + G.hole.x * s, my + G.hole.z * s, Math.max(2, G.hole.r * s), 0, TAU); g.fill();
-  if (mr > 66) { g.font = FB(700, 8.5); g.fillStyle = S.rgba(S.COL.text, 0.75); for (const poi of G.pois) g.fillText(poi.name, mx + poi.x * s, my + poi.z * s); }
+  if (mr > 66 && G.pois.length <= 10) { g.font = FB(700, 8.5); g.fillStyle = S.rgba(S.COL.text, 0.75); for (const poi of G.pois) g.fillText(poi.name, mx + poi.x * s, my + poi.z * s); }
   if (G.mode === 'rumble') for (const sd of [-1, 1]) { g.strokeStyle = sd < 0 ? S.COL.ally : S.COL.danger; g.beginPath(); g.arc(mx + sd * M.mapR * 0.78 * s, my, 330 * s, 0, TAU); g.stroke(); }
   if (G.comet && G.players.some(q => q.state === 'orbit')) { g.setLineDash([2, 4]); g.strokeStyle = S.rgba('#ffe2b0', 0.6); g.beginPath(); g.arc(mx, my, G.comet.r * s, 0, TAU); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff4dc'; g.beginPath(); g.arc(mx + G.comet.x * s, my + G.comet.z * s, 3.5, 0, TAU); g.fill(); }
   for (const q of G.players) {
@@ -1403,7 +1483,7 @@ function hudView(g, vw, li) {
     if (t2) { g.font = FB(700, small ? 12 : 15); g.strokeText(t2, W / 2, H * 0.3 + (small ? 26 : 36)); g.fillStyle = S.COL.muted; g.fillText(t2, W / 2, H * 0.3 + (small ? 26 : 36)); }
   };
   if (p.state === 'orbit') big(`${keyName(p.human, 'drop') === 'DROP' ? 'Tap DROP' : 'Press ' + keyName(p.human, 'drop')} to jump`, `Riding the comet · auto drop in ${Math.max(0, Math.ceil(M.orbit * 0.97 - G.comet.t))}s`);
-  else if (p.state === 'glide') big('Steer your landing', p.glide > 2.6 ? 'Guns glow where they lie' : null);
+  else if (p.state === 'glide') big('Steer your landing', p.glide > (M.glideT || 3.6) - 1 ? 'Guns glow where they lie' : null);
   else if (!alive(p) && !G.over) {
     if (M.respawn) big(`Respawning in ${Math.max(0, Math.ceil(p.respawnT - G.t))}`, p.killer ? `Popped by ${p.killer}` : null);
     else if (vw.spect) big(`Spectating ${vw.spect.name}`, p.killer ? `You were popped by ${p.killer}` : null);

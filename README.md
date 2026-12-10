@@ -1,6 +1,6 @@
 # SHED
 
-A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and eight modes, including a 15-player battle royale around a supermassive black hole and a first-person hide and seek.
+A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and eight modes, including a 100-player battle royale around a supermassive black hole and a first-person hide and seek.
 
 Open `index.html` in any modern browser. There's no build step and nothing to install. The scripts live in `js/`:
 
@@ -14,7 +14,7 @@ Open `index.html` in any modern browser. There's no build step and nothing to in
 
 Everything is rendered with WebGL ([three.js](https://threejs.org) r128 from cdnjs). The new modes need WebGL. Classic Duel falls back to 2D without it.
 
-**Players:** everything is local. One or two people play on the same device, on a shared keyboard, gamepads or one phone. Bots fill every other slot, so "15 players" means you, an optional second player in split screen, and up to 14 bots. There's no online play because the game is a static page with no server.
+**Players:** everything is local. One or two people play on the same device, on a shared keyboard, gamepads or one phone. Bots fill every other slot, so "100 players" means you, an optional second player in split screen, and up to 99 bots. There's no online play because the game is a static page with no server.
 
 ## The lobby
 
@@ -27,7 +27,7 @@ Everything is rendered with WebGL ([three.js](https://threejs.org) r128 from cdn
 
 | Mode | Players | What's different |
 |---|---|---|
-| **Battle Royale** | 15 | Ride a comet around the map and press shoot to drop. Loot guns at named landmarks, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. |
+| **Battle Royale** | 100 | A map ten times wider than the other royale modes (a hundred times the area) with 36 named landmarks. Ride a comet around it and press shoot to drop; the glide is long enough to reach most of the map. Loot guns at named landmarks, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. A full match runs 12 to 15 minutes. |
 | **Bullet Royale** | 15 | The fast one: a smaller map, a zone that runs about 2.4× faster, more starting mass, and everyone lands with an Epic gun. Two to three minutes. |
 | **Lance Only** | 15 | Railguns only. Everyone starts light, so a couple of hits pop anyone. |
 | **Wandering Hole** | 15 | The black hole drifts across the map. Singularity guns are common. |

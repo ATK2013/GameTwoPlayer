@@ -8,9 +8,9 @@ const $ = id => document.getElementById(id);
 //  modes
 // ----------------------------------------------------------------------
 S.MODES = [
-  { id: 'royale', app: 'royale', family: 'Battle royale', name: 'Battle Royale', party: true, players: 15,
-    tag: 'Ride the comet, drop anywhere on a huge ring around a supermassive black hole, loot guns and be the last party standing.',
-    meta: ['15 players', 'Solo to squads of 7', '6 to 9 min'] },
+  { id: 'royale', app: 'royale', family: 'Battle royale', name: 'Battle Royale', party: true, players: 100,
+    tag: 'A hundred blobs ride the comet over a vast map with a supermassive black hole at its heart. Drop anywhere, loot guns and be the last party standing.',
+    meta: ['100 players', 'Solo to squads of 7', '12 to 15 min'] },
   { id: 'bullet', app: 'royale', family: 'Battle royale', name: 'Bullet Royale', party: true, players: 15,
     tag: 'Royale on fast forward. Smaller map, quicker zone, everyone lands with an Epic gun.',
     meta: ['15 players', 'Epic start', '2 to 3 min'] },
@@ -37,7 +37,10 @@ S.mode = id => S.MODES.find(m => m.id === id) || S.MODES[0];
 
 const BOT_NAMES = ['Gloop', 'Mr Wobble', 'Splort', 'Squishmaster', 'Puddle', 'Goober', 'Blorbo', 'Dr Ooze', 'Wigglet', 'Drip', 'Mochi', 'Bloop',
   'Gelatina', 'Smudge', 'Sir Squelch', 'Tapioca', 'Noodle', 'Slurp', 'Glorp', 'Bubbles', 'Custard', 'Flan', 'Marmalade', 'Pudding', 'Wobbler',
-  'Gummy', 'Oozie', 'Splat', 'Blubber', 'Jiggles', 'Boba', 'Sludge', 'Captain Goo', 'Plop', 'Mush', 'Turbo Jelly', 'Slimeon', 'Quiver'];
+  'Gummy', 'Oozie', 'Splat', 'Blubber', 'Jiggles', 'Boba', 'Sludge', 'Captain Goo', 'Plop', 'Mush', 'Turbo Jelly', 'Slimeon', 'Quiver',
+  'Gelato', 'Squidge', 'Moss', 'Honeydew', 'Lumpy', 'Treacle', 'Pip', 'Wibble', 'Gooseberry', 'Fondue', 'Nugget', 'Sorbet', 'Dumpling', 'Glimmer',
+  'Brine', 'Muffin', 'Kelp', 'Tofu', 'Snorkel', 'Pebble', 'Splodge', 'Zest', 'Velvet', 'Dollop', 'Gravy', 'Goop Dogg', 'Lady Gloop', 'Professor Plop',
+  'Wobbly Bob', 'Ooze Almighty', 'Taffy', 'Meringue', 'Squash', 'Fudge', 'Gumdrop', 'Biscuit', 'Jellybean', 'Mallow', 'Smoothie', 'Crumble'];
 S.botNames = (n, avoid = []) => {
   const pool = S.shuffle(BOT_NAMES.filter(x => !avoid.includes(x)));
   const out = []; for (let i = 0; i < n; i++) out.push(i < pool.length ? pool[i] : pool[i % pool.length] + ' ' + (2 + Math.floor(i / pool.length)));
@@ -403,9 +406,13 @@ function play() {
   const names = [...cfg.humans.map(h => h.name), ...cfg.partyBots.map(b => b.name)];
   for (const n of names) { const li = document.createElement('li'); li.textContent = n; $('mmList').appendChild(li); }
   show();
-  let k = 0; const step = Math.max(40, 1300 / Math.max(1, total - have));
+  let k = 0; const step = Math.max(14, 1300 / Math.max(1, total - have));
   const tick = () => {
-    if (have < total) { have++; const li = document.createElement('li'); li.textContent = others[k++] || 'Bot'; $('mmList').appendChild(li); show(); S.sfx.pickup(have); mmTimer = setTimeout(tick, step); }
+    if (have < total) {
+      have++; const li = document.createElement('li'); li.textContent = others[k++] || 'Bot'; $('mmList').appendChild(li);
+      while ($('mmList').children.length > 24) $('mmList').firstChild.remove();
+      show(); if (total <= 20 || have % 4 === 0) S.sfx.pickup(have % 24); mmTimer = setTimeout(tick, step);
+    }
     else { $('mmCount').textContent = 'Match found'; S.sfx.beep(true); mmTimer = setTimeout(() => { mmTimer = null; $('matchmaking').hidden = true; S.switchTo(m.app, cfg); }, 420); }
   };
   mmTimer = setTimeout(tick, 300);
