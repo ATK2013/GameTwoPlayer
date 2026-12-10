@@ -1,20 +1,21 @@
 # SHED
 
-A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and eight modes, including a 15-player battle royale around a supermassive black hole and a first-person hide and seek.
+A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and eight modes, including a 100-player battle royale around a supermassive black hole and a first-person hide and seek.
 
 Open `index.html` in any modern browser. There's no build step and nothing to install. The scripts live in `js/`:
 
 | File | What it holds |
 |---|---|
 | `js/core.js` | Shared pieces: audio, keyboard, gamepad, mouse and touch input, skins, the 3D blob, guns, the black hole, menus and the app switcher |
-| `js/lobby.js` | The front end: 3D party stage, mode picker, locker, party bar, matchmaking |
+| `js/lobby.js` | The front end: 3D party stage, mode picker, locker, party bar, matchmaking, the Online tab |
+| `js/net.js` | Online play: WebRTC links between browsers, room codes and invite codes |
 | `js/royale.js` | One engine with settings for the six arena modes |
 | `js/hideseek.js` | First-person hide and seek |
 | `js/duel.js` | The original Classic Duel |
 
 Everything is rendered with WebGL ([three.js](https://threejs.org) r128 from cdnjs). The new modes need WebGL. Classic Duel falls back to 2D without it.
 
-**Players:** everything is local. One or two people play on the same device, on a shared keyboard, gamepads or one phone. Bots fill every other slot, so "15 players" means you, an optional second player in split screen, and up to 14 bots. There's no online play because the game is a static page with no server.
+**Players:** one or two people can play on the same device, on a shared keyboard, gamepads or one phone, and friends on other devices can join online (below). Bots fill every other slot, so "100 players" means the people in your game plus bots for the rest.
 
 ## The lobby
 
@@ -23,11 +24,21 @@ Everything is rendered with WebGL ([three.js](https://threejs.org) r128 from cdn
 - **Locker:** 13 skins in four rarities (Common, Rare, Epic, Legendary), all unlocked. Each has its own pattern and some have accessories: crown, halo, top hat, horns, antennae, visor, orbiting moon and more. Player 1 and Player 2 each pick their own.
 - `Enter` starts matchmaking. Your choices are remembered.
 
+## Online
+
+Open the **Online** tab. One person hosts and everyone else joins, up to 8 people in total. Each device can still add a split-screen Player 2.
+
+- **Room code (on the published page):** press **Host** and read out the 4-letter code. Friends type it into **Join** and press Join.
+- **Invite code (anywhere, including a local copy of `index.html`):** the host opens *Invite with a code instead*, makes an invite code and sends it to a friend. The friend pastes it under *Or paste an invite code from the host* and sends back the reply code it makes, which the host pastes in. Do this once per friend.
+- The host picks the mode and presses Play. Online plays the arena modes (Battle Royale, Bullet Royale, Lance Only, Gorge and so on). Hide & Seek and Classic Duel stay local.
+- The match runs in the host's browser. Everyone else sends their inputs and gets back what's near them. If the host leaves, the match ends for everyone. If a friend's connection drops, a bot takes over their blob.
+- Devices connect directly with WebRTC, using Google's public STUN server to find each other. Most home networks work, but some strict networks (some offices, schools and mobile carriers) block direct connections, and there's no relay server to fall back on.
+
 ## Modes
 
 | Mode | Players | What's different |
 |---|---|---|
-| **Battle Royale** | 15 | Ride a comet around the map and press shoot to drop. Loot guns at named landmarks, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. |
+| **Battle Royale** | 100 | A map ten times wider than the other royale modes (a hundred times the area) with 36 named landmarks. Ride a comet around it and press shoot to drop; the glide is long enough to reach most of the map. Loot guns at named landmarks, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. A full match runs 12 to 15 minutes. |
 | **Bullet Royale** | 15 | The fast one: a smaller map, a zone that runs about 2.4× faster, more starting mass, and everyone lands with an Epic gun. Two to three minutes. |
 | **Lance Only** | 15 | Railguns only. Everyone starts light, so a couple of hits pop anyone. |
 | **Wandering Hole** | 15 | The black hole drifts across the map. Singularity guns are common. |
