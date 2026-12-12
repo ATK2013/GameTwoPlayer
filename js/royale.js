@@ -14,9 +14,17 @@ const ZONE = [
   { wait: 45, shrink: 40, r: 0.62, dps: 1.5 }, { wait: 40, shrink: 35, r: 0.42, dps: 2.5 }, { wait: 32, shrink: 30, r: 0.26, dps: 4 },
   { wait: 26, shrink: 25, r: 0.14, dps: 6 }, { wait: 20, shrink: 20, r: 0.06, dps: 9 }, { wait: 15, shrink: 40, r: 0, dps: 14 },
 ];
+// Battle Royale's map: 90,000 is the ceiling. Measured with 100 bots: at 120,000 more than
+// half of them die in the void even with slingshots, and the map takes about 200 MB to build.
+const BIG_R = 90000;
+function bigMode(R) {
+  const k = R / 21000, a = k * k;
+  return { mapR: R, drop: true, zone: true, mass: 60, h0: 420, h1: Math.round(1700 * Math.sqrt(k)), tm: 2.6, orbit: 46, loot: Math.round(720 * a * 0.85), pois: Math.min(240, Math.round(36 * a * 0.55)),
+    glideT: 12, glideSp: Math.round(1700 * k * 1.15), maxShards: 12000, food: 8000, feed: 60, big: true, poiGap: Math.round(R * 0.087), firstZone: 0.3 };
+}
 const MODE = {
-  // the big one: 100 players on a map ten times wider (a hundred times the area) than the variants
-  royale: { mapR: 21000, drop: true, zone: true, mass: 60, h0: 420, h1: 1700, tm: 2, orbit: 40, loot: 720, pois: 36, glideT: 10, glideSp: 1700, maxShards: 9000, food: 6000, feed: 45, big: true },
+  // the big one: 100 players on the largest map the engine can carry (see bigMode)
+  royale: bigMode(BIG_R),
   bullet: { mapR: 1400, drop: true, zone: true, mass: 80, h0: 110, h1: 360, tm: 0.42, orbit: 13, loot: 55, pois: 5, startRarity: 2, dashMul: 0.5, speedMul: 1.12 },
   lance: { mapR: 1600, drop: true, zone: true, mass: 34, h0: 120, h1: 420, tm: 0.62, orbit: 18, loot: 45, pois: 6, only: 'lance', costMul: 0.6 },
   wander: { mapR: 2100, drop: true, zone: true, mass: 60, h0: 190, h1: 330, tm: 0.85, orbit: 24, loot: 95, pois: 8, moving: true, sing: 5 },
@@ -32,8 +40,20 @@ function poiNames(n, rng) {
   while (out.length < n) { const nm = rng.pick(POI_A) + ' ' + rng.pick(POI_B); if (!used.has(nm)) { used.add(nm); out.push(nm); } }
   return out;
 }
-const GUN_SCORE = { pebbler: 0, spray: 2, scatter: 2, lance: 2.2, lobber: 1.8, leech: 1.5, singularity: 2.5 };
-const PREF_RANGE = { pebbler: 300, spray: 280, scatter: 130, lance: 560, lobber: 380, leech: 190, singularity: 380 };
+const GUN_SCORE = { pebbler: 0, spray: 2, scatter: 2, lance: 2.2, lobber: 1.8, leech: 1.5, singularity: 2.5, horizon: 40, meteor: 40, quasar: 40, crunch: 40 };
+const PREF_RANGE = { pebbler: 300, spray: 280, scatter: 130, lance: 560, lobber: 380, leech: 190, singularity: 380, horizon: 620, meteor: 560, quasar: 800, crunch: 450 };
+// the black hole explodes once a match: 0.5% chance every second until it does
+const NOVA_RATE = 0.005;
+const MYTH = 4; // rarity index of the Mythic
+// this player always spawns holding a Mythic
+const MYTHIC_NAME = 'BlAhhbleAnBoOk2013zzz';
+const isMyth = g => !!g && g.r === MYTH;
+// which Mythic the black hole throws out, by each one's drop chance
+function pickMythic() {
+  let s = S.MYTHICS.reduce((a, k) => a + S.GUNS[k].drop, 0) * Math.random();
+  for (const k of S.MYTHICS) { s -= S.GUNS[k].drop; if (s <= 0) return k; }
+  return S.MYTHICS[0];
+}
 const SKILL = [ { err: 0.32, react: 0.65, lead: 0.3, dodge: 0 }, { err: 0.16, react: 0.35, lead: 0.7, dodge: 0.15 }, { err: 0.06, react: 0.16, lead: 1, dodge: 0.45 } ];
 const $ = id => document.getElementById(id);
 
@@ -47,7 +67,7 @@ let views = [];
 // ----------------------------------------------------------------------
 const CELL = 220;
 let stamp = 0;
-function gridKey(cx, cz) { return (cx + 512) * 2048 + (cz + 512); }
+function gridKey(cx, cz) { return (cx + 32768) * 65536 + (cz + 32768); }
 function addObs(o) {
   const x0 = Math.floor((o.x - o.r) / CELL), x1 = Math.floor((o.x + o.r) / CELL), z0 = Math.floor((o.z - o.r) / CELL), z1 = Math.floor((o.z + o.r) / CELL);
   for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = gridKey(cx, cz); let a = G.grid.get(k); if (!a) G.grid.set(k, a = []); a.push(o); }
@@ -83,6 +103,12 @@ function holeR() {
   if (!M.zone) return M.h0;
   return lerp(M.h0, M.h1, clamp((G.t - G.zoneStart) / G.zoneTotal, 0, 1));
 }
+// after the explosion the hole collapses to a speck and grows back over 45 seconds
+function holeK() {
+  if (G.novaT == null) return 1;
+  const k = clamp((G.t - G.novaT) / 45, 0, 1);
+  return 0.12 + 0.88 * k * k * (3 - 2 * k);
+}
 function holeAt(t) {
   const M = G.M;
   if (!M.moving) return { x: 0, z: 0 };
@@ -105,7 +131,7 @@ function freeSpot(minHole, tries = 80, nearX = null, nearZ = null, spread = 0) {
 function pickGun(rng = Math.random) {
   const M = G.M;
   if (M.only) return M.only;
-  const ids = Object.keys(S.GUNS).filter(k => k !== 'pebbler');
+  const ids = Object.keys(S.GUNS).filter(k => k !== 'pebbler' && !S.GUNS[k].mythic);
   const wt = ids.map(k => S.GUNS[k].weight * (k === 'singularity' && M.sing ? M.sing : 1));
   let s = wt.reduce((a, b) => a + b, 0) * rng();
   for (let i = 0; i < ids.length; i++) { s -= wt[i]; if (s <= 0) return ids[i]; }
@@ -170,6 +196,11 @@ function resetPlayer(p, x, z) {
   });
   if (M.startRarity != null) { p.guns[1] = { id: pickGun(), r: M.startRarity }; p.cur = 1; }
   if (M.respawn) { p.guns[1] = { id: pickGun(), r: 0 }; p.cur = 1; }
+  if (p.name === MYTHIC_NAME) {
+    const slot = p.guns[1] ? 2 : 1, id = pickMythic();
+    p.guns[slot] = { id, r: MYTH, gift: true }; p.cur = slot;
+    feed(`${p.name} spawned with the Mythic ${S.GUNS[id].name}`, S.RARITY[MYTH].col);
+  }
 }
 
 function start(cfg) {
@@ -241,7 +272,7 @@ function buildMapFrom(rng) {
       for (let tries = 0; tries < 60; tries++) {
         a = rng.range(0, TAU); d = Math.sqrt(rng.range(lo * lo, hi * hi)) * M.mapR;
         const x = Math.cos(a) * d, z = Math.sin(a) * d;
-        if (G.pois.every(q => Math.hypot(q.x - x, q.z - z) > 3000)) break;
+        if (G.pois.every(q => Math.hypot(q.x - x, q.z - z) > (M.poiGap || 3000))) break;
       }
     }
     const poi = { name: names[i], x: Math.cos(a) * d, z: Math.sin(a) * d, r: rng.range(170, 240) * (M.big ? 1.5 : 1), kind: i % 4 };
@@ -281,10 +312,21 @@ function buildMapFrom(rng) {
   for (let i = 0; i < food; i++) { const s = freeSpot(M.h0 + 100, 10); addShard(s.x, s.z, rand(1, 3), null, 0, 0, null); }
 }
 
-function addLoot(x, z, id, r) {
-  const l = { x, z, id, r, t: rand(0, 9), alive: true, mesh: null, lid: G.lootN++ }; G.loot.push(l);
-  if (G.net === 'host' && G.live) G.lootq.push(['a', l.lid, r0(x), r0(z), id, r]);
+function addLoot(x, z, id, r, fly = null) {
+  const l = { x, z, id, r, t: rand(0, 9), alive: true, mesh: null, lid: G.lootN++, fly }; G.loot.push(l);
+  if (r === MYTH) (G.mythLoots || (G.mythLoots = [])).push(l);
+  lootIndex(l);
+  if (G.net === 'host' && G.live) G.lootq.push(['a', l.lid, r0(x), r0(z), id, r, fly ? [r0(fly.sx), r0(fly.sz), r2(fly.T)] : 0]);
   return l;
+}
+const flying = l => l.fly && G.t < l.fly.t0 + l.fly.T;
+// loot lives in a coarse grid too: the big map holds over ten thousand guns
+const LC = 700;
+function lootIndex(l) { if (!G.lgrid) G.lgrid = new Map(); const k = gridKey(Math.floor(l.x / LC), Math.floor(l.z / LC)); let a = G.lgrid.get(k); if (!a) G.lgrid.set(k, a = []); a.push(l); }
+function lootNear(x, z, r, fn) {
+  if (!G.lgrid) { for (const l of G.loot) if (l.alive) fn(l); return; }
+  const x0 = Math.floor((x - r) / LC), x1 = Math.floor((x + r) / LC), z0 = Math.floor((z - r) / LC), z1 = Math.floor((z + r) / LC);
+  for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const a = G.lgrid.get(gridKey(cx, cz)); if (a) for (const l of a) if (l.alive) fn(l); }
 }
 function addShard(x, z, m, col, vx = 0, vz = 0, noPick = null, y = 0, vy = 0) {
   if (G.shards.length > (G.M.maxShards || 1500)) G.shards.shift();
@@ -307,7 +349,9 @@ function pickNext(nr, endT) {
   const hr = M.moving ? 0 : lerp(M.h0, M.h1, clamp((endT - G.zoneStart) / G.zoneTotal, 0, 1));
   let best = null;
   for (let i = 0; i < 80; i++) {
-    const a = rand(0, TAU), d = Math.sqrt(Math.random()) * Math.max(0, z.r - nr);
+    // on the big map the first circle stays near the middle so nobody is stranded a whole map away
+    const span = z.phase <= 0 && M.firstZone ? Math.min(Math.max(0, z.r - nr), M.mapR * M.firstZone) : Math.max(0, z.r - nr);
+    const a = rand(0, TAU), d = Math.sqrt(Math.random()) * span;
     const x = z.x + Math.cos(a) * d, zz = z.z + Math.sin(a) * d;
     if (Math.hypot(x, zz) + nr * 0.6 > M.mapR) continue;
     const dh = Math.hypot(x, zz) - hr;
@@ -340,13 +384,64 @@ function gravity(x, z, k = 1) {
   return { ax: dx / d * a, az: dz / d * a, d };
 }
 
+// the black hole goes supernova once a match and throws out the Mythic
+function rollNova(dt) {
+  if (G.novaT != null || G.over || G.M.only || G.t < 1) return;
+  if (Math.random() < 1 - Math.pow(1 - NOVA_RATE, dt)) supernova();
+}
+function supernova() {
+  const M = G.M, h = G.hole, hx = h.x, hz = h.z, hr = h.r;
+  G.novaT = G.t;
+  const W = hr * 5 + 900;
+  // the blast throws everyone nearby outward
+  for (const q of G.players) {
+    if (!alive(q) || q.state !== 'ground') continue;
+    const dx = q.x - hx, dz = q.z - hz, d = Math.hypot(dx, dz) || 1;
+    if (d > W) continue;
+    const k = 1 - d / W;
+    q.ex += dx / d * 1800 * k; q.ez += dz / d * 1800 * k;
+    hurt(q, 22 * k, null, 'hole');
+  }
+  // everything it swallowed comes back out
+  let left = Math.min(900, G.holeEaten + 60); G.holeEaten = 0;
+  while (left > 0.3) { const m = Math.min(left, rand(2, 5)); left -= m; const a = rand(0, TAU), rr = hr * rand(1.05, 1.5), sp = rand(250, 1100); addShard(hx + Math.cos(a) * rr, hz + Math.sin(a) * rr, m, S.COL.core, Math.cos(a) * sp, Math.sin(a) * sp); }
+  // the Mythic lands inside the safe zone where there is one, clear of the hole as it grows back
+  const z = G.zone, keep = Math.max(hr, M.h1) * 1.3 + 300;
+  let c = null;
+  if (z && z.state !== 'pre') { const w = z.state === 'wait'; c = freeSpot(keep, 80, w ? z.nx : z.x, w ? z.nz : z.z, Math.max(150, (w ? z.nr : z.r) * 0.6)); }
+  if (!c || Math.hypot(c.x - hx, c.z - hz) < keep) c = freeSpot(keep, 80, hx, hz, clamp(M.mapR * 0.3, keep + 400, 9000));
+  const T = clamp(Math.hypot(c.x - hx, c.z - hz) / 1400, 1.8, 5);
+  const id = pickMythic();
+  addLoot(c.x, c.z, id, MYTH, { sx: hx, sz: hz, t0: G.t, T });
+  let poi = null, pd = 2600; for (const q of G.pois) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < pd) { pd = d; poi = q; } }
+  feed(`Supernova! A Mythic ${S.GUNS[id].name} is falling${poi ? ' near ' + poi.name : ''}`, S.RARITY[MYTH].col);
+  if (G.net === 'host') G.fxq.push(['x', r0(hx), r0(hz), r0(hr), r0(W), id]);
+  novaFx(hx, hz, hr, W, id);
+}
+// what everyone sees and hears, on this device or mirrored online
+function novaFx(x, z, hr, W, id) {
+  G.boomFx = { x, z, hr, W, t0: G.t };
+  G.banner = { t1: 'Supernova', t2: `The black hole dropped a Mythic ${S.GUNS[id] && S.GUNS[id].mythic ? S.GUNS[id].name : 'weapon'}`, until: G.t + 4.5 };
+  S.sfx.nova();
+  puff(x, hr * 0.5, z, S.COL.core, 60, 1500, 1.4, 70, true); puff(x, hr * 0.5, z, '#ffffff', 30, 900, 1, 90, true); puff(x, hr * 0.5, z, S.RARITY[MYTH].col, 30, 1200, 1.2, 60, true);
+  for (const v of views) { const d = Math.hypot(v.cx - x, v.cz - z); v.shake = Math.min(26, v.shake + 26 * clamp(1 - d / (W * 3), 0.15, 1)); }
+}
+// every Mythic in the match: in someone's hands, on the ground or in the air
+function mythAll() {
+  if (G.net === 'client') return G.mythPos || [];
+  const out = [];
+  for (const p of G.players) if (alive(p) && p.state !== 'orbit' && p.guns.some(isMyth)) out.push({ x: p.x, z: p.z, held: p });
+  if (G.mythLoots) { G.mythLoots = G.mythLoots.filter(l => l.alive); for (const l of G.mythLoots) out.push({ x: l.x, z: l.z, held: null }); }
+  return out;
+}
+
 // ----------------------------------------------------------------------
 //  feed, floats, particles
 // ----------------------------------------------------------------------
 function feed(text, col) { G.feed.push({ text, col: col || S.COL.text, t: G.t }); if (G.feed.length > 6) G.feed.shift(); if (G.net === 'host') G.feedq.push([text, col || S.COL.text]); }
 function floatText(x, z, txt, col, big) { if (G.floats.length < 60) G.floats.push({ x, z, txt, col, t: 0, big }); if (G.net === 'host') G.fxq.push(['f', r0(x), r0(z), txt, col, big ? 1 : 0]); }
-function puff(x, y, z, col, n, sp = 220, life = 0.6, size = 14) {
-  if (G.net === 'host' && n >= 5) G.fxq.push(['p', r0(x), r0(y), r0(z), col, n, sp, life, size]);
+function puff(x, y, z, col, n, sp = 220, life = 0.6, size = 14, local = false) {
+  if (G.net === 'host' && n >= 5 && !local) G.fxq.push(['p', r0(x), r0(y), r0(z), col, n, sp, life, size]);
   const c = S.color(col);
   for (let i = 0; i < n && G.parts.length < 1500; i++) { const a = rand(0, TAU), u = rand(-0.3, 1), s = rand(0.3, 1) * sp; G.parts.push({ x, y, z, vx: Math.cos(a) * s, vy: u * s * 0.8, vz: Math.sin(a) * s, life, max: life, c, s: size * rand(0.6, 1.3) }); }
 }
@@ -389,7 +484,7 @@ function kill(v, by, how) {
   v.alive = false; v.state = 'dead'; v.deadT = G.t; v.survive = G.t; v.killer = by ? by.name : how === 'hole' ? 'the black hole' : how === 'zone' ? 'the void' : null;
   const col = S.skin(v.skin).base;
   burstShards(v.x, v.z, Math.max(0, v.mass) + 6, col, null, 340);
-  for (let i = 1; i < 3; i++) if (v.guns[i]) { const a = rand(0, TAU); addLoot(v.x + Math.cos(a) * 40, v.z + Math.sin(a) * 40, v.guns[i].id, v.guns[i].r); }
+  for (let i = 1; i < 3; i++) if (v.guns[i] && !v.guns[i].gift) { const a = rand(0, TAU); addLoot(v.x + Math.cos(a) * 40, v.z + Math.sin(a) * 40, v.guns[i].id, v.guns[i].r); }
   puff(v.x, v.r, v.z, col, 40, 420, 0.9, 22);
   snd('pop', v.x, v.z);
   if (v.blob) v.blob.root.visible = false;
@@ -432,7 +527,7 @@ function addBullet(p, ang, m, speed, gun, mul, kind, extra = {}) {
   const b = Object.assign({ x: p.x + cos * (p.r + r + 2), z: p.z + sin * (p.r + r + 2), y: 22, vx: cos * speed + p.vx * 0.25, vz: sin * speed + p.vz * 0.25,
     m, r, owner: p, team: p.team, dmg: gun.dmg * mul, life: (gun.range || 500) / speed * (gun.drag ? 1.8 : 1.15), drag: gun.drag || 0, kind, gun: gun.name, gid: p.guns[p.cur].id,
     col: S.skin(p.skin).base, age: 0, hit: null }, extra);
-  if (insideObs(b.x, b.z, b.r)) { addShard(b.x - cos * r * 2, b.z - sin * r * 2, m * 0.7, b.col); return null; }
+  if (kind !== 'myth' && insideObs(b.x, b.z, b.r)) { addShard(b.x - cos * r * 2, b.z - sin * r * 2, m * 0.7, b.col); return null; }
   G.bullets.push(b); return b;
 }
 function shoot(p, inp, dt) {
@@ -463,9 +558,13 @@ function shoot(p, inp, dt) {
       if (inp.fire && p.cd <= 0) {
         p.cd = gun.cd;
         if (pay(p, gun.cost * cm)) {
-          const dist = clamp(p.aimDist || gun.range * 0.75, 90, gun.range), T = 0.45 + dist / 1000;
-          const b = addBullet(p, ang, gun.cost, dist / T, gun, mul, 'lob', { life: T, T, H: 110 + dist * 0.3, blast: gun.blast, flat: gun.dmg * mul });
-          if (b) { b.x = p.x + Math.cos(ang) * p.r * 0.6; b.z = p.z + Math.sin(ang) * p.r * 0.6; b.vx = Math.cos(ang) * dist / T; b.vz = Math.sin(ang) * dist / T; }
+          const n = gun.volley || 1;
+          for (let k = 0; k < n; k++) {
+            // a volley fans out around the aim point
+            const a = ang + (n > 1 ? (k / (n - 1) - 0.5) * 0.5 : 0), dist = clamp((p.aimDist || gun.range * 0.75) * (n > 1 ? rand(0.8, 1.15) : 1), 90, gun.range), T = 0.45 + dist / 1000;
+            const b = addBullet(p, a, gun.cost || 6, dist / T, gun, mul, 'lob', { life: T, T, H: 110 + dist * 0.3, blast: gun.blast, flat: gun.dmg * mul, free: !gun.cost });
+            if (b) { b.x = p.x + Math.cos(a) * p.r * 0.6; b.z = p.z + Math.sin(a) * p.r * 0.6; b.vx = Math.cos(a) * dist / T; b.vz = Math.sin(a) * dist / T; }
+          }
           snd('lob', p.x, p.z); p.squash = 0.3;
         }
       }
@@ -487,12 +586,36 @@ function shoot(p, inp, dt) {
         S.sfx.beam(g);
       }
       break;
+    case 'myth':
+      // free to fire: a fan of bolts that seek, pierce and ignore cover
+      if (inp.fire && p.cd <= 0) {
+        p.cd = gun.cd;
+        const tg = autoTarget(p, ang, 0.6, gun.range);
+        for (let k = 0; k < gun.bolts; k++) addBullet(p, ang + (k - (gun.bolts - 1) / 2) * gun.spread + rand(-0.02, 0.02), 4, gun.speed, gun, mul, 'myth', { hit: new Set(), life: gun.range / gun.speed, free: true, tgt: tg, col: S.RARITY[MYTH].col });
+        snd('horizon', p.x, p.z); p.squash = 0.15;
+      }
+      break;
+    case 'ray':
+      // a straight beam through every enemy, wall and all, that shoves them along
+      if (inp.fire) {
+        const c = Math.cos(ang), sn = Math.sin(ang);
+        let hit = false;
+        for (const q of G.players) {
+          if (q === p || q.team === p.team || !alive(q) || q.state !== 'ground') continue;
+          const dx = q.x - p.x, dz = q.z - p.z, along = dx * c + dz * sn;
+          if (along < 0 || along > gun.range + q.r || Math.abs(dx * sn - dz * c) > q.r + gun.width) continue;
+          hit = true; hurt(q, gun.dps * mul * dt, p, slot.id, { float: false }); q.ex += c * gun.push * dt; q.ez += sn * gun.push * dt;
+        }
+        p.beam = { x: p.x + c * gun.range, z: p.z + sn * gun.range, hit };
+        S.sfx.beam(g);
+      }
+      break;
     case 'orb':
       if (inp.fire && p.cd <= 0) {
         p.cd = gun.cd;
         if (pay(p, gun.cost * cm)) {
           const c = Math.cos(ang), s = Math.sin(ang);
-          G.orbs.push({ x: p.x + c * (p.r + 20), z: p.z + s * (p.r + 20), vx: c * gun.speed, vz: s * gun.speed, life: gun.life, max: gun.life, owner: p, team: p.team, mul, gun, absorbed: gun.cost * 0.5, mesh: null });
+          G.orbs.push({ x: p.x + c * (p.r + 20), z: p.z + s * (p.r + 20), vx: c * gun.speed, vz: s * gun.speed, life: gun.life, max: gun.life, owner: p, team: p.team, mul, gun, gid: slot.id, absorbed: gun.cost * 0.5, mesh: null });
           snd('orb', p.x, p.z); p.squash = 0.4;
         }
       }
@@ -508,7 +631,7 @@ function explode(b) {
     if (d < b.blast) { const k = 1 - Math.max(0, d) / b.blast * 0.6; hurt(q, b.flat * k, b.owner, b.gid); const a = Math.atan2(q.z - b.z, q.x - b.x); q.ex += Math.cos(a) * 420 * k; q.ez += Math.sin(a) * 420 * k; }
   }
   for (const v of views) { const d = Math.hypot(v.cx - b.x, v.cz - b.z); if (d < 600) v.shake = Math.min(20, v.shake + 10 * (1 - d / 600)); }
-  burstShards(b.x, b.z, b.m * 0.6, b.col, null, 200);
+  if (!b.free) burstShards(b.x, b.z, b.m * 0.6, b.col, null, 200);
 }
 
 // ----------------------------------------------------------------------
@@ -516,17 +639,19 @@ function explode(b) {
 // ----------------------------------------------------------------------
 function nearLoot(p) {
   let best = null, bd = 1e9;
-  for (const l of G.loot) { if (!l.alive) continue; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < p.r + 38 && d < bd) { bd = d; best = l; } }
+  // the Mythic wins over anything lying next to it
+  lootNear(p.x, p.z, p.r + 60, l => { if (flying(l)) return; const d = Math.hypot(l.x - p.x, l.z - p.z), my = l.r === MYTH; if (d < p.r + 38 + (my ? 20 : 0) && d - (my ? 500 : 0) < bd) { bd = d - (my ? 500 : 0); best = l; } });
   return best;
 }
 function pickup(p, l) {
   let slot = p.guns[1] ? (p.guns[2] ? (p.cur === 0 ? 1 : p.cur) : 2) : 1;
+  if (p.guns[slot] && p.guns[slot].gift) slot = slot === 1 ? 2 : 1; // never swap away the named player's own Mythic
   if (G.M.only) slot = 0;
   const old = p.guns[slot];
   p.guns[slot] = { id: l.id, r: l.r }; p.cur = slot; p.charge = 0; p.charging = false; p.cd = 0.2;
   l.alive = false; if (l.mesh) { R.scene.remove(l.mesh); l.mesh = null; }
   if (G.net === 'host') G.lootq.push(['d', l.lid]);
-  if (old && !(G.M.only && slot === 0 && false)) { const nl = addLoot(l.x, l.z, old.id, old.r); nl.cool = G.t + 0.8; nl.coolFor = p; }
+  if (old && !old.gift) { const nl = addLoot(l.x, l.z, old.id, old.r); nl.cool = G.t + 0.8; nl.coolFor = p; }
   if (G.M.lootRespawn) G.lootQueue = (G.lootQueue || []).concat([{ t: G.t + G.M.lootRespawn }]);
   mine(p, 'gun');
 }
@@ -543,8 +668,22 @@ function startGlide(p) {
   if (p.blob) p.blob.root.visible = true;
   mine(p, 'whoosh');
 }
+// big map: a slingshot at every landmark flings you into another glide
+const SLING_R = 60;
+function slingCheck(p) {
+  if (!G.M.big || G.t < (p.slingAt || 0)) return;
+  for (const q of G.pois) {
+    if (Math.abs(q.x - p.x) > SLING_R + p.r || Math.abs(q.z - p.z) > SLING_R + p.r) continue;
+    if (Math.hypot(q.x - p.x, q.z - p.z) > SLING_R + p.r * 0.5) continue;
+    p.state = 'glide'; p.y = 900; p.glide = G.M.glideT; p.vx *= 0.3; p.vz *= 0.3; p.charge = 0; p.charging = false; p.beam = null;
+    if (p.bot) p.bot.landX = null;
+    G.slingN = (G.slingN || 0) + 1;
+    snd('whoosh', p.x, p.z); puff(p.x, 10, p.z, S.COL.ally, 24, 500, 0.6, 20);
+    return;
+  }
+}
 function land(p) {
-  p.state = 'ground'; p.y = 0;
+  p.state = 'ground'; p.y = 0; p.landT = G.t; p.slingAt = G.t + 2;
   p.x = clamp(p.x, -G.M.mapR, G.M.mapR); p.z = clamp(p.z, -G.M.mapR, G.M.mapR);
   const d = Math.hypot(p.x, p.z); if (d > G.M.mapR - 60) { p.x *= (G.M.mapR - 60) / d; p.z *= (G.M.mapR - 60) / d; }
   for (let i = 0; i < 8 && insideObs(p.x, p.z, p.r); i++) pushOut(p, p.r);
@@ -558,7 +697,7 @@ function updatePlayer(p, inp, dt) {
   const M = G.M;
   if (p.state === 'orbit') { if (inp.fireP || (p.human < 0 && G.comet.t >= p.dropAt) || G.comet.t > M.orbit * 0.97) startGlide(p); return; }
   if (p.state === 'glide') {
-    const sp = M.glideSp || 650, gT = M.glideT || 3.6;
+    const gT = M.glideT || 3.6, sp = (M.glideSp || 650) * (M.big ? 0.3 + 0.7 * clamp(p.glide / gT, 0, 1) : 1);
     const k = 1 - Math.exp(-4 * dt);
     p.vx += (inp.mx * sp - p.vx) * k; p.vz += (inp.mz * sp - p.vz) * k;
     p.x += p.vx * dt; p.z += p.vz * dt;
@@ -598,6 +737,8 @@ function updatePlayer(p, inp, dt) {
   if (outsideZone(p.x, p.z)) { p.zoneT += dt; hurt(p, zoneDps() * dt, null, 'zone', { noShards: true, float: false }); if (!p.alive) return; } else p.zoneT = 0;
   // big blobs slowly shed
   const dAt = M.decayAt || 160; if (p.mass > dAt) p.mass -= (p.mass - dAt) * 0.02 * dt;
+  slingCheck(p);
+  if (p.state !== 'ground') return;
   // swap / pick up
   if (inp.swapP) { const l = nearLoot(p); if (l && !(l.cool > G.t && l.coolFor === p)) pickup(p, l); else cycle(p); }
   shoot(p, inp, dt);
@@ -642,14 +783,19 @@ function updateBullets(dt) {
       if (b.life <= 0) { explode(b); continue; }
       keep.push(b); continue;
     }
-    const gv = gravity(b.x, b.z, 1.4); b.vx += gv.ax * dt; b.vz += gv.az * dt;
+    const gv = gravity(b.x, b.z, b.free ? 0.4 : 1.4); b.vx += gv.ax * dt; b.vz += gv.az * dt;
+    if (b.tgt) {
+      const q = b.tgt;
+      if (!alive(q) || q.state !== 'ground' || b.hit.has(q)) b.tgt = null;
+      else { const sp = Math.hypot(b.vx, b.vz), a = Math.atan2(b.vz, b.vx), turn = clamp(angDiff(Math.atan2(q.z - b.z, q.x - b.x), a), -S.GUNS.horizon.seek * dt, S.GUNS.horizon.seek * dt); b.vx = Math.cos(a + turn) * sp; b.vz = Math.sin(a + turn) * sp; }
+    }
     for (const o of G.orbs) { const dx = o.x - b.x, dz = o.z - b.z, d = Math.hypot(dx, dz); if (d < o.gun.pull && o.team !== b.team) { const a = 1400 * (1 - d / o.gun.pull); b.vx += dx / d * a * dt; b.vz += dz / d * a * dt; } }
     if (b.drag) { const k = Math.exp(-b.drag * dt); b.vx *= k; b.vz *= k; }
     b.x += b.vx * dt; b.z += b.vz * dt;
-    if (gv.d < G.hole.r) { G.holeEaten += b.m; continue; }
+    if (gv.d < G.hole.r) { if (!b.free) G.holeEaten += b.m; continue; }
     const sp = Math.hypot(b.vx, b.vz);
-    if (b.life <= 0 || (b.drag && sp < 140) || Math.hypot(b.x, b.z) > G.M.mapR + 40) { if (b.m >= 0.5 && Math.hypot(b.x, b.z) < G.M.mapR) addShard(b.x, b.z, b.m, b.col, b.vx * 0.15, b.vz * 0.15); continue; }
-    const ob = nearObs(b.x, b.z, b.r, o => Math.hypot(b.x - o.x, b.z - o.z) < o.r + b.r);
+    if (b.life <= 0 || (b.drag && sp < 140) || Math.hypot(b.x, b.z) > G.M.mapR + 40) { if (!b.free && b.m >= 0.5 && Math.hypot(b.x, b.z) < G.M.mapR) addShard(b.x, b.z, b.m, b.col, b.vx * 0.15, b.vz * 0.15); continue; }
+    const ob = b.kind === 'myth' ? null : nearObs(b.x, b.z, b.r, o => Math.hypot(b.x - o.x, b.z - o.z) < o.r + b.r);
     if (ob) {
       const a = Math.atan2(b.z - ob.z, b.x - ob.x);
       addShard(ob.x + Math.cos(a) * (ob.r + 8), ob.z + Math.sin(a) * (ob.r + 8), b.m * 0.8, b.col, Math.cos(a) * 60, Math.sin(a) * 60);
@@ -682,8 +828,8 @@ function updateOrbs(dt) {
     for (const q of G.players) {
       if (!alive(q) || q.state !== 'ground' || q.team === o.team) continue;
       const dx = o.x - q.x, dz = o.z - q.z, d = Math.hypot(dx, dz) || 1;
-      if (d < o.gun.pull + q.r) { const a = 900 * (1 - d / (o.gun.pull + q.r)); q.ex += dx / d * a * dt; q.ez += dz / d * a * dt; }
-      if (d < 60 + q.r * 0.6) o.absorbed += hurt(q, o.gun.dps * o.mul * dt, o.owner, 'singularity', { noShards: true, float: false });
+      if (d < o.gun.pull + q.r) { const a = (o.gun.force || 900) * (1 - d / (o.gun.pull + q.r)); q.ex += dx / d * a * dt; q.ez += dz / d * a * dt; }
+      if (d < 60 * o.gun.pull / 280 + q.r * 0.6) o.absorbed += hurt(q, o.gun.dps * o.mul * dt, o.owner, o.gid || 'singularity', { noShards: true, float: false });
     }
     for (const s of G.shards) { const dx = o.x - s.x, dz = o.z - s.z, d = Math.hypot(dx, dz); if (d < o.gun.pull) { if (d < 22) { o.absorbed += s.m; s.m = 0; } else { s.vx += dx / d * 900 * dt; s.vz += dz / d * 900 * dt; } } }
     if (o.life <= 0) {
@@ -763,7 +909,16 @@ function botInput(p, dt) {
   if (p.state === 'orbit') return inp;
   if (p.state === 'glide') {
     if (B.landX == null) {
-      const reach = (M.glideSp || 650) * (M.glideT || 3.6) * 0.8;
+      const reach = (M.glideSp || 650) * (M.glideT || 3.6) * (M.big ? 0.5 : 0.8);
+      const zz = G.zone;
+      if (p.landT != null && zz && zz.state !== 'pre') {
+        // after a slingshot: glide toward the safe zone
+        const w = zz.state === 'wait', cx = w ? zz.nx : zz.x, cz = w ? zz.nz : zz.z, dx = cx - p.x, dz = cz - p.z, d = Math.hypot(dx, dz) || 1, go = Math.min(d, reach * 0.9);
+        const s = freeSpot(0, 30, p.x + dx / d * go, p.z + dz / d * go, 400); B.landX = s.x; B.landZ = s.z;
+      }
+    }
+    if (B.landX == null) {
+      const reach = (M.glideSp || 650) * (M.glideT || 3.6) * (M.big ? 0.5 : 0.8);
       const near = G.pois.filter(q => Math.hypot(q.x - p.x, q.z - p.z) < reach);
       const poi = near.length && Math.random() < 0.6 ? near[Math.floor(Math.random() * near.length)] : null;
       const s = poi ? freeSpot(0, 30, poi.x, poi.z, poi.r) : M.big ? freeSpot(M.h1 + 200, 40, p.x, p.z, reach) : freeSpot(M.h1 + 200);
@@ -785,9 +940,11 @@ function botInput(p, dt) {
     const z = G.zone;
     let goal = null;
     if (hd < 240 + p.r) { const a = Math.atan2(p.z - G.hole.z, p.x - G.hole.x) + rand(-0.4, 0.4); goal = { x: p.x + Math.cos(a) * 500, z: p.z + Math.sin(a) * 500, mode: 'escape' }; }
-    else if (z && z.state !== 'pre' && (Math.hypot(p.x - z.x, p.z - z.z) > z.r - 50 || (z.state === 'wait' && z.timer < 22 && Math.hypot(p.x - z.nx, p.z - z.nz) > z.nr - 40))) {
-      const tx = z.state === 'wait' && z.timer < 22 ? z.nx : z.x, tz = z.state === 'wait' && z.timer < 22 ? z.nz : z.z;
+    else if (z && z.state !== 'pre' && (Math.hypot(p.x - z.x, p.z - z.z) > z.r - 50 || (z.state === 'wait' && (z.timer < 22 || zoneLate(p)) && Math.hypot(p.x - z.nx, p.z - z.nz) > z.nr - 40))) {
+      const early = z.state === 'wait' && (z.timer < 22 || zoneLate(p)), tx = early ? z.nx : z.x, tz = early ? z.nz : z.z;
       goal = { x: tx, z: tz, mode: 'zone' };
+      // a long way to go: walk to the nearest slingshot instead
+      if (M.big && Math.hypot(tx - p.x, tz - p.z) > 6000) { let sl = null, sd = 3200; for (const q of G.pois) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < sd && Math.hypot(q.x - tx, q.z - tz) < Math.hypot(p.x - tx, p.z - tz) + 1500) { sd = d; sl = q; } } if (sl) { goal.x = sl.x; goal.z = sl.z; goal.sling = true; } }
       if (enemy && ed < 380) { B.target = enemy; goal.fight = true; }
     }
     if (!goal && enemy && ed < sight) {
@@ -795,12 +952,18 @@ function botInput(p, dt) {
       if (p.mass < 16 && enemy.mass > p.mass * 1.3) { const a = Math.atan2(p.z - enemy.z, p.x - enemy.x); goal = { x: p.x + Math.cos(a) * 400, z: p.z + Math.sin(a) * 400, mode: 'flee' }; }
       else goal = { mode: 'fight' };
     }
+    // everyone within reach races for the Mythic once it is about to land
+    if (!goal && G.mythLoots && !p.guns.some(isMyth)) {
+      let ml = null, md = 4000;
+      for (const l of G.mythLoots) { if (!l.alive || (l.fly && G.t < l.fly.t0 + l.fly.T - 1.5)) continue; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < md) { md = d; ml = l; } }
+      if (ml) goal = { x: ml.x, z: ml.z, mode: 'loot', loot: ml };
+    }
     if (!goal) {
       B.target = null;
       let bl = null, bv = 0;
       const val = s => s ? GUN_SCORE[s.id] + s.r * 0.9 : -1;
       const worst = Math.min(val(p.guns[1]), val(p.guns[2]));
-      for (const l of G.loot) { if (!l.alive || (l.cool > G.t && l.coolFor === p)) continue; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d > 650) continue; const v = GUN_SCORE[l.id] + l.r * 0.9 - worst - d / 600; if (v > bv && (G.M.only ? l.r > p.guns[0].r : true)) { bv = v; bl = l; } }
+      lootNear(p.x, p.z, 650, l => { if (flying(l) || (l.cool > G.t && l.coolFor === p)) return; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d > 650) return; const v = GUN_SCORE[l.id] + l.r * 0.9 - worst - d / 600; if (v > bv && (G.M.only ? l.r > p.guns[0].r : true)) { bv = v; bl = l; } });
       if (bl) goal = { x: bl.x, z: bl.z, mode: 'loot', loot: bl };
     }
     if (!goal) {
@@ -841,7 +1004,7 @@ function botInput(p, dt) {
   if (tgt) {
     const dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz) || 1;
     const gun = p.guns[p.cur], pr = PREF_RANGE[gun.id];
-    const spd = gun.id === 'lance' ? 2500 : gun.id === 'spray' ? 940 : 760;
+    const spd = gun.id === 'lance' ? 2500 : gun.id === 'horizon' ? 2600 : gun.kind === 'ray' ? 1e9 : gun.id === 'spray' ? 940 : 760;
     const lt = d / spd * sk.lead;
     const ax = tgt.x + tgt.vx * lt - p.x, az = tgt.z + tgt.vz * lt - p.z;
     inp.aim = Math.atan2(az, ax) + B.err; inp.aimDist = Math.hypot(ax, az);
@@ -854,7 +1017,7 @@ function botInput(p, dt) {
     }
     const ready = G.t - B.seenT > sk.react;
     const range = (S.GUNS[gun.id].range || 400) * 1.05;
-    if (ready && d < range + tgt.r && (p.mass > 14 || gun.id === 'leech')) {
+    if (ready && d < range + tgt.r && (p.mass > 14 || gun.id === 'leech' || S.GUNS[gun.id].mythic)) {
       if (S.GUNS[gun.id].kind === 'charge') { inp.fire = !(p.charging && p.charge >= B.charge * clamp(d / 450, 0.3, 1)); }
       else inp.fire = true;
     }
@@ -879,6 +1042,12 @@ function botInput(p, dt) {
   B.prev = { fire: inp.fire, dash: inp.dash, swap: inp.swap };
   if (inp.swapP) B.swap = false;
   return inp;
+}
+
+// will this bot miss the next circle if it waits for the usual 22 seconds?
+function zoneLate(p) {
+  const z = G.zone, d = Math.hypot(p.x - z.nx, p.z - z.nz) - z.nr * 0.6;
+  return d / (speedOf(p.mass) * 0.75) > z.timer + ZONE[Math.max(0, z.phase)].shrink * G.M.tm * 0.4;
 }
 
 // ----------------------------------------------------------------------
@@ -938,7 +1107,8 @@ function step(dt) {
   const M = G.M;
   G.t += dt;
   if (G.comet) { const c = G.comet; c.t += dt; c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; }
-  const hp = holeAt(G.t); G.hole.x = hp.x; G.hole.z = hp.z; G.hole.r = holeR() + Math.min(60, Math.sqrt(G.holeEaten) * 0.8);
+  const hp = holeAt(G.t); G.hole.x = hp.x; G.hole.z = hp.z; G.hole.r = (holeR() + Math.min(60, Math.sqrt(G.holeEaten) * 0.8)) * holeK();
+  rollNova(dt);
   updateZone(dt);
   for (const p of G.players) {
     if (p.state === 'dead') {
@@ -1033,12 +1203,14 @@ function textSprite(text, size = 64) {
 function lootMesh(l) {
   const T = THREE;
   if (!R.lootRes) R.lootRes = S.RARITY.map(r => ({ beam: new T.MeshBasicMaterial({ color: r.col, transparent: true, opacity: 0.13, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), ring: new T.MeshBasicMaterial({ color: r.col, transparent: true, opacity: 0.8 }) }));
-  if (!R.lootGeo) R.lootGeo = { beam: new T.CylinderGeometry(3, 8, 150, 10, 1, true), ring: new T.RingGeometry(24, 29, 32) };
-  const g = new T.Group();
-  const gun = gunClone(l.id, l.r); gun.scale.setScalar(40); gun.position.y = 32; g.add(gun);
-  const beam = new T.Mesh(R.lootGeo.beam, R.lootRes[l.r].beam); beam.position.y = 75; g.add(beam);
-  const ring = new T.Mesh(R.lootGeo.ring, R.lootRes[l.r].ring); ring.rotation.x = -Math.PI / 2; ring.position.y = 1; g.add(ring);
-  g.position.set(l.x, 0, l.z); g.userData.gun = gun;
+  if (!R.lootGeo) R.lootGeo = { beam: new T.CylinderGeometry(3, 8, 150, 10, 1, true), ring: new T.RingGeometry(24, 29, 32), myth: new T.CylinderGeometry(22, 80, 7000, 16, 1, true) };
+  const g = new T.Group(), myth = l.r === MYTH;
+  const gun = gunClone(l.id, l.r); gun.scale.setScalar(myth ? 64 : 40); gun.position.y = 32; g.add(gun);
+  // the Mythic's beam reaches the sky so it can be seen from across the map
+  const beam = myth ? new T.Mesh(R.lootGeo.myth, R.lootRes[l.r].beam) : new T.Mesh(R.lootGeo.beam, R.lootRes[l.r].beam); beam.position.y = myth ? 3500 : 75; g.add(beam);
+  if (myth) { R.lootRes[l.r].beam.opacity = 0.3; beam.renderOrder = 2; }
+  const ring = new T.Mesh(R.lootGeo.ring, R.lootRes[l.r].ring); ring.rotation.x = -Math.PI / 2; ring.position.y = 1; if (myth) ring.scale.setScalar(2.4); g.add(ring);
+  g.position.set(l.x, 0, l.z); g.userData.gun = gun; g.userData.beam = beam; g.userData.ring = ring;
   R.scene.add(g); l.mesh = g;
 }
 function buildScene() {
@@ -1122,6 +1294,13 @@ function buildScene() {
     d.rotation.x = -Math.PI / 2; d.position.set(p.x, 0.7, p.z); scene.add(d);
     const sp = textSprite(p.name); sp.position.set(p.x, 120, p.z); scene.add(sp); R.labels.push(sp);
   }
+  // slingshot pads at the heart of every landmark on the big map
+  R.slings = [];
+  if (M.big) {
+    const padMat = new T.MeshBasicMaterial({ color: S.COL.ally, transparent: true, opacity: 0.75, depthWrite: false }), padIn = new T.MeshBasicMaterial({ color: S.COL.ally, transparent: true, opacity: 0.16, depthWrite: false });
+    const rg = new T.RingGeometry(SLING_R * 0.78, SLING_R, 48), cg = new T.CircleGeometry(SLING_R * 0.78, 48);
+    for (const q of G.pois) { const g = new T.Group(); const a = new T.Mesh(rg, padMat), b = new T.Mesh(cg, padIn); a.rotation.x = b.rotation.x = -Math.PI / 2; a.position.y = 1.6; b.position.y = 1.4; g.add(a, b); g.position.set(q.x, 0, q.z); scene.add(g); R.slings.push(g); }
+  }
   if (G.mode === 'rumble') for (const s of [-1, 1]) { const d = new T.Mesh(new T.RingGeometry(330, 342, 64), new T.MeshBasicMaterial({ color: s < 0 ? S.COL.ally : S.COL.danger, transparent: true, opacity: 0.6 })); d.rotation.x = -Math.PI / 2; d.position.set(s * M.mapR * 0.78, 1, 0); scene.add(d); }
   // shards and bullets
   R.shardMesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.1, emissive: 0x1a1426, flatShading: true }), 3000);
@@ -1151,6 +1330,10 @@ function buildScene() {
     p.shadow = new T.Mesh(discGeo, shadowMat); p.shadow.rotation.x = -Math.PI / 2; scene.add(p.shadow);
     p.gunKey = '';
   }
+  // supernova shockwave and flash
+  R.boom = new T.Mesh(new T.RingGeometry(0.9, 1, 128), new T.MeshBasicMaterial({ color: S.RARITY[MYTH].col, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
+  R.boom.rotation.x = -Math.PI / 2; R.boom.visible = false; scene.add(R.boom);
+  R.boomFlash = new T.Sprite(new T.SpriteMaterial({ map: tx.glow, color: '#ffffff', blending: T.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); R.boomFlash.visible = false; scene.add(R.boomFlash);
   // lob landing marker
   R.marker = new T.Mesh(new T.RingGeometry(0.9, 1, 48), new T.MeshBasicMaterial({ color: S.COL.danger, transparent: true, opacity: 0.6, depthWrite: false })); R.marker.rotation.x = -Math.PI / 2; R.marker.visible = false; scene.add(R.marker);
   R.marker2 = R.marker.clone(); R.marker2.material = R.marker.material.clone(); scene.add(R.marker2);
@@ -1267,10 +1450,11 @@ function updateMeshes(dt) {
     p.shadow.position.set(p.x, 0.9, p.z); p.shadow.scale.setScalar(p.r * 1.02 * hs); p.shadow.material.opacity = 0.33;
     const bc = S.color(S.skin(p.skin).base);
     if (p.state === 'glide') for (let i = 0; i < 6; i++) glow.add(p.x - p.vx * i * 0.02, p.y + p.r + i * 18, p.z - p.vz * i * 0.02, bc, 0.4 * (1 - i / 6), p.r * 1.4);
+    if (isMyth(gs)) { const mc = S.color(S.RARITY[MYTH].col); for (let i = 0; i < 10; i++) { const a = t * 2.4 + i / 10 * TAU; glow.add(p.x + Math.cos(a) * p.r * 1.7, p.r * (0.6 + 0.5 * Math.sin(t * 3 + i)), p.z + Math.sin(a) * p.r * 1.7, mc, 0.55, p.r * 0.7); } }
     if (p.dashT > 0) for (let i = 0; i < 5; i++) glow.add(p.x - p.dvx * i * 0.012, p.r * 0.8, p.z - p.dvz * i * 0.012, bc, 0.35 * (1 - i / 5), p.r * 1.3);
     if (p.beam) {
-      const n = 24, cc = S.color(p.beam.hit ? '#9dff7a' : '#c9ffb0');
-      for (let i = 0; i <= n; i++) { const k = i / n, wob = Math.sin(t * 30 + i) * 8 * Math.sin(k * Math.PI); const bx = lerp(p.x, p.beam.x, k), bz = lerp(p.z, p.beam.z, k); glow.add(bx + wob, 24, bz - wob, cc, 0.7, 16); }
+      const ray = gs && S.GUNS[gs.id].kind === 'ray', n = ray ? 60 : 24, cc = S.color(ray ? S.RARITY[MYTH].col : p.beam.hit ? '#9dff7a' : '#c9ffb0'), wc = S.color('#ffffff');
+      for (let i = 0; i <= n; i++) { const k = i / n, wob = (ray ? 3 : 8) * Math.sin(t * 30 + i) * Math.sin(k * Math.PI); const bx = lerp(p.x, p.beam.x, k), bz = lerp(p.z, p.beam.z, k); glow.add(bx + wob, 24, bz - wob, cc, 0.7, ray ? 44 : 16); if (ray && i % 2) glow.add(bx, 24, bz, wc, 0.6, 16); }
     }
     if (p.human >= 0 && p.state === 'ground') {
       const g = S.GUNS[p.guns[p.cur].id];
@@ -1285,7 +1469,7 @@ function updateMeshes(dt) {
   let n = 0;
   for (const s of G.shards) {
     if (n >= 3000) break;
-    if (s.m <= 0.01 || !nearView(s.x, s.z, 60)) continue;
+    if (s.m <= 0.01 || !nearView(s.x, s.z, 60, 9000)) continue; // shards are specks from high up
     dm.position.set(s.x, s.y + s.r * 0.8 + Math.sin(t * 3 + s.spin) * 1.5, s.z); dm.rotation.set(s.spin + t * 1.3, s.spin * 2 + t, 0); dm.scale.setScalar(s.r);
     dm.updateMatrix(); R.shardMesh.setMatrixAt(n, dm.matrix); R.shardMesh.setColorAt(n, S.color(s.col)); n++;
   }
@@ -1295,33 +1479,57 @@ function updateMeshes(dt) {
   dm.rotation.set(0, 0, 0);
   for (const b of G.bullets) {
     if (n >= 900) break;
-    if (!nearView(b.x, b.z, 200)) continue;
+    if (!nearView(b.x, b.z, 200, 16000)) continue;
     dm.position.set(b.x, b.y, b.z); dm.scale.setScalar(b.kind === 'lob' ? b.r * 1.6 : b.r); dm.updateMatrix();
     R.bulletMesh.setMatrixAt(n, dm.matrix); col.set(b.col).lerp(S.color('#ffffff'), 0.25); R.bulletMesh.setColorAt(n, col); n++;
     const bc = S.color(b.col);
     glow.add(b.x, b.y, b.z, bc, 0.5, b.r * 4);
     if (b.kind === 'rail') { const sp = Math.hypot(b.vx, b.vz) || 1; for (let i = 1; i < 14; i++) glow.add(b.x - b.vx / sp * i * 14, b.y, b.z - b.vz / sp * i * 14, S.color('#bfe4ff'), 0.6 * (1 - i / 14), 14); }
+    else if (b.kind === 'myth') { const sp = Math.hypot(b.vx, b.vz) || 1, mc = S.color(S.RARITY[MYTH].col); for (let i = 1; i < 10; i++) glow.add(b.x - b.vx / sp * i * 16, b.y, b.z - b.vz / sp * i * 16, mc, 0.7 * (1 - i / 10), 20 - i); }
     else if (b.kind === 'lob') glow.add(b.x, 1, b.z, S.color('#000000'), 0, 0);
     else glow.add(b.x - b.vx * 0.02, b.y, b.z - b.vz * 0.02, bc, 0.25, b.r * 2.5);
   }
   R.bulletMesh.count = n; R.bulletMesh.instanceMatrix.needsUpdate = true; if (R.bulletMesh.instanceColor) R.bulletMesh.instanceColor.needsUpdate = true;
   // orbs
   for (const o of G.orbs) {
-    if (!o.mesh) { o.mesh = new THREE.Group(); const core = new THREE.Mesh(R.orbGeo, R.orbMat); core.scale.setScalar(18); o.mesh.add(core); const h = new THREE.Sprite(R.orbHalo); h.scale.setScalar(160); o.mesh.add(h); R.scene.add(o.mesh); }
+    if (!o.mesh) { const k = o.gun.pull / 280; o.mesh = new THREE.Group(); const core = new THREE.Mesh(R.orbGeo, R.orbMat); core.scale.setScalar(18 * k); o.mesh.add(core); const h = new THREE.Sprite(R.orbHalo); h.scale.setScalar(160 * k); o.mesh.add(h); R.scene.add(o.mesh); }
     const life = o.life / o.max; o.mesh.position.set(o.x, 26, o.z); o.mesh.scale.setScalar(0.6 + 0.4 * Math.sin(Math.min(1, (1 - life) * 6) * Math.PI / 2) + Math.sin(t * 20) * 0.04);
     const cc = S.color('#b9a6ff');
     for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + t * 3, rr = o.gun.pull * (0.3 + 0.7 * ((t * 0.8 + i * 0.37) % 1)); glow.add(o.x + Math.cos(a) * rr * (1 - ((t * 0.8 + i * 0.37) % 1)), 20, o.z + Math.sin(a) * rr * (1 - ((t * 0.8 + i * 0.37) % 1)), cc, 0.5, 12); }
   }
   // loot
   for (const l of G.loot) {
-    const near = l.alive && nearView(l.x, l.z, 400, 6000);
+    const near = l.alive && (l.r === MYTH || nearView(l.x, l.z, 400, 6000));
     if (near && !l.mesh) lootMesh(l);
     else if (!near && l.mesh) { R.scene.remove(l.mesh); l.mesh = null; }
-    if (l.mesh) { l.mesh.userData.gun.rotation.y = t * 1.4 + l.t; l.mesh.userData.gun.position.y = 32 + Math.sin(t * 2 + l.t) * 6; }
+    if (!l.mesh) continue;
+    const u = l.mesh.userData; u.gun.rotation.y = t * 1.4 + l.t; u.gun.position.y = 32 + Math.sin(t * 2 + l.t) * 6;
+    if (l.fly) {
+      // the Mythic arcs out of the hole and lands with a thump
+      const f = l.fly, k = clamp((t - f.t0) / f.T, 0, 1), air = k < 1;
+      const x = lerp(f.sx, l.x, k), z = lerp(f.sz, l.z, k), y = air ? 4 * (500 + f.T * 260) * k * (1 - k) : 0;
+      l.mesh.position.set(x, y, z); u.beam.visible = !air; u.ring.visible = !air;
+      if (air) { const mc = S.color(S.RARITY[MYTH].col); for (let i = 0; i < 6; i++) glow.add(x, y + 40 + i * 30, z, mc, 0.6 - i * 0.08, 90 - i * 10); }
+      else if (!f.landed) { f.landed = true; puff(l.x, 20, l.z, S.RARITY[MYTH].col, 40, 700, 0.9, 30, true); S.sfx.land(); }
+    }
+    if (l.r === MYTH) u.ring.rotation.z = t * 2;
   }
-  if (G.loot.length > Math.max(400, M.loot * 2)) G.loot = G.loot.filter(l => l.alive);
+  // slingshots
+  if (R.slings.length) {
+    const ac = S.color(S.COL.ally);
+    G.pois.forEach((q, i) => { const on = nearView(q.x, q.z, 300, 9000); R.slings[i].visible = on; if (on) for (let j = 0; j < 4; j++) { const k = (t * 0.9 + j / 4) % 1; glow.add(q.x, 10 + k * 160, q.z, ac, 0.5 * (1 - k), SLING_R * (1.1 - k * 0.6)); } });
+  }
+  // supernova
+  const bf = G.boomFx, be = bf ? t - bf.t0 : 99;
+  R.boom.visible = R.boomFlash.visible = be < 2.4;
+  if (be < 2.4) {
+    const k = be / 2.4, e = 1 - Math.pow(1 - k, 3);
+    R.boom.position.set(bf.x, 6, bf.z); R.boom.scale.setScalar(Math.max(1, bf.W * e)); R.boom.material.opacity = (1 - k) * 0.9;
+    R.boomFlash.position.set(bf.x, bf.hr * 0.6, bf.z); R.boomFlash.scale.setScalar(bf.hr * (4 + 10 * e)); R.boomFlash.material.opacity = Math.max(0, 1 - k * 1.6);
+  }
+  if (G.loot.length > Math.max(400, M.loot * 1.3)) { G.loot = G.loot.filter(l => l.alive); if (G.lgrid) { G.lgrid = new Map(); for (const l of G.loot) lootIndex(l); } }
   // particles
-  for (const pt of G.parts) if (nearView(pt.x, pt.z, 100)) glow.add(pt.x, pt.y, pt.z, pt.c, pt.life / pt.max * 0.8, pt.s);
+  for (const pt of G.parts) if (nearView(pt.x, pt.z, 100, 20000)) glow.add(pt.x, pt.y, pt.z, pt.c, pt.life / pt.max * 0.8, pt.s);
   glow.flush();
 }
 function render(dt) {
@@ -1338,14 +1546,15 @@ function render(dt) {
     cam.aspect = vw.w / vw.h; cam.near = clamp(vw.D * 0.01, 5, 400); cam.far = vw.D * 4 + 12000; cam.updateProjectionMatrix();
     cam.position.set(vw.cx + sx, vw.D * 0.88, vw.cz + vw.D * 0.48 + sz); cam.up.set(0, 1, 0); cam.lookAt(vw.cx + sx, 0, vw.cz - 10 + sz);
     R.sky.position.copy(cam.position); R.sky.scale.setScalar(cam.far * 0.85 / 10000);
-    const reach = vw.D * 3.2 + 2600; for (const tl of R.tiles) { const on = Math.hypot(tl.x - vw.cx, tl.z - vw.cz) < reach; for (const m of tl.meshes) m.visible = on; }
+    // from high up (comet, early glide) obstacles are smaller than a pixel, so skip them
+    const reach = vw.D > 14000 ? -1 : vw.D * 3.2 + 2600; for (const tl of R.tiles) { const on = Math.hypot(tl.x - vw.cx, tl.z - vw.cz) < reach; for (const m of tl.meshes) m.visible = on; }
     R.gu.uGridFade.value = clamp(1 - (vw.D - 2500) / 5000, 0, 1);
     if (vw.rot) cam.rotateZ(Math.PI);
     R.scene.fog.near = vw.D * 0.9; R.scene.fog.far = vw.D * 2.8 + 1000;
     R.sun.position.set(vw.cx + 350, 1100, vw.cz + 500); R.sun.target.position.set(vw.cx, 0, vw.cz); R.sun.target.updateMatrixWorld();
     const sc = R.sun.shadow.camera, ext = clamp(vw.D * 0.85, 500, 1600); if (sc.right !== ext) { sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.updateProjectionMatrix(); }
     R.sun.castShadow = !S.lowPower && vw.D < 2200;
-    const lo = clamp((vw.D - 1000) / 900, 0.12, 0.95); for (const l of R.labels) { l.material.opacity = lo; const s = clamp(vw.D / 1500, 0.5, Math.max(2.2, M.mapR / 2500)); l.scale.set(l.material.map.image.width * 0.62 * s, l.material.map.image.height * 0.62 * s, 1); }
+    const lo = clamp((vw.D - 1000) / 900, 0.12, 0.95), lr = vw.D > 16000 ? -1 : Math.max(4000, vw.D * 1.6); for (const l of R.labels) { l.visible = Math.abs(l.position.x - vw.cx) < lr && Math.abs(l.position.z - vw.cz) < lr; l.material.opacity = lo; const s = clamp(vw.D / 1500, 0.5, Math.max(2.2, M.mapR / 2500)); l.scale.set(l.material.map.image.width * 0.62 * s, l.material.map.image.height * 0.62 * s, 1); }
     R.glow.scale(vw.h * v.pr, cam.fov);
     rd.setViewport(vw.x, v.h - vw.y - vw.h, vw.w, vw.h); rd.setScissor(vw.x, v.h - vw.y - vw.h, vw.w, vw.h);
     rd.render(R.scene, cam);
@@ -1399,6 +1608,11 @@ function hudView(g, vw, li) {
     pill(g, s.x - tw / 2 - 7, s.y - 9, tw + 14, 18, S.rgba('#120f1d', 0.7), S.rgba(col, 0.8));
     g.fillStyle = mate || q.human >= 0 ? S.COL.text : '#ffd0d8'; g.fillText(label, s.x, s.y + 0.5);
   }
+  if (M.big && alive(p) && p.state === 'ground') {
+    let sq = null, sd = 1100; for (const q of G.pois) { const d = Math.abs(q.x - p.x) + Math.abs(q.z - p.z); if (d < sd) { sd = d; sq = q; } }
+    const s = sq && proj(vw, sq.x, 0, sq.z + SLING_R);
+    if (s) { const wait = Math.ceil((p.slingAt || 0) - G.t), txt = wait > 0 ? `Slingshot · ${wait}s` : 'Slingshot'; g.font = F(800, small ? 10 : 11); const tw = g.measureText(txt).width, y = s.y + 18; pill(g, s.x - tw / 2 - 8, y - 10, tw + 16, 20, S.rgba('#120f1d', 0.75), S.COL.ally); g.fillStyle = S.COL.text; g.fillText(txt, s.x, y + 0.5); }
+  }
   for (const f of G.floats) { const s = proj(vw, f.x, 40 + f.t * 90, f.z); if (!s) continue; g.globalAlpha = 1 - f.t / 0.9; g.font = F(900, f.big ? 20 : 14); g.lineWidth = 4; g.strokeStyle = 'rgba(10,6,20,0.8)'; g.strokeText(f.txt, s.x, s.y); g.fillStyle = f.col; g.fillText(f.txt, s.x, s.y); g.globalAlpha = 1; }
   // hurt and void vignette
   const outside = alive(p) && p.state === 'ground' && outsideZone(p.x, p.z);
@@ -1427,6 +1641,16 @@ function hudView(g, vw, li) {
     if (!alive(q) || q === p || q.state === 'orbit' || q.netHidden) continue;
     if (!(q.team === p.team && !M.ffa)) continue;
     g.fillStyle = q.human === 0 ? S.COL.sol : q.human === 1 ? S.COL.nox : S.COL.ally; g.beginPath(); g.arc(mx + q.x * s, my + q.z * s, 3, 0, TAU); g.fill();
+  }
+  // the Mythic, on the ground or in someone's hands, shows for everyone
+  const mall = mythAll(), mc = S.RARITY[MYTH].col;
+  // the pointer goes to the nearest one that isn't mine
+  let mw = null, mwd = Infinity;
+  for (const w of mall) { if (w.held === p) continue; const d = Math.hypot(w.x - p.x, w.z - p.z); if (d < mwd) { mwd = d; mw = w; } }
+  for (const w of mall) {
+    const qx = mx + w.x * s, qz = my + w.z * s, pu = 0.5 + 0.5 * Math.sin(G.t * 6);
+    g.strokeStyle = S.rgba(mc, 0.9 - pu * 0.6); g.lineWidth = 2; g.beginPath(); g.arc(qx, qz, 5 + pu * 7, 0, TAU); g.stroke();
+    g.fillStyle = mc; g.beginPath(); g.moveTo(qx, qz - 5.5); g.lineTo(qx + 4.5, qz); g.lineTo(qx, qz + 5.5); g.lineTo(qx - 4.5, qz); g.closePath(); g.fill();
   }
   const fp = alive(p) && p.state !== 'orbit' ? p : vw.spect;
   if (fp) { g.save(); g.translate(mx + fp.x * s, my + fp.z * s); g.rotate(fp.aim); g.fillStyle = fp === p ? me : S.COL.ally; g.beginPath(); g.moveTo(7, 0); g.lineTo(-4, 4.5); g.lineTo(-2, 0); g.lineTo(-4, -4.5); g.closePath(); g.fill(); g.restore(); }
@@ -1512,7 +1736,7 @@ function hudView(g, vw, li) {
           if (p.charging) { g.fillStyle = me; g.fillRect(x + 3, by + sh - 6, (sw - 6) * p.charge, 3); }
           else if (p.cd > 0 && gun.cd > 0.3) { g.fillStyle = S.COL.muted; g.fillRect(x + 3, by + sh - 6, (sw - 6) * (1 - clamp(p.cd / gun.cd, 0, 1)), 3); }
         }
-        g.font = F(800, small ? 9.5 : 12); g.fillStyle = S.COL.text; g.fillText(gun.name, x + sw / 2, by + sh * 0.38);
+        { let fs = small ? 9.5 : 12; g.font = F(800, fs); const nw = g.measureText(gun.name).width; if (nw > sw - 10) { fs *= (sw - 10) / nw; g.font = F(800, fs); } } g.fillStyle = S.COL.text; g.fillText(gun.name, x + sw / 2, by + sh * 0.38);
         g.font = FB(700, small ? 8 : 9); g.fillStyle = rc; g.fillText(S.RARITY[sl.r].name.toUpperCase(), x + sw / 2, by + sh * 0.68);
       } else { g.font = FB(700, small ? 9 : 10); g.fillStyle = S.COL.muted; g.fillText('empty', x + sw / 2, by + sh / 2); }
     }
@@ -1539,8 +1763,35 @@ function hudView(g, vw, li) {
     if (M.respawn) big(`Respawning in ${Math.max(0, Math.ceil(p.respawnT - G.t))}`, p.killer ? `Popped by ${p.killer}` : null);
     else if (vw.spect) big(`Spectating ${vw.spect.name}`, p.killer ? `You were popped by ${p.killer}` : null);
   }
-  else if (G.t < 4 && !M.drop) big(S.mode(G.mode).name, G.mode === 'rumble' ? `First team to ${M.scoreTo} pops` : 'Biggest blob in three minutes wins');
+  else if (M.big && alive(p) && p.state === 'ground' && p.landT != null && G.t - p.landT < 7 && p.landT < G.M.orbit * 1.4 && !(G.banner && G.t < G.banner.until)) big('Long way to go?', 'Step on the slingshot at any landmark to glide again');
+  else if (G.t < 4 && !M.drop && !(G.banner && G.t < G.banner.until)) big(S.mode(G.mode).name, G.mode === 'rumble' ? `First team to ${M.scoreTo} pops` : 'Biggest blob in three minutes wins');
   if (G.over && !G.shown) big(G.mode === 'rumble' || G.mode === 'gorge' ? 'Time' : (p.place === 1 ? 'Victory' : 'Eliminated'));
+  // supernova banner
+  const bn = G.banner;
+  if (bn && G.t < bn.until) {
+    const a = clamp(Math.min((G.t - (bn.until - 4.5)) * 4, bn.until - G.t), 0, 1), y = H * 0.17;
+    g.globalAlpha = a; g.lineWidth = 7; g.strokeStyle = 'rgba(10,6,20,0.8)';
+    g.font = F(900, small ? 26 : 44); g.strokeText(bn.t1.toUpperCase(), W / 2, y); g.fillStyle = mc; g.fillText(bn.t1.toUpperCase(), W / 2, y);
+    g.font = FB(800, small ? 12 : 16); g.lineWidth = 5; g.strokeText(bn.t2, W / 2, y + (small ? 26 : 40)); g.fillStyle = S.COL.text; g.fillText(bn.t2, W / 2, y + (small ? 26 : 40));
+    g.globalAlpha = 1;
+  }
+  // a pointer to the Mythic when it is off screen
+  if (mw && mw.held !== p && alive(p) && p.state === 'ground' && !(bn && G.t < bn.until - 1.5)) {
+    const sp = proj(vw, mw.x, 40, mw.z), d = Math.hypot(mw.x - p.x, mw.z - p.z);
+    const dist = d >= 1000 ? (d / 1000).toFixed(1) + 'k' : String(Math.round(d));
+    const label = (mw.held ? (mw.held.human >= 0 ? mw.held.name.toUpperCase() : mw.held.name) + ' has the Mythic' : 'Mythic') + ' · ' + dist;
+    g.font = F(800, small ? 10 : 12);
+    if (sp && sp.x > 30 && sp.x < W - 30 && sp.y > 40 && sp.y < H - 40) {
+      if (!mw.held) { const tw = g.measureText(label).width; pill(g, sp.x - tw / 2 - 8, sp.y - 52, tw + 16, 20, S.rgba('#120f1d', 0.8), mc); g.fillStyle = S.COL.text; g.fillText(label, sp.x, sp.y - 41.5); }
+    } else {
+      let dx = mw.x - vw.cx, dz = mw.z - vw.cz; if (vw.rot) { dx = -dx; dz = -dz; }
+      const a = Math.atan2(dz, dx), ex = W / 2 - 70, ey = H / 2 - 70, k = 1 / Math.max(Math.abs(Math.cos(a)) / ex, Math.abs(Math.sin(a)) / ey);
+      const ax = W / 2 + Math.cos(a) * k, ay = H / 2 + Math.sin(a) * k;
+      g.save(); g.translate(ax, ay); g.rotate(a); g.fillStyle = mc; g.beginPath(); g.moveTo(16, 0); g.lineTo(-8, 10); g.lineTo(-3, 0); g.lineTo(-8, -10); g.closePath(); g.fill(); g.restore();
+      const tw = g.measureText(label).width, lxx = clamp(ax - Math.cos(a) * 30, tw / 2 + 10, W - tw / 2 - 10), lyy = clamp(ay - Math.sin(a) * 26, 14, H - 14);
+      pill(g, lxx - tw / 2 - 8, lyy - 10, tw + 16, 20, S.rgba('#120f1d', 0.8), mc); g.fillStyle = S.COL.text; g.fillText(label, lxx, lyy + 0.5);
+    }
+  }
 }
 
 
@@ -1549,7 +1800,7 @@ function hudView(g, vw, li) {
 // ----------------------------------------------------------------------
 const STATES = ['orbit', 'glide', 'ground', 'dead'];
 const ZSTATES = ['pre', 'wait', 'shrink'];
-const KINDS = ['pellet', 'rail', 'lob'];
+const KINDS = ['pellet', 'rail', 'lob', 'myth'];
 function netStart() {
   const N = S.net;
   if (!N) return;
@@ -1606,11 +1857,13 @@ function snapshotFor(id) {
   if (z) out.z = [r0(z.x), r0(z.z), r0(z.r), r0(z.nx), r0(z.nz), r0(z.nr), z.phase, ZSTATES.indexOf(z.state), r1(z.timer), r1(z.total)];
   if (c) out.c = [Math.round(c.a * 1e4) / 1e4, r2(c.t)];
   if (G.mode === 'rumble') out.ts = G.teamScore;
+  { const ws = mythAll(); out.my = ws.length ? ws.map(w => [r0(w.x), r0(w.z), w.held ? w.held.id : -1]) : 0; }
   if (G.mode === 'gorge') out.rk = G.players.filter(alive).sort((x, y) => y.mass - x.mass).slice(0, 5).map(q => [q.id, r1(q.mass)]);
-  if (G.orbs.length) out.o = G.orbs.filter(o => Math.abs(o.x - fx) < pr && Math.abs(o.z - fz) < pr).map(o => [r0(o.x), r0(o.z), r2(o.life), r2(o.max), r0(o.vx), r0(o.vz)]);
+  if (G.orbs.length) out.o = G.orbs.filter(o => Math.abs(o.x - fx) < pr && Math.abs(o.z - fz) < pr).map(o => [r0(o.x), r0(o.z), r2(o.life), r2(o.max), r0(o.vx), r0(o.vz), o.gid === 'crunch' ? 1 : 0]);
   const fxl = [];
   for (const e of G.fxq) {
     if (e[0] === 'm' || e[0] === 'h') { if (e[1] === id || e[1] === -1) fxl.push(e); continue; }
+    if (e[0] === 'x') { fxl.push(e); continue; }
     const ex = e[0] === 'p' ? e[1] : e[0] === 'f' ? e[1] : e[2], ez = e[0] === 'p' ? e[3] : e[0] === 'f' ? e[2] : e[3];
     if (Math.abs(ex - fx) < pr && Math.abs(ez - fz) < pr) fxl.push(e);
   }
@@ -1650,7 +1903,11 @@ function clientMsg(m) {
   else if (m.t === 'fd' && Array.isArray(m.l)) { for (const [t, col] of m.l) feed(text(t, 80), text(col, 9)); }
   else if (m.t === 'lt' && Array.isArray(m.l)) {
     for (const e of m.l) {
-      if (e[0] === 'a' && S.GUNS[e[4]]) { if (!G.loot.some(l => l.lid === e[1])) G.loot.push({ x: num(e[2]), z: num(e[3]), id: e[4], r: clamp(e[5] | 0, 0, 3), t: rand(0, 9), alive: true, mesh: null, lid: e[1] }); }
+      if (e[0] === 'a' && S.GUNS[e[4]]) {
+        if (G.loot.some(l => l.lid === e[1])) continue;
+        const f = Array.isArray(e[6]) ? { sx: num(e[6][0]), sz: num(e[6][1]), t0: G.t, T: clamp(num(e[6][2]), 0.1, 6) } : null;
+        const l = { x: num(e[2]), z: num(e[3]), id: e[4], r: clamp(e[5] | 0, 0, MYTH), t: rand(0, 9), alive: true, mesh: null, lid: e[1], fly: f }; G.loot.push(l); lootIndex(l);
+      }
       else if (e[0] === 'd') { const l = G.loot.find(q => q.lid === e[1]); if (l) { l.alive = false; if (l.mesh) { R.scene.remove(l.mesh); l.mesh = null; } } }
     }
   } else if (m.t === 'end' && Array.isArray(m.ps)) {
@@ -1670,6 +1927,7 @@ function applySnap(s) {
   if (Array.isArray(s.c) && G.comet) { G.comet.a = num(s.c[0]); G.comet.t = num(s.c[1]); G.comet.x = Math.cos(G.comet.a) * G.comet.r; G.comet.z = Math.sin(G.comet.a) * G.comet.r; }
   G.netAlive = num(s.al); G.aliveTeams = num(s.at);
   if (Array.isArray(s.ts)) G.teamScore = s.ts.map(num);
+  if (s.my != null) G.mythPos = Array.isArray(s.my) ? s.my.slice(0, 40).filter(Array.isArray).map(w => ({ x: num(w[0]), z: num(w[1]), held: G.players[w[2]] || null })) : [];
   if (Array.isArray(s.rk)) { G.netRank = []; for (const [id, m] of s.rk) { const p = G.players[id]; if (p) { p.mass = num(m); G.netRank.push(id); } } }
   const seen = new Set();
   for (const a of Array.isArray(s.p) ? s.p : []) { const p = G.players[a[0]]; if (!p || !Array.isArray(a)) continue; seen.add(p); applyPlayer(p, a); }
@@ -1678,7 +1936,10 @@ function applySnap(s) {
   if (Array.isArray(s.sh)) G.shards = s.sh.map(a => { const m = Math.max(0.1, num(a[2])); return { x: num(a[0]), z: num(a[1]), m, col: colOf(a[3]), y: num(a[4]), vy: 0, vx: 0, vz: 0, r: 2.5 + Math.sqrt(m) * 2.4, t: 1, spin: Math.abs(a[0] * 0.37 + a[1] * 0.11) % 9 }; });
   const os = Array.isArray(s.o) ? s.o : [];
   while (G.orbs.length > os.length) { const o = G.orbs.pop(); if (o.mesh) R.scene.remove(o.mesh); }
-  os.forEach((a, i) => { const o = G.orbs[i] || (G.orbs[i] = { mesh: null, gun: S.GUNS.singularity }); Object.assign(o, { x: num(a[0]), z: num(a[1]), life: num(a[2]), max: Math.max(0.1, num(a[3])), vx: num(a[4]), vz: num(a[5]) }); });
+  os.forEach((a, i) => {
+    const gun = a[6] === 1 ? S.GUNS.crunch : S.GUNS.singularity;
+    if (G.orbs[i] && G.orbs[i].gun !== gun) { if (G.orbs[i].mesh) R.scene.remove(G.orbs[i].mesh); G.orbs[i] = null; }
+    const o = G.orbs[i] || (G.orbs[i] = { mesh: null, gun }); Object.assign(o, { x: num(a[0]), z: num(a[1]), life: num(a[2]), max: Math.max(0.1, num(a[3])), vx: num(a[4]), vz: num(a[5]) }); });
   const me = G.players.find(p => p.human === 0);
   if (me && Array.isArray(s.me)) { const a = s.me; Object.assign(me, { kills: num(a[0]), dmg: num(a[1]), peak: num(a[2]), shot: num(a[3]), dashCd: num(a[4]), cd: num(a[5]), respawnT: num(a[6]), place: num(a[7]), survive: num(a[8]), killer: a[9] ? text(a[9]) || null : null }); }
   for (const e of Array.isArray(s.fx) ? s.fx : []) playFx(e);
@@ -1699,7 +1960,7 @@ function applyPlayer(p, a) {
   p.beam = a[7] & 16 ? { x: num(a[15]), z: num(a[16]), hit: !!(a[7] & 32) } : null;
   if (typeof a[10] === 'string') {
     const gs = a[10].split(',');
-    p.guns = [0, 1, 2].map(i => { const q = gs[i]; if (!q) return null; const [gid, r] = q.split(':'); return S.GUNS[gid] ? { id: gid, r: clamp(r | 0, 0, 3) } : null; });
+    p.guns = [0, 1, 2].map(i => { const q = gs[i]; if (!q) return null; const [gid, r] = q.split(':'); return S.GUNS[gid] ? { id: gid, r: clamp(r | 0, 0, MYTH) } : null; });
     if (!p.guns[0]) p.guns[0] = { id: 'pebbler', r: 0 };
   }
   p.cur = p.guns[a[11]] ? a[11] : 0;
@@ -1715,9 +1976,10 @@ function playFx(e) {
     S.sfx[e[1]](...args, sfxGain(x, z));
     if (e[1] === 'explode') for (const v of views) { const d = Math.hypot(v.cx - x, v.cz - z); if (d < 600) v.shake = Math.min(20, v.shake + 10 * (1 - d / 600)); }
   } else if (k === 'm' && SNDS.has(e[2])) S.sfx[e[2]](...(Array.isArray(e[3]) ? e[3].slice(0, 2).map(v => (typeof v === 'boolean' ? v : num(v))) : []));
+  else if (k === 'x') { if (G.boomFx && G.t - G.boomFx.t0 < 3) return; novaFx(num(e[1]), num(e[2]), Math.max(1, num(e[3])), Math.max(1, num(e[4])), String(e[5])); }
   else if (k === 'h') { const vw = views[0]; if (vw) { vw.shake = Math.min(18, vw.shake + num(e[2]) * 0.6); vw.hurt = 1; } }
 }
-const SNDS = new Set(['shoot', 'spray', 'scatter', 'lance', 'lob', 'orb', 'explode', 'pop', 'hit', 'dash', 'engulf', 'pickup', 'gun', 'click', 'dry', 'whoosh', 'land', 'beep', 'warn']);
+const SNDS = new Set(['shoot', 'spray', 'scatter', 'lance', 'lob', 'orb', 'explode', 'pop', 'hit', 'dash', 'engulf', 'pickup', 'gun', 'click', 'dry', 'whoosh', 'land', 'beep', 'warn', 'horizon']);
 function clientStep(dt) {
   G.t += dt;
   const target = G.snapT + (performance.now() - G.snapAt) / 1000;
@@ -1789,5 +2051,5 @@ S.apps.royale = {
     if (G) render(dt);
   },
 };
-window.__royale = { get G() { return G; }, get views() { return views; }, step: dt => step(dt) };
+window.__royale = { get G() { return G; }, get views() { return views; }, step: dt => step(dt), MODE, bigMode, nova: () => supernova(), pick: () => pickMythic(), shoot: (p, inp, dt) => shoot(p, inp, dt) };
 })();

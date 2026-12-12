@@ -9,8 +9,8 @@ const $ = id => document.getElementById(id);
 // ----------------------------------------------------------------------
 S.MODES = [
   { id: 'royale', app: 'royale', family: 'Battle royale', name: 'Battle Royale', party: true, players: 100,
-    tag: 'A hundred blobs ride the comet over a vast map with a supermassive black hole at its heart. Drop anywhere, loot guns and be the last party standing.',
-    meta: ['100 players', 'Solo to squads of 7', '12 to 15 min'] },
+    tag: 'A hundred blobs ride the comet over a colossal map with a supermassive black hole at its heart. Drop anywhere, slingshot between landmarks, loot guns and be the last party standing.',
+    meta: ['100 players', 'Solo to squads of 7', '15 to 18 min'] },
   { id: 'bullet', app: 'royale', family: 'Battle royale', name: 'Bullet Royale', party: true, players: 15,
     tag: 'Royale on fast forward. Smaller map, quicker zone, everyone lands with an Epic gun.',
     meta: ['15 players', 'Epic start', '2 to 3 min'] },
@@ -333,7 +333,7 @@ function renderParty() {
       c.append(b, sm);
     } else {
       const who = p.kind === 'p1' ? 'p1' : 'p2';
-      const inp = document.createElement('input'); inp.maxLength = 10; inp.value = P[who].name; inp.setAttribute('aria-label', (who === 'p1' ? 'Player 1' : 'Player 2') + ' name');
+      const inp = document.createElement('input'); inp.maxLength = 24; inp.value = P[who].name; inp.setAttribute('aria-label', (who === 'p1' ? 'Player 1' : 'Player 2') + ' name');
       inp.addEventListener('input', () => { P[who].name = inp.value.trim() || (who === 'p1' ? 'SOL' : 'NOX'); S.saveProfile(); });
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); e.stopPropagation(); });
       c.appendChild(inp);

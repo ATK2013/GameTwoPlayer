@@ -20,6 +20,8 @@ S.RARITY = [
   { name: 'Rare', col: tok('--r1') || '#4da3ff', mul: 1.12, cost: 0.95 },
   { name: 'Epic', col: tok('--r2') || '#b46cff', mul: 1.25, cost: 0.9 },
   { name: 'Legendary', col: tok('--r3') || '#ffc23d', mul: 1.4, cost: 0.85 },
+  // only the black hole drops these, one per match
+  { name: 'Mythic', col: tok('--r4') || '#ff4fd8', mul: 2, cost: 0 },
 ];
 const rand = S.rand = (a, b) => a + Math.random() * (b - a);
 const clamp = S.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -125,6 +127,8 @@ S.sfx = {
   defeat() { [392, 330, 262].forEach((f, i) => tone(f, 0.35, { type: 'triangle', vol: 0.08, delay: i * 0.16 })); },
   heartbeat(k) { tone(60, 0.12, { vol: 0.2 * k }); tone(55, 0.12, { vol: 0.16 * k, delay: 0.16 }); },
   pulse() { tone(200, 0.8, { type: 'sine', vol: 0.12, to: 900 }); noise(0.6, { type: 'bandpass', freq: 400, to: 4000, vol: 0.1 }); },
+  horizon(g = 1) { if (once('horizon', 60)) { tone(1400, 0.12, { type: 'sawtooth', vol: 0.05, to: 500, gain: g }); tone(110, 0.1, { type: 'square', vol: 0.05, to: 70, gain: g }); } },
+  nova() { noise(2.4, { freq: 2600, to: 40, vol: 0.5 }); tone(55, 2.2, { vol: 0.4, to: 18 }); tone(880, 1.6, { type: 'sawtooth', vol: 0.06, to: 60 }); [523, 784, 1047, 1568].forEach((f, i) => tone(f, 0.5, { type: 'triangle', vol: 0.05, delay: 0.9 + i * 0.1 })); },
   decoy() { tone(700, 0.08, { type: 'triangle', vol: 0.06 }); tone(500, 0.1, { type: 'triangle', vol: 0.06, delay: 0.08 }); },
 };
 
@@ -514,7 +518,13 @@ S.GUNS = {
   lobber: { name: 'Lobber', kind: 'lob', cost: 7, cd: 0.9, dmg: 26, blast: 125, range: 560, weight: 12, desc: 'Arcing blob that bursts' },
   leech: { name: 'Leech', kind: 'beam', cost: 2.5, cd: 0, dps: 26, range: 300, weight: 6, desc: 'Beam that drinks their mass' },
   singularity: { name: 'Singularity', kind: 'orb', cost: 14, cd: 2.2, dps: 16, pull: 280, speed: 300, life: 2.6, weight: 4, desc: 'Fires a tiny black hole' },
+  // Mythics: never in normal loot. The black hole throws one out when it explodes; drop is its chance of being the one
+  horizon: { name: 'Event Horizon', kind: 'myth', mythic: true, drop: 40, cost: 0, speed: 2600, cd: 0.12, dmg: 3, bolts: 3, spread: 0.09, seek: 7, range: 1150, weight: 0, desc: 'Free, seeking bolts that pierce blobs and walls' },
+  meteor: { name: 'Meteor Shower', kind: 'lob', mythic: true, drop: 30, cost: 0, cd: 0.55, dmg: 34, blast: 190, range: 1100, volley: 5, weight: 0, desc: 'Rains five bursting meteors at once' },
+  quasar: { name: 'Quasar', kind: 'ray', mythic: true, drop: 20, cost: 0, cd: 0, dps: 150, push: 900, width: 26, range: 1500, weight: 0, desc: 'A beam through everything in its path' },
+  crunch: { name: 'Big Crunch', kind: 'orb', mythic: true, drop: 10, cost: 0, cd: 1.4, dps: 80, pull: 720, force: 2400, speed: 460, life: 3.6, weight: 0, desc: 'Fires a black hole big enough to swallow a squad' },
 };
+S.MYTHICS = Object.keys(S.GUNS).filter(k => S.GUNS[k].mythic);
 const gunMats = {};
 S.gunMesh = (id, rarity = 0) => {
   const T = THREE, g = new T.Group();
@@ -530,6 +540,31 @@ S.gunMesh = (id, rarity = 0) => {
     case 'lobber': cyl(0.17, 0.85, 0.25, 0, 0); { const r = new T.Mesh(new T.TorusGeometry(0.18, 0.04, 8, 20), M.acc); r.position.set(0.66, 0, 0); r.rotation.y = Math.PI / 2; g.add(r); } box(0.2, 0.25, 0.12, -0.1, -0.2, 0); break;
     case 'leech': box(0.5, 0.2, 0.18, 0, 0, 0); for (const s of [-1, 1]) { const c = new T.Mesh(new T.ConeGeometry(0.05, 0.4, 8), M.acc); c.position.set(0.42, 0, s * 0.07); c.rotation.z = -Math.PI / 2; g.add(c); } { const b = new T.Mesh(new T.SphereGeometry(0.1, 12, 10), M.acc); b.position.set(0.05, 0.16, 0); g.add(b); } break;
     case 'singularity': box(0.45, 0.22, 0.2, -0.1, 0, 0); { const r = new T.Mesh(new T.TorusGeometry(0.17, 0.04, 8, 24), M.acc); r.position.set(0.35, 0, 0); r.rotation.y = Math.PI / 2; g.add(r); const h = new T.Mesh(new T.SphereGeometry(0.11, 14, 10), M.dark); h.position.set(0.35, 0, 0); g.add(h); } break;
+    case 'horizon': {
+      box(0.55, 0.24, 0.22, -0.15, 0, 0); box(0.14, 0.3, 0.12, -0.2, -0.22, 0, M.acc);
+      const h = new T.Mesh(new T.SphereGeometry(0.17, 16, 12), M.dark); h.position.set(0.38, 0, 0); g.add(h);
+      for (let k = 0; k < 2; k++) { const r = new T.Mesh(new T.TorusGeometry(0.26 + k * 0.08, 0.03, 8, 32), M.acc); r.position.set(0.38, 0, 0); r.rotation.set(k ? 0.9 : 0, Math.PI / 2, k ? 0.5 : 0); g.add(r); }
+      for (let k = 0; k < 3; k++) { const c = new T.Mesh(new T.ConeGeometry(0.045, 0.42, 8), M.acc); const a = k / 3 * Math.PI * 2; c.position.set(0.72, Math.cos(a) * 0.12, Math.sin(a) * 0.12); c.rotation.z = -Math.PI / 2; g.add(c); }
+      break;
+    }
+    case 'meteor': {
+      cyl(0.22, 0.7, 0.2, 0, 0); { const r = new T.Mesh(new T.TorusGeometry(0.23, 0.05, 8, 24), M.acc); r.position.set(0.56, 0, 0); r.rotation.y = Math.PI / 2; g.add(r); }
+      for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, b = new T.Mesh(new T.DodecahedronGeometry(0.07, 0), M.acc); b.position.set(0.1 + (k % 2) * 0.2, 0.26 + Math.cos(a) * 0.05, Math.sin(a) * 0.18); g.add(b); }
+      box(0.2, 0.26, 0.12, -0.2, -0.22, 0);
+      break;
+    }
+    case 'quasar': {
+      box(0.6, 0.2, 0.2, -0.05, 0, 0); cyl(0.07, 0.6, 0.5, 0, 0, M.acc);
+      for (let k = 0; k < 4; k++) { const f = new T.Mesh(new T.BoxGeometry(0.04, 0.34, 0.04), M.acc); f.position.set(-0.1 + k * 0.12, 0, 0); f.rotation.x = k * 0.8; g.add(f); }
+      const c = new T.Mesh(new T.SphereGeometry(0.09, 12, 10), M.acc); c.position.set(0.82, 0, 0); g.add(c);
+      break;
+    }
+    case 'crunch': {
+      box(0.5, 0.26, 0.24, -0.15, 0, 0);
+      const h = new T.Mesh(new T.SphereGeometry(0.24, 16, 12), M.dark); h.position.set(0.42, 0.05, 0); g.add(h);
+      for (let k = 0; k < 3; k++) { const r = new T.Mesh(new T.TorusGeometry(0.3 + k * 0.05, 0.025, 8, 32), M.acc); r.position.set(0.42, 0.05, 0); r.rotation.set(k * 0.7, Math.PI / 2, k * 0.4); g.add(r); }
+      break;
+    }
     default: box(0.45, 0.2, 0.16, 0, 0, 0); cyl(0.05, 0.3, 0.35, 0.02, 0); box(0.12, 0.22, 0.1, -0.12, -0.17, 0, M.acc); break;
   }
   return g;

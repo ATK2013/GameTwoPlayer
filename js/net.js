@@ -11,7 +11,7 @@ const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const enc = new TextEncoder(), dec = new TextDecoder();
 
 // names come from other people's browsers: keep them short and plain
-const clean = (s, fallback = 'Player') => { const t = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>&"'`\\]/g, '').trim().slice(0, 12); return t || fallback; };
+const clean = (s, fallback = 'Player') => { const t = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>&"'`\\]/g, '').trim().slice(0, 24); return t || fallback; };
 S.cleanName = clean;
 const cleanSkin = id => (S.SKINS.some(k => k.id === id) ? id : 'ember');
 
