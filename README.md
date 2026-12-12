@@ -1,6 +1,6 @@
 # SHED
 
-A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and eight modes, including a 100-player battle royale around a supermassive black hole and a first-person hide and seek.
+A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and eight modes, including a 100-player battle royale on a colossal map around a supermassive black hole that can explode, and a first-person hide and seek.
 
 Open `index.html` in any modern browser. There's no build step and nothing to install. The scripts live in `js/`:
 
@@ -38,7 +38,7 @@ Open the **Online** tab. One person hosts and everyone else joins, up to 8 peopl
 
 | Mode | Players | What's different |
 |---|---|---|
-| **Battle Royale** | 100 | A map ten times wider than the other royale modes (a hundred times the area) with 36 named landmarks. Ride a comet around it and press shoot to drop; the glide is long enough to reach most of the map. Loot guns at named landmarks, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. A full match runs 12 to 15 minutes. |
+| **Battle Royale** | 100 | The biggest map the game can run: a radius of 90,000, about 43 times wider than the other royale modes, with 240 named landmarks. Ride a comet around it and press shoot to drop. Every landmark has a **slingshot** pad in its middle that flings you into another long glide, which is how you cross the map. Loot guns, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. A full match runs 15 to 18 minutes. |
 | **Bullet Royale** | 15 | The fast one: a smaller map, a zone that runs about 2.4× faster, more starting mass, and everyone lands with an Epic gun. Two to three minutes. |
 | **Lance Only** | 15 | Railguns only. Everyone starts light, so a couple of hits pop anyone. |
 | **Wandering Hole** | 15 | The black hole drifts across the map. Singularity guns are common. |
@@ -49,7 +49,7 @@ Open the **Online** tab. One person hosts and everyone else joins, up to 8 peopl
 
 ### Guns
 
-Shooting always costs your own mass, and misses turn into food, so every gun is a different way to spend yourself. You carry the Pebbler plus two found guns. Rarity raises damage and lowers mass cost.
+Shooting always costs your own mass, and misses turn into food, so every gun is a different way to spend yourself. You carry the Pebbler plus two found guns. Rarity (Common, Rare, Epic, Legendary) raises damage and lowers mass cost. Mythic is a fifth rarity that only the supernova drops.
 
 | Gun | How it works |
 |---|---|
@@ -62,6 +62,16 @@ Shooting always costs your own mass, and misses turn into food, so every gun is 
 | Singularity | Fires a tiny black hole that pulls in blobs, shards and bullets, then bursts |
 
 Big blobs still swallow smaller enemies on contact, dashing rams, the hole bends bullets, and the zone dissolves you outside it.
+
+### Supernova and the Mythic
+
+Every second of a match there's a 0.5% chance the black hole explodes. It happens at most once per match, on average a little over three minutes in. A 15-minute royale almost always gets one, and a 3-minute Gorge about three times in five. The blast throws nearby blobs outward and hurts them, sprays out everything the hole swallowed, and collapses the hole to a speck that grows back over 45 seconds. It also throws out the only **Mythic** weapon in the match:
+
+| Gun | How it works |
+|---|---|
+| Event Horizon (Mythic) | Costs no mass. Fires a fan of three bolts several times a second that bend toward their target, go through blobs and walls, and pop a big blob in about a second |
+
+The weapon arcs out of the hole and lands inside the safe zone, under a beam of light that reaches the sky. Everyone sees it on their minimap, an arrow at the screen edge points to it, and once someone picks it up everyone can see where they are. Pop the holder and it drops for someone else. Every mode with the black hole can go supernova except Lance Only, which keeps its railguns-only rule.
 
 ### Hide & Seek
 
