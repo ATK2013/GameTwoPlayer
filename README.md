@@ -49,7 +49,7 @@ Open the **Online** tab. One person hosts and everyone else joins, up to 8 peopl
 
 ### Guns
 
-Shooting always costs your own mass, and misses turn into food, so every gun is a different way to spend yourself. You carry the Pebbler plus two found guns. Rarity (Common, Rare, Epic, Legendary) raises damage and lowers mass cost. Mythic is a fifth rarity that only the supernova drops.
+Shooting always costs your own mass, and misses turn into food, so every gun is a different way to spend yourself. You carry the Pebbler plus two found guns. Rarity (Common, Rare, Epic, Legendary) raises damage and lowers mass cost. Mythic is a fifth rarity that only the supernova drops, with one exception below.
 
 | Gun | How it works |
 |---|---|
@@ -63,15 +63,20 @@ Shooting always costs your own mass, and misses turn into food, so every gun is 
 
 Big blobs still swallow smaller enemies on contact, dashing rams, the hole bends bullets, and the zone dissolves you outside it.
 
-### Supernova and the Mythic
+### Supernova and the Mythics
 
-Every second of a match there's a 0.5% chance the black hole explodes. It happens at most once per match, on average a little over three minutes in. A 15-minute royale almost always gets one, and a 3-minute Gorge about three times in five. The blast throws nearby blobs outward and hurts them, sprays out everything the hole swallowed, and collapses the hole to a speck that grows back over 45 seconds. It also throws out the only **Mythic** weapon in the match:
+Every second of a match there's a 0.5% chance the black hole explodes. It happens at most once per match, on average a little over three minutes in. A 15-minute royale almost always gets one, and a 3-minute Gorge about three times in five. The blast throws nearby blobs outward and hurts them, sprays out everything the hole swallowed, and collapses the hole to a speck that grows back over 45 seconds. It also throws out one **Mythic** weapon, picked at random by its drop chance:
 
-| Gun | How it works |
-|---|---|
-| Event Horizon (Mythic) | Costs no mass. Fires a fan of three bolts several times a second that bend toward their target, go through blobs and walls, and pop a big blob in about a second |
+| Mythic | Drop chance | How it works |
+|---|---|---|
+| Event Horizon | 40% | Fires a fan of three bolts several times a second that bend toward their target, go through blobs and walls, and pop a big blob in about half a second |
+| Meteor Shower | 30% | Lobs a fan of five bursting meteors at once, up to 1,100 away, every half second |
+| Quasar | 20% | A held beam that runs straight through every enemy and wall in its path and shoves them along it |
+| Big Crunch | 10% | Fires a black hole big enough to swallow a squad. It drags blobs in and eats them |
 
-The weapon arcs out of the hole and lands inside the safe zone, under a beam of light that reaches the sky. Everyone sees it on their minimap, an arrow at the screen edge points to it, and once someone picks it up everyone can see where they are. Pop the holder and it drops for someone else. Every mode with the black hole can go supernova except Lance Only, which keeps its railguns-only rule.
+No Mythic costs any mass to fire. The weapon arcs out of the hole and lands inside the safe zone, under a beam of light that reaches the sky. Everyone sees it on their minimap, an arrow at the screen edge points to it, and once someone picks it up everyone can see where they are. Pop the holder and it drops for someone else. Every mode with the black hole can go supernova except Lance Only, which keeps its railguns-only rule. Each Mythic on the map shows on the minimap, and the edge arrow points to the nearest one you don't hold.
+
+**The named player.** A player named exactly `BlAhhbleAnBoOk2013zzz` (capitals matter) spawns holding a random Mythic, picked by the same drop chances, in every royale-style mode, and gets a fresh one on every respawn. This Mythic is theirs alone: it never drops when they're popped, and picking up loot won't swap it out. The name isn't a password, so anyone who types it gets the Mythic. Names can be up to 24 characters.
 
 ### Hide & Seek
 

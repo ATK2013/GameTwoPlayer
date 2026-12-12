@@ -333,7 +333,7 @@ function renderParty() {
       c.append(b, sm);
     } else {
       const who = p.kind === 'p1' ? 'p1' : 'p2';
-      const inp = document.createElement('input'); inp.maxLength = 10; inp.value = P[who].name; inp.setAttribute('aria-label', (who === 'p1' ? 'Player 1' : 'Player 2') + ' name');
+      const inp = document.createElement('input'); inp.maxLength = 24; inp.value = P[who].name; inp.setAttribute('aria-label', (who === 'p1' ? 'Player 1' : 'Player 2') + ' name');
       inp.addEventListener('input', () => { P[who].name = inp.value.trim() || (who === 'p1' ? 'SOL' : 'NOX'); S.saveProfile(); });
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); e.stopPropagation(); });
       c.appendChild(inp);
