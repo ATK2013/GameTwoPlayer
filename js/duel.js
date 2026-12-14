@@ -126,10 +126,8 @@ const SFX = {
 // ======================================================================
 const keys = new Set();
 const tapped = new Set();   // keys pressed since the last frame, so very quick taps still register
-const BIND = [
-  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], fire: ['KeyF'], dash: ['KeyG'] },
-  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], fire: ['Period', 'Numpad1'], dash: ['Slash', 'Numpad2'] },
-];
+// the shared key map, so keys players remap in the lobby work here too
+const BIND = window.SHED.BIND;
 const BLOCK = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Period', 'Quote']);
 addEventListener('keydown', e => {
   if (!duelActive) return;
@@ -1552,7 +1550,7 @@ function showOverlay(name) { for (const k in overlays) overlays[k].hidden = k !=
 function setReady(i, v) {
   ready[i] = v;
   const el = $('r' + i); el.classList.toggle('on', v);
-  el.textContent = v ? 'ready' : (i ? 'press .' : 'press F');
+  el.textContent = v ? 'ready' : 'press ' + window.SHED.bindLabel(i, 'fire');
   if (ready[0] && ready[1]) setTimeout(startMatch, 250);
 }
 function setPaused(v) {

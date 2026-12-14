@@ -346,7 +346,7 @@ function renderParty() {
   });
   if (!P.p2Joined && m.id !== 'duel' && !netClient()) {
     const j = document.createElement('div'); j.className = 'pcard join'; j.setAttribute('role', 'button'); j.tabIndex = 0;
-    j.innerHTML = `<span style="grid-row:span 2;font:900 22px var(--f-display);width:40px;text-align:center">+</span><b>Player 2</b><small>${S.touchOn ? 'Tap to join (split screen)' : 'Press . or a gamepad A'}</small>`;
+    j.innerHTML = `<span style="grid-row:span 2;font:900 22px var(--f-display);width:40px;text-align:center">+</span><b>Player 2</b><small>${S.touchOn ? 'Tap to join (split screen)' : 'Press ' + (S.bindLabel(1, 'fire') || '.') + ' or a gamepad A'}</small>`;
     j.addEventListener('click', join2); j.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); join2(); } });
     bar.appendChild(j);
   }
@@ -381,11 +381,42 @@ function renderLocker() {
   }
   for (const b of grid.children) b.classList.toggle('on', b.dataset.skin === P[who].skin);
 }
+// key mapping: click a key, press the new one
+let listening = null;
+function renderKeys() {
+  for (let i = 0; i < 2; i++) {
+    const el = $(i ? 'keysP2' : 'keysP1'); if (!el) continue;
+    el.innerHTML = '';
+    const h = document.createElement('h4'); h.textContent = (i ? (P.p2.name || 'NOX') : (P.p1.name || 'SOL')) + ' · keyboard'; el.appendChild(h);
+    const dl = document.createElement('dl');
+    for (const a of S.ACTIONS) {
+      const dt = document.createElement('dt'); dt.textContent = a.name + (i === 0 && a.id === 'fire' ? ' (or left mouse)' : i === 0 && a.id === 'dash' ? ' (or right mouse)' : '');
+      const dd = document.createElement('dd'), b = document.createElement('button');
+      b.type = 'button'; b.className = 'keybtn'; b.dataset.p = i; b.dataset.a = a.id;
+      const on = listening && listening.p === i && listening.a === a.id, codes = S.BIND[i][a.id];
+      b.textContent = on ? 'Press a key' : codes.length ? codes.map(S.keyLabel).join(' / ') : 'none';
+      if (on) b.classList.add('listen'); else if (!codes.length) b.classList.add('none');
+      b.setAttribute('aria-label', `${i ? 'Player 2' : 'Player 1'} ${a.name}: ${b.textContent}. Click to change`);
+      b.addEventListener('click', () => { S.sfx.click(); listening = on ? null : { p: i, a: a.id }; renderKeys(); });
+      dd.appendChild(b); dl.append(dt, dd);
+    }
+    el.appendChild(dl);
+  }
+}
+addEventListener('keydown', e => {
+  if (!listening) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const { p, a } = listening; listening = null;
+  if (e.code === 'Escape') { renderKeys(); return; }
+  S.rebind(p, a, e.code === 'Backspace' || e.code === 'Delete' ? null : e.code);
+  S.sfx.click(); renderKeys(); refresh();
+}, true);
 function setTab(t) {
-  tab = t;
+  tab = t; listening = null;
   for (const b of document.querySelectorAll('.lb-tab')) b.classList.toggle('on', b.dataset.tab === t);
   for (const p of document.querySelectorAll('.lb-panel')) p.hidden = p.dataset.pane !== t;
   if (t === 'locker') renderLocker();
+  if (t === 'how') renderKeys();
 }
 function openModes() {
   const grid = $('modeGrid'); grid.innerHTML = '';
@@ -487,6 +518,7 @@ function cancelMM() { if (mmTimer) { clearTimeout(mmTimer); mmTimer = null; } $(
 let wired = false;
 function wire() {
   if (wired) return; wired = true;
+  $('keysReset').addEventListener('click', () => { S.sfx.click(); listening = null; S.resetBinds(); renderKeys(); refresh(); });
   for (const b of document.querySelectorAll('.lb-tab')) b.addEventListener('click', () => { S.unlockAudio(); S.sfx.click(); setTab(b.dataset.tab); });
   $('changeMode').addEventListener('click', () => { S.unlockAudio(); S.sfx.click(); openModes(); });
   $('closeModes').addEventListener('click', () => { $('modeSelect').hidden = true; });
@@ -509,7 +541,7 @@ S.apps.lobby = {
   onKey(code) {
     if (code === 'Escape') { if (!$('matchmaking').hidden) cancelMM(); else if (!$('modeSelect').hidden) $('modeSelect').hidden = true; else if (tab !== 'play') setTab('play'); return; }
     if (code === 'Enter' || code === 'NumpadEnter') { play(); return; }
-    if ((code === 'Period' || code === 'Numpad1') && !P.p2Joined && S.mode(P.mode).id !== 'duel') { join2(); return; }
+    if (S.BIND[1].fire.includes(code) && !P.p2Joined && S.mode(P.mode).id !== 'duel') { join2(); return; }
     if (code === 'KeyM') S.setMuted(!S.muted);
   },
   frame(dt) {

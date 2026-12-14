@@ -38,7 +38,7 @@ Open the **Online** tab. One person hosts and everyone else joins, up to 8 peopl
 
 | Mode | Players | What's different |
 |---|---|---|
-| **Battle Royale** | 100 | The biggest map the game can run: a radius of 90,000, about 43 times wider than the other royale modes, with 240 named landmarks. Ride a comet around it and press shoot to drop. Every landmark has a **slingshot** pad in its middle that flings you into another long glide, which is how you cross the map. Loot guns, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. A full match runs 15 to 18 minutes. |
+| **Battle Royale** | 100 | The biggest map the game can run: a radius of 90,000, about 43 times wider than the other royale modes, with 240 named landmarks. Ride a comet around it and press shoot to drop. About **11,000 slingshot** pads cover the map, one in the middle of every landmark and the rest about 1,500 apart everywhere else. Step on one and it flings you into another long glide, which is how you cross the map. Loot guns, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. A full match runs about 16 minutes. |
 | **Bullet Royale** | 15 | The fast one: a smaller map, a zone that runs about 2.4× faster, more starting mass, and everyone lands with an Epic gun. Two to three minutes. |
 | **Lance Only** | 15 | Railguns only. Everyone starts light, so a couple of hits pop anyone. |
 | **Wandering Hole** | 15 | The black hole drifts across the map. Singularity guns are common. |
@@ -93,11 +93,20 @@ One player is the seeker and carries the only gun. A bolt hits instantly and cat
 |---|---|---|
 | Move | `W A S D` | Arrow keys |
 | Shoot / drop from the comet | `F` or left mouse | `.` |
-| Dash (sprint in Hide & Seek) | `G` or right mouse | `/` |
-| Swap gun, pick up (decoy or pulse in Hide & Seek) | `R` | `,` |
+| Dash (sprint in Hide & Seek) | `G`, `Shift` or right mouse | `/` |
+| Pick up, or swap to the next gun (decoy or pulse in Hide & Seek) | `R` | `,` |
+| Previous / next gun | `Q` / `E`, or the mouse wheel | `;` / `'` |
+| Jump to gun slot 1, 2 or 3 | `1` `2` `3` | not set |
+| Open the map | `Tab` | `Enter` |
 | Aim | Mouse, or the way you move, with aim assist | The way you move, with aim assist |
 
-In Hide & Seek, up/down moves and left/right turns. When playing alone, click the view to use the mouse to look, then `A`/`D` strafe. `Esc` pauses and `M` toggles sound. **Gamepad:** the left stick moves, the right stick aims (or looks), `RT` shoots, `LB` dashes, `Y` swaps and `Start` pauses. **Touch:** drag on the left side to move and use the on-screen buttons. In Hide & Seek, drag the right side to look. Two players on one phone get a split screen: lay it flat and each person gets the half nearest them, facing them.
+**Change any key** in the lobby under How to play: click a key, then press the new one (`Esc` cancels, `Backspace` clears it). A key belongs to one action, so taking one moves it off whatever used it. The keys are saved on that device and work in every mode, Classic Duel included. Reset keys puts the defaults back.
+
+**Dash** shoves you forward on the ground (it costs a little mass). Dash while gliding for a burst of glide speed. The DASH card next to your guns shows its key and when it's ready.
+
+**The map.** On the big Battle Royale map the minimap shows the area around you with landmark names, slingshot pads and an arrow toward the safe zone. Open the full map to see the whole disc with every landmark's name, the zone, your party and any Mythics. Zoom it with the mouse wheel or `+` / `-`, the gamepad d-pad or the on-screen `+` / `−` buttons.
+
+In Hide & Seek, up/down moves and left/right turns. When playing alone, click the view to use the mouse to look, then `A`/`D` strafe. `Esc` pauses and `M` toggles sound. **Gamepad:** the left stick moves, the right stick aims (or looks), `RT` shoots, `LB` dashes, `Y` picks up, the d-pad's left and right switch guns, `Back` opens the map and `Start` pauses. **Touch:** drag on the left side to move and use the on-screen buttons, and tap the minimap for the full map. In Hide & Seek, drag the right side to look. Two players on one phone get a split screen: lay it flat and each person gets the half nearest them, facing them.
 
 # Classic Duel
 

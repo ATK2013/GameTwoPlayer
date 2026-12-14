@@ -136,15 +136,44 @@ S.sfx = {
 //  input: keyboard, gamepads, mouse
 // ----------------------------------------------------------------------
 S.keys = new Set(); S.tapped = new Set();
-S.BIND = [
-  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], fire: ['KeyF'], dash: ['KeyG'], swap: ['KeyR'], alt: ['KeyQ'], turnL: ['KeyA'], turnR: ['KeyD'] },
-  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], fire: ['Period', 'Numpad1'], dash: ['Slash', 'Numpad2'], swap: ['Comma', 'Numpad3'], alt: ['Quote', 'Numpad0'], turnL: ['ArrowLeft'], turnR: ['ArrowRight'] },
+// every action a player can map to a key. Players change these in the lobby (How to play).
+S.ACTIONS = [
+  { id: 'up', name: 'Move up' }, { id: 'down', name: 'Move down' }, { id: 'left', name: 'Move left' }, { id: 'right', name: 'Move right' },
+  { id: 'fire', name: 'Shoot' }, { id: 'dash', name: 'Dash' }, { id: 'swap', name: 'Pick up / swap' },
+  { id: 'prev', name: 'Previous gun' }, { id: 'next', name: 'Next gun' },
+  { id: 'slot1', name: 'Gun slot 1' }, { id: 'slot2', name: 'Gun slot 2' }, { id: 'slot3', name: 'Gun slot 3' },
+  { id: 'map', name: 'Open map' },
 ];
-const BLOCK = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Period', 'Comma', 'Quote']);
+S.BIND_DEFAULT = [
+  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], fire: ['KeyF'], dash: ['KeyG', 'ShiftLeft'], swap: ['KeyR'], prev: ['KeyQ'], next: ['KeyE'], slot1: ['Digit1'], slot2: ['Digit2'], slot3: ['Digit3'], map: ['Tab'] },
+  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], fire: ['Period', 'Numpad1'], dash: ['Slash', 'Numpad2'], swap: ['Comma', 'Numpad3'], prev: ['Semicolon', 'Numpad4'], next: ['Quote', 'Numpad6'], slot1: [], slot2: [], slot3: [], map: ['Enter', 'NumpadEnter'] },
+];
+// S.BIND is kept as the same object so other modules can hold on to it
+S.BIND = [{}, {}];
+S.setBinds = saved => {
+  for (let i = 0; i < 2; i++) {
+    const b = S.BIND[i], d = S.BIND_DEFAULT[i], sv = saved && saved[i];
+    for (const k of Object.keys(b)) delete b[k];
+    for (const a of S.ACTIONS) b[a.id] = sv && Array.isArray(sv[a.id]) ? sv[a.id].filter(c => typeof c === 'string').slice(0, 3) : d[a.id].slice();
+  }
+};
+S.setBinds(null);
+// a key goes to one action of one player: binding it takes it off anything else
+S.rebind = (i, action, code) => {
+  for (let j = 0; j < 2; j++) for (const a of S.ACTIONS) S.BIND[j][a.id] = S.BIND[j][a.id].filter(c => c !== code);
+  S.BIND[i][action] = code ? [code] : [];
+  S.profile.binds = S.BIND.map(b => Object.assign({}, b)); S.saveProfile();
+};
+S.resetBinds = () => { S.setBinds(null); delete S.profile.binds; S.saveProfile(); };
+const KEY_NAMES = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Period: '.', Comma: ',', Slash: '/', Quote: "'", Semicolon: ';', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Minus: '-', Equal: '=', Backquote: '`', Space: 'Space', Tab: 'Tab', Enter: 'Enter', NumpadEnter: 'Num Enter', ShiftLeft: 'Shift', ShiftRight: 'R-Shift', ControlLeft: 'Ctrl', ControlRight: 'R-Ctrl', AltLeft: 'Alt', AltRight: 'R-Alt', CapsLock: 'Caps', Backspace: 'Backspace' };
+S.keyLabel = code => !code ? '' : KEY_NAMES[code] || (code.startsWith('Key') ? code.slice(3) : code.startsWith('Digit') ? code.slice(5) : code.startsWith('Numpad') ? 'Num ' + code.slice(6) : code);
+S.bindLabel = (i, action) => { const b = S.BIND[i] && S.BIND[i][action]; return b && b.length ? S.keyLabel(b[0]) : ''; };
+const BLOCK = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Period', 'Comma', 'Quote', 'Tab']);
+const bound = code => S.BIND.some(b => { for (const k in b) if (b[k].includes(code)) return true; return false; });
 const typing = e => { const t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable); };
 addEventListener('keydown', e => {
   if (!S.current || S.current === 'duel' || typing(e)) return;
-  if (BLOCK.has(e.code)) e.preventDefault();
+  if (BLOCK.has(e.code) || bound(e.code)) e.preventDefault();
   S.unlockAudio();
   if (!S.keys.has(e.code)) { S.tapped.add(e.code); const app = S.apps[S.current]; if (app && app.onKey) app.onKey(e.code, e); }
   S.keys.add(e.code);
@@ -176,22 +205,27 @@ S.readKP = (i, opts = {}) => {
   const b = S.BIND[i];
   let mx = (held(b.right) ? 1 : 0) - (held(b.left) ? 1 : 0);
   let my = (held(b.down) ? 1 : 0) - (held(b.up) ? 1 : 0);
-  let fire = held(b.fire), dash = held(b.dash), swap = held(b.swap), alt = held(b.alt);
+  let fire = held(b.fire), dash = held(b.dash), swap = held(b.swap);
+  let prev = held(b.prev), next = held(b.next), map = held(b.map), s1 = held(b.slot1), s2 = held(b.slot2), s3 = held(b.slot3), zin = false, zout = false;
+  if (i === 0) { zin = held(['Equal', 'NumpadAdd']); zout = held(['Minus', 'NumpadSubtract']); }
   let ax = 0, ay = 0;
   const pad = S.pads[i];
   if (pad) {
     mx += dz(pad.axes[0] || 0); my += dz(pad.axes[1] || 0);
     ax = dz(pad.axes[2] || 0); ay = dz(pad.axes[3] || 0);
     const bt = n => !!(pad.buttons[n] && pad.buttons[n].pressed);
-    fire = fire || bt(7) || bt(5) || bt(0); dash = dash || bt(4) || bt(1); swap = swap || bt(3); alt = alt || bt(2);
+    fire = fire || bt(7) || bt(5) || bt(0); dash = dash || bt(4) || bt(1); swap = swap || bt(3);
+    // d-pad left and right switch guns, Back/Select opens the map, d-pad up and down zoom it
+    prev = prev || bt(14); next = next || bt(15) || bt(2); map = map || bt(8); zin = zin || bt(12); zout = zout || bt(13);
   }
-  return { mx, my, ax, ay, fire, dash, swap, alt, pad: !!pad };
+  return { mx, my, ax, ay, fire, dash, swap, prev, next, map, s1, s2, s3, zin, zout, pad: !!pad };
 };
+const EDGE = ['dash', 'swap', 'prev', 'next', 'map', 's1', 's2', 's3', 'zin', 'zout'];
 S.edges = (i, inp) => {
   const pv = edgePrev[i];
   inp.fireP = inp.fire && !pv.fire; inp.fireR = !inp.fire && pv.fire;
-  inp.dashP = inp.dash && !pv.dash; inp.swapP = inp.swap && !pv.swap; inp.altP = inp.alt && !pv.alt;
-  pv.fire = inp.fire; pv.dash = inp.dash; pv.swap = inp.swap; pv.alt = inp.alt;
+  for (const k of EDGE) { inp[k + 'P'] = !!inp[k] && !pv[k]; pv[k] = !!inp[k]; }
+  pv.fire = inp.fire;
   return inp;
 };
 S.resetEdges = () => { edgePrev[0] = {}; edgePrev[1] = {}; };
@@ -264,6 +298,7 @@ S.TouchPad = class {
       const s = this.st[z.player], col = cols[z.player] || S.COL.core, u = this.unit(z);
       ctx.save(); ctx.translate(z.x, z.y); if (z.rot) { ctx.translate(z.w, z.h); ctx.rotate(Math.PI); }
       for (const b of z.buttons) {
+        if (b.hidden) continue;
         const bx = b.fx * z.w, by = b.fy * z.h, on = s.btn.has(b.id);
         ctx.fillStyle = S.rgba(col, on ? 0.42 : 0.14); ctx.strokeStyle = S.rgba(col, 0.6); ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(bx, by, b.r, 0, 6.283); ctx.fill(); ctx.stroke();
@@ -747,6 +782,7 @@ S.keepAlive = on => {
 // the player profile: names, skins, party, chosen mode
 S.profile = Object.assign({ p1: { name: 'SOL', skin: 'ember' }, p2: { name: 'NOX', skin: 'nightshade' }, p2Joined: false, mode: 'royale', teamSize: 1, bots: 1, hidePlayers: 6, seeker: 'random' }, S.store.get('profile', {}));
 S.saveProfile = () => S.store.set('profile', S.profile);
+S.setBinds(S.profile.binds);
 
 S.boot = () => {
   bindMenus(); setTouchClass(); S.resize();

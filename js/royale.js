@@ -20,7 +20,7 @@ const BIG_R = 90000;
 function bigMode(R) {
   const k = R / 21000, a = k * k;
   return { mapR: R, drop: true, zone: true, mass: 60, h0: 420, h1: Math.round(1700 * Math.sqrt(k)), tm: 2.6, orbit: 46, loot: Math.round(720 * a * 0.85), pois: Math.min(240, Math.round(36 * a * 0.55)),
-    glideT: 12, glideSp: Math.round(1700 * k * 1.15), maxShards: 12000, food: 8000, feed: 60, big: true, poiGap: Math.round(R * 0.087), firstZone: 0.3 };
+    glideT: 12, glideSp: Math.round(1700 * k * 1.15), maxShards: 12000, food: 8000, feed: 60, big: true, poiGap: Math.round(R * 0.087), slingGap: Math.round(R / 60), firstZone: 0.3 };
 }
 const MODE = {
   // the big one: 100 players on the largest map the engine can carry (see bigMode)
@@ -299,6 +299,20 @@ function buildMapFrom(rng) {
     const r = type === 'rock' ? rng.range(36, 105) : type === 'crystal' ? rng.range(22, 46) : type === 'tree' ? rng.range(24, 36) : rng.range(26, 38);
     if (insideObs(x, z, r + 30)) continue;
     add(x, z, r, type, type === 'pillar' ? rng.range(120, 220) : 0);
+  }
+  // slingshots: one at every landmark and thousands more across the map
+  G.slings = []; G.slgrid = new Map();
+  if (M.big) {
+    for (const q of G.pois) addSling(q.x, q.z, q);
+    const gap = M.slingGap, inner = M.h1 + 700, outer = M.mapR - 500;
+    for (let gx = -outer; gx <= outer; gx += gap) for (let gz = -outer; gz <= outer; gz += gap) {
+      for (let tries = 0; tries < 4; tries++) {
+        const x = gx + rng.range(-0.35, 0.35) * gap, z = gz + rng.range(-0.35, 0.35) * gap, d = Math.hypot(x, z);
+        if (d < inner || d > outer) break;
+        if (insideObs(x, z, SLING_R + 30) || G.pois.some(q => Math.abs(q.x - x) < q.r + 200 && Math.abs(q.z - z) < q.r + 200)) continue;
+        addSling(x, z, null); break;
+      }
+    }
   }
   // loot
   for (const poi of G.pois) {
@@ -655,9 +669,11 @@ function pickup(p, l) {
   if (G.M.lootRespawn) G.lootQueue = (G.lootQueue || []).concat([{ t: G.t + G.M.lootRespawn }]);
   mine(p, 'gun');
 }
-function cycle(p) {
-  for (let k = 1; k <= 3; k++) { const i = (p.cur + k) % 3; if (p.guns[i]) { if (i !== p.cur) { p.cur = i; p.charge = 0; p.charging = false; p.cd = Math.max(p.cd, 0.15); mine(p, 'click'); } return; } }
+// next (dir 1) or previous (dir -1) gun you hold
+function cycle(p, dir = 1) {
+  for (let k = 1; k <= 3; k++) { const i = (p.cur + k * dir + 6) % 3; if (p.guns[i]) { if (i !== p.cur) select(p, i); return; } }
 }
+function select(p, i) { if (p.human >= 0 || p.netId != null) p.switchedOnce = true; p.cur = i; p.charge = 0; p.charging = false; p.cd = Math.max(p.cd, 0.15); mine(p, 'click'); }
 
 // ----------------------------------------------------------------------
 //  players
@@ -668,13 +684,22 @@ function startGlide(p) {
   if (p.blob) p.blob.root.visible = true;
   mine(p, 'whoosh');
 }
-// big map: a slingshot at every landmark flings you into another glide
-const SLING_R = 60;
+// big map: slingshots fling you into another glide. Kept in a grid so thousands stay cheap.
+const SLING_R = 60, SLC = 2000, SLING_POOL = 240;
+function addSling(x, z, poi) {
+  const q = { x, z, poi, i: G.slings.length }; G.slings.push(q);
+  const k = gridKey(Math.floor(x / SLC), Math.floor(z / SLC)); let a = G.slgrid.get(k); if (!a) G.slgrid.set(k, a = []); a.push(q);
+}
+function slingNear(x, z, r, fn) {
+  if (!G.slgrid) return;
+  const x0 = Math.floor((x - r) / SLC), x1 = Math.floor((x + r) / SLC), z0 = Math.floor((z - r) / SLC), z1 = Math.floor((z + r) / SLC);
+  for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const a = G.slgrid.get(gridKey(cx, cz)); if (a) for (const q of a) fn(q); }
+}
+function nearestSling(x, z, r) { let best = null, bd = r; slingNear(x, z, r, q => { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = q; } }); return best; }
 function slingCheck(p) {
   if (!G.M.big || G.t < (p.slingAt || 0)) return;
-  for (const q of G.pois) {
-    if (Math.abs(q.x - p.x) > SLING_R + p.r || Math.abs(q.z - p.z) > SLING_R + p.r) continue;
-    if (Math.hypot(q.x - p.x, q.z - p.z) > SLING_R + p.r * 0.5) continue;
+  const q = nearestSling(p.x, p.z, SLING_R + p.r * 0.5);
+  if (q) {
     p.state = 'glide'; p.y = 900; p.glide = G.M.glideT; p.vx *= 0.3; p.vz *= 0.3; p.charge = 0; p.charging = false; p.beam = null;
     if (p.bot) p.bot.landX = null;
     G.slingN = (G.slingN || 0) + 1;
@@ -683,7 +708,7 @@ function slingCheck(p) {
   }
 }
 function land(p) {
-  p.state = 'ground'; p.y = 0; p.landT = G.t; p.slingAt = G.t + 2;
+  p.state = 'ground'; p.y = 0; p.landT = G.t; p.slingAt = G.t + 2; p.dashT = 0;
   p.x = clamp(p.x, -G.M.mapR, G.M.mapR); p.z = clamp(p.z, -G.M.mapR, G.M.mapR);
   const d = Math.hypot(p.x, p.z); if (d > G.M.mapR - 60) { p.x *= (G.M.mapR - 60) / d; p.z *= (G.M.mapR - 60) / d; }
   for (let i = 0; i < 8 && insideObs(p.x, p.z, p.r); i++) pushOut(p, p.r);
@@ -697,7 +722,11 @@ function updatePlayer(p, inp, dt) {
   const M = G.M;
   if (p.state === 'orbit') { if (inp.fireP || (p.human < 0 && G.comet.t >= p.dropAt) || G.comet.t > M.orbit * 0.97) startGlide(p); return; }
   if (p.state === 'glide') {
-    const gT = M.glideT || 3.6, sp = (M.glideSp || 650) * (M.big ? 0.3 + 0.7 * clamp(p.glide / gT, 0, 1) : 1);
+    const gT = M.glideT || 3.6;
+    // dash in the air for a burst of glide speed
+    p.dashCd -= dt; p.dashT -= dt;
+    if (inp.dashP && p.dashCd <= 0) { p.dashCd = 1.1 * (M.dashMul || 1); p.dashT = 0.7; mine(p, 'dash'); puff(p.x, p.y, p.z, S.skin(p.skin).base, 10, 260, 0.4, 14); }
+    const sp = (M.glideSp || 650) * (M.big ? 0.3 + 0.7 * clamp(p.glide / gT, 0, 1) : 1) * (p.dashT > 0 ? 1.9 : 1);
     const k = 1 - Math.exp(-4 * dt);
     p.vx += (inp.mx * sp - p.vx) * k; p.vz += (inp.mz * sp - p.vz) * k;
     p.x += p.vx * dt; p.z += p.vz * dt;
@@ -741,6 +770,8 @@ function updatePlayer(p, inp, dt) {
   if (p.state !== 'ground') return;
   // swap / pick up
   if (inp.swapP) { const l = nearLoot(p); if (l && !(l.cool > G.t && l.coolFor === p)) pickup(p, l); else cycle(p); }
+  if (inp.prevP) cycle(p, -1); if (inp.nextP) cycle(p, 1);
+  if (inp.slot != null && p.guns[inp.slot] && inp.slot !== p.cur) select(p, inp.slot);
   shoot(p, inp, dt);
   p.r = radiusOf(p.mass); p.peak = Math.max(p.peak, p.mass);
   p.flash = Math.max(0, p.flash - dt); p.squash = Math.max(0, p.squash - dt * 2.5); p.hurtT = Math.max(0, p.hurtT - dt);
@@ -850,7 +881,7 @@ function buildShardGrid() {
 }
 function nearShards(x, z, r, fn) {
   if (!G.sgrid) return;
-  const x0 = Math.floor((x - r) / SC), x1 = Math.floor((x + r) / SC), z0 = Math.floor((z - r) / SC), z1 = Math.floor((z + r) / SC);
+  const x0 = Math.floor((x - r) / SLC), x1 = Math.floor((x + r) / SLC), z0 = Math.floor((z - r) / SLC), z1 = Math.floor((z + r) / SLC);
   for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const a = G.sgrid.get(gridKey(cx, cz)); if (a) for (const s of a) if (s.m > 0.01) fn(s); }
 }
 function updateShards(dt) {
@@ -944,7 +975,7 @@ function botInput(p, dt) {
       const early = z.state === 'wait' && (z.timer < 22 || zoneLate(p)), tx = early ? z.nx : z.x, tz = early ? z.nz : z.z;
       goal = { x: tx, z: tz, mode: 'zone' };
       // a long way to go: walk to the nearest slingshot instead
-      if (M.big && Math.hypot(tx - p.x, tz - p.z) > 6000) { let sl = null, sd = 3200; for (const q of G.pois) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < sd && Math.hypot(q.x - tx, q.z - tz) < Math.hypot(p.x - tx, p.z - tz) + 1500) { sd = d; sl = q; } } if (sl) { goal.x = sl.x; goal.z = sl.z; goal.sling = true; } }
+      if (M.big && Math.hypot(tx - p.x, tz - p.z) > 4000) { let sl = null, sd = 3200; const far = Math.hypot(p.x - tx, p.z - tz) + 1500; slingNear(p.x, p.z, sd, q => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < sd && Math.hypot(q.x - tx, q.z - tz) < far) { sd = d; sl = q; } }); if (sl) { goal.x = sl.x; goal.z = sl.z; goal.sling = true; } }
       if (enemy && ed < 380) { B.target = enemy; goal.fight = true; }
     }
     if (!goal && enemy && ed < sight) {
@@ -1082,10 +1113,20 @@ function humanInput(p, vw) {
   const tb = tp ? tp.btn : new Set();
   const prev = G.prevTouch[i] || new Set();
   const mouseOK = i === 0 && !S.touchOn && S.mouseActive() && inView(vw, S.mouse.x, S.mouse.y);
-  const inp = { mx, mz: my, fire: kp.fire || tb.has('fire') || (mouseOK && S.mouse.l), dash: kp.dash || tb.has('dash') || (mouseOK && S.mouse.r), swap: kp.swap || tb.has('swap'), alt: kp.alt, aim: null, aimDist: null };
+  const inp = { mx, mz: my, fire: kp.fire || tb.has('fire') || (mouseOK && S.mouse.l), dash: kp.dash || tb.has('dash') || (mouseOK && S.mouse.r), swap: kp.swap || tb.has('swap'),
+    prev: kp.prev, next: kp.next, map: kp.map || tb.has('map'), s1: kp.s1, s2: kp.s2, s3: kp.s3, zin: kp.zin || tb.has('zin'), zout: kp.zout || tb.has('zout'), aim: null, aimDist: null };
   if (tb.has('pause') && !prev.has('pause')) pause(true);
   G.prevTouch[i] = new Set(tb);
   S.edges(i, inp);
+  inp.slot = inp.s1P ? 0 : inp.s2P ? 1 : inp.s3P ? 2 : null;
+  // the map: toggle it, zoom it with the wheel, keys, d-pad or its touch buttons
+  if (inp.mapP) { vw.map = !vw.map; vw.mapZ = 1; if (touch && S.touchOn) layoutTouch(); mine(vw.p, 'click'); }
+  const wheel = i === 0 && !S.touchOn && inView(vw, S.mouse.x, S.mouse.y) ? S.mouse.wheel : 0;
+  if (wheel) S.mouse.wheel = 0; // used once, even if the game steps twice this frame
+  if (vw.map) {
+    const z = (inp.zinP ? 1 : 0) - (inp.zoutP ? 1 : 0) - Math.sign(wheel);
+    if (z) vw.mapZ = clamp((vw.mapZ || 1) * (z > 0 ? 2 : 0.5), 1, 16);
+  } else if (wheel) { if (wheel > 0) inp.nextP = true; else inp.prevP = true; }
   if (p.state !== 'ground') return inp;
   if (tp && tp.aim) inp.aim = Math.atan2(tp.aim.y, tp.aim.x);
   else if (kp.pad && Math.hypot(kp.ax, kp.ay) > 0.3) inp.aim = Math.atan2(kp.ay, kp.ax);
@@ -1299,7 +1340,7 @@ function buildScene() {
   if (M.big) {
     const padMat = new T.MeshBasicMaterial({ color: S.COL.ally, transparent: true, opacity: 0.75, depthWrite: false }), padIn = new T.MeshBasicMaterial({ color: S.COL.ally, transparent: true, opacity: 0.16, depthWrite: false });
     const rg = new T.RingGeometry(SLING_R * 0.78, SLING_R, 48), cg = new T.CircleGeometry(SLING_R * 0.78, 48);
-    for (const q of G.pois) { const g = new T.Group(); const a = new T.Mesh(rg, padMat), b = new T.Mesh(cg, padIn); a.rotation.x = b.rotation.x = -Math.PI / 2; a.position.y = 1.6; b.position.y = 1.4; g.add(a, b); g.position.set(q.x, 0, q.z); scene.add(g); R.slings.push(g); }
+    for (let i = 0; i < SLING_POOL; i++) { const g = new T.Group(); const a = new T.Mesh(rg, padMat), b = new T.Mesh(cg, padIn); a.rotation.x = b.rotation.x = -Math.PI / 2; a.position.y = 1.6; b.position.y = 1.4; g.add(a, b); g.visible = false; scene.add(g); R.slings.push(g); }
   }
   if (G.mode === 'rumble') for (const s of [-1, 1]) { const d = new T.Mesh(new T.RingGeometry(330, 342, 64), new T.MeshBasicMaterial({ color: s < 0 ? S.COL.ally : S.COL.danger, transparent: true, opacity: 0.6 })); d.rotation.x = -Math.PI / 2; d.position.set(s * M.mapR * 0.78, 1, 0); scene.add(d); }
   // shards and bullets
@@ -1349,9 +1390,13 @@ function disposeScene() {
 // ----------------------------------------------------------------------
 //  views and drawing
 // ----------------------------------------------------------------------
+// where the minimap sits in a view; tapping it opens the big map
+function miniRect(W, H, li) { const mr = clamp(Math.min(W, H) * 0.14, 48, 92); return { mr, mx: W - li.r - mr - 14, my: li.t + mr + 14 }; }
 function buttonsFor(vw, li) {
-  const u = clamp(Math.min(vw.w, vw.h) * 0.1, 30, 58);
-  return [
+  const u = clamp(Math.min(vw.w, vw.h) * 0.1, 30, 58), mm = miniRect(vw.w, vw.h, li);
+  const extra = [{ id: 'map', fx: mm.mx / vw.w, fy: mm.my / vw.h, r: mm.mr * 0.8, label: '', hidden: true }];
+  if (vw.map) extra.push({ id: 'zin', fx: mm.mx / vw.w, fy: (mm.my + mm.mr + 46) / vw.h, r: 22, label: '+' }, { id: 'zout', fx: mm.mx / vw.w, fy: (mm.my + mm.mr + 100) / vw.h, r: 22, label: '−' });
+  return [...extra,
     { id: 'fire', fx: 0.84, fy: 0.76, r: u * 1.15, label: 'SHOOT' },
     { id: 'dash', fx: 0.63, fy: 0.88, r: u * 0.75, label: 'DASH' },
     { id: 'swap', fx: 0.9, fy: 0.5, r: u * 0.7, label: 'SWAP' },
@@ -1363,6 +1408,9 @@ function localInsets(vw) {
   if (vw.rot) return { t: 0, b: ins.t, l: ins.r, r: ins.l };
   return { t: vw.y < 1 ? ins.t : 0, b: vw.y + vw.h >= v.h - 1 ? ins.b : 0, l: vw.x < 1 ? ins.l : 0, r: vw.x + vw.w >= v.w - 1 ? ins.r : 0 };
 }
+function layoutTouch() {
+  if (touch) touch.setZones(S.touchOn ? views.map(vw => ({ x: vw.x, y: vw.y, w: vw.w, h: vw.h, player: vw.i, rot: vw.rot, buttons: buttonsFor(vw, vw.li) })) : []);
+}
 function layout() {
   if (!G) return;
   const v = S.view;
@@ -1373,11 +1421,11 @@ function layout() {
   else { views.push({ x: 0, y: 0, w: v.w / 2, h: v.h, rot: false }); views.push({ x: v.w / 2, y: 0, w: v.w / 2, h: v.h, rot: false }); }
   views.forEach((vw, i) => {
     const o = old[i] && old[i].p === hs[i] ? old[i] : null;
-    Object.assign(vw, { p: hs[i], i: hs[i].human, cam: o ? o.cam : new THREE.PerspectiveCamera(46, 1, 5, 24000), cx: o ? o.cx : 0, cz: o ? o.cz : 0, D: o ? o.D : G.M.mapR * 2, shake: 0, hurt: 0 });
+    Object.assign(vw, { p: hs[i], i: hs[i].human, cam: o ? o.cam : new THREE.PerspectiveCamera(46, 1, 5, 24000), cx: o ? o.cx : 0, cz: o ? o.cz : 0, D: o ? o.D : G.M.mapR * 2, shake: 0, hurt: 0, map: o ? o.map : false, mapZ: o ? o.mapZ : 1 });
     vw.li = localInsets(vw);
   });
   G.touchState = S.touchOn;
-  if (touch) touch.setZones(S.touchOn ? views.map(vw => ({ x: vw.x, y: vw.y, w: vw.w, h: vw.h, player: vw.i, rot: vw.rot, buttons: buttonsFor(vw, vw.li) })) : []);
+  layoutTouch();
 }
 function spectateTarget(p) {
   const mates = G.players.filter(q => q.team === p.team && alive(q) && q.state !== 'orbit');
@@ -1516,8 +1564,18 @@ function updateMeshes(dt) {
   }
   // slingshots
   if (R.slings.length) {
-    const ac = S.color(S.COL.ally);
-    G.pois.forEach((q, i) => { const on = nearView(q.x, q.z, 300, 9000); R.slings[i].visible = on; if (on) for (let j = 0; j < 4; j++) { const k = (t * 0.9 + j / 4) % 1; glow.add(q.x, 10 + k * 160, q.z, ac, 0.5 * (1 - k), SLING_R * (1.1 - k * 0.6)); } });
+    const ac = S.color(S.COL.ally), seen = new Set();
+    let n = 0;
+    for (const v of views) {
+      if (v.D > 9000) continue;
+      const r = Math.min(v.D * 1.7 + 300, 9000);
+      slingNear(v.cx, v.cz, r, q => {
+        if (n >= SLING_POOL || seen.has(q) || Math.abs(q.x - v.cx) > r || Math.abs(q.z - v.cz) > r) return;
+        seen.add(q); const m = R.slings[n++]; m.position.set(q.x, 0, q.z); m.visible = true;
+        for (let j = 0; j < 3; j++) { const k = (t * 0.9 + j / 3 + q.i * 0.13) % 1; glow.add(q.x, 10 + k * 160, q.z, ac, 0.5 * (1 - k), SLING_R * (1.1 - k * 0.6)); }
+      });
+    }
+    for (let i = n; i < R.slings.length; i++) R.slings[i].visible = false;
   }
   // supernova
   const bf = G.boomFx, be = bf ? t - bf.t0 : 99;
@@ -1570,10 +1628,9 @@ const F = (w, s) => `${w} ${s}px Unbounded, sans-serif`, FM = s => `600 ${s}px "
 function pill(g, x, y, w, h, fill, stroke) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, h / 2); else g.rect(x, y, w, h); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } }
 function box(g, x, y, w, h, r, fill, stroke) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } }
 function keyName(i, what) {
-  if (S.touchOn) return { fire: 'SHOOT', swap: 'SWAP', dash: 'DASH', drop: 'DROP' }[what];
-  if (S.pads[i]) return { fire: 'RT', swap: 'Y', dash: 'LB', drop: 'RT' }[what];
-  if (i === 0) return { fire: 'F', swap: 'R', dash: 'G', drop: 'F' }[what];
-  return { fire: '.', swap: ',', dash: '/', drop: '.' }[what];
+  if (S.touchOn) return { fire: 'SHOOT', swap: 'SWAP', dash: 'DASH', drop: 'DROP', map: 'Tap the minimap', prev: 'SWAP', next: 'SWAP' }[what];
+  if (S.pads[i]) return { fire: 'RT', swap: 'Y', dash: 'LB', drop: 'RT', map: 'Back', prev: 'D-pad ←', next: 'D-pad →' }[what];
+  return S.bindLabel(i, what === 'drop' ? 'fire' : what) || '—';
 }
 function drawHUD() {
   const g = S.ui, v = S.view; if (!g) return;
@@ -1609,7 +1666,7 @@ function hudView(g, vw, li) {
     g.fillStyle = mate || q.human >= 0 ? S.COL.text : '#ffd0d8'; g.fillText(label, s.x, s.y + 0.5);
   }
   if (M.big && alive(p) && p.state === 'ground') {
-    let sq = null, sd = 1100; for (const q of G.pois) { const d = Math.abs(q.x - p.x) + Math.abs(q.z - p.z); if (d < sd) { sd = d; sq = q; } }
+    const sq = nearestSling(p.x, p.z, 900);
     const s = sq && proj(vw, sq.x, 0, sq.z + SLING_R);
     if (s) { const wait = Math.ceil((p.slingAt || 0) - G.t), txt = wait > 0 ? `Slingshot · ${wait}s` : 'Slingshot'; g.font = F(800, small ? 10 : 11); const tw = g.measureText(txt).width, y = s.y + 18; pill(g, s.x - tw / 2 - 8, y - 10, tw + 16, 20, S.rgba('#120f1d', 0.75), S.COL.ally); g.fillStyle = S.COL.text; g.fillText(txt, s.x, y + 0.5); }
   }
@@ -1618,47 +1675,23 @@ function hudView(g, vw, li) {
   const outside = alive(p) && p.state === 'ground' && outsideZone(p.x, p.z);
   const vig = Math.max(vw.hurt * 0.45, outside ? 0.3 + 0.1 * Math.sin(G.t * 6) : 0);
   if (vig > 0.01) { const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, S.rgba(S.COL.danger, vig)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
-  // minimap
-  const mr = clamp(Math.min(W, H) * 0.14, 48, 92), mx = W - li.r - mr - 14, my = li.t + mr + 14, s = mr / M.mapR;
-  g.save();
-  g.beginPath(); g.arc(mx, my, mr + 3, 0, TAU); g.fillStyle = S.rgba('#0b0816', 0.82); g.fill(); g.strokeStyle = S.COL.line; g.lineWidth = 1.5; g.stroke();
-  g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.clip();
-  g.fillStyle = '#1d1730'; g.beginPath(); g.arc(mx, my, mr, 0, TAU); g.fill();
-  const z = G.zone;
-  if (z && z.state !== 'pre') {
-    g.fillStyle = S.rgba(S.COL.danger, 0.28); g.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
-    g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(mx + z.x * s, my + z.z * s, z.r * s, 0, TAU); g.fill(); g.globalCompositeOperation = 'source-over';
-    g.fillStyle = S.rgba('#1d1730', 0); g.strokeStyle = S.COL.text; g.lineWidth = 1.5; g.beginPath(); g.arc(mx + z.x * s, my + z.z * s, z.r * s, 0, TAU); g.stroke();
-    if (z.state === 'wait') { g.setLineDash([3, 3]); g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(mx + z.nx * s, my + z.nz * s, Math.max(1, z.nr * s), 0, TAU); g.stroke(); g.setLineDash([]); }
-  }
-  const hg = g.createRadialGradient(mx + G.hole.x * s, my + G.hole.z * s, G.hole.r * s * 0.8, mx + G.hole.x * s, my + G.hole.z * s, G.hole.r * s * 2.4);
-  hg.addColorStop(0, S.rgba(S.COL.core, 0.55)); hg.addColorStop(1, S.rgba(S.COL.core, 0)); g.fillStyle = hg; g.beginPath(); g.arc(mx + G.hole.x * s, my + G.hole.z * s, G.hole.r * s * 2.4, 0, TAU); g.fill();
-  g.fillStyle = '#000'; g.beginPath(); g.arc(mx + G.hole.x * s, my + G.hole.z * s, Math.max(2, G.hole.r * s), 0, TAU); g.fill();
-  if (mr > 66 && G.pois.length <= 10) { g.font = FB(700, 8.5); g.fillStyle = S.rgba(S.COL.text, 0.75); for (const poi of G.pois) g.fillText(poi.name, mx + poi.x * s, my + poi.z * s); }
-  if (G.mode === 'rumble') for (const sd of [-1, 1]) { g.strokeStyle = sd < 0 ? S.COL.ally : S.COL.danger; g.beginPath(); g.arc(mx + sd * M.mapR * 0.78 * s, my, 330 * s, 0, TAU); g.stroke(); }
-  if (G.comet && G.players.some(q => q.state === 'orbit')) { g.setLineDash([2, 4]); g.strokeStyle = S.rgba('#ffe2b0', 0.6); g.beginPath(); g.arc(mx, my, G.comet.r * s, 0, TAU); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff4dc'; g.beginPath(); g.arc(mx + G.comet.x * s, my + G.comet.z * s, 3.5, 0, TAU); g.fill(); }
-  for (const q of G.players) {
-    if (!alive(q) || q === p || q.state === 'orbit' || q.netHidden) continue;
-    if (!(q.team === p.team && !M.ffa)) continue;
-    g.fillStyle = q.human === 0 ? S.COL.sol : q.human === 1 ? S.COL.nox : S.COL.ally; g.beginPath(); g.arc(mx + q.x * s, my + q.z * s, 3, 0, TAU); g.fill();
-  }
-  // the Mythic, on the ground or in someone's hands, shows for everyone
+  // minimap: the whole map, or on the big map the area around you
+  const { mr, mx, my } = miniRect(W, H, li), z = G.zone;
   const mall = mythAll(), mc = S.RARITY[MYTH].col;
-  // the pointer goes to the nearest one that isn't mine
+  // the Mythic pointer goes to the nearest one that isn't mine
   let mw = null, mwd = Infinity;
   for (const w of mall) { if (w.held === p) continue; const d = Math.hypot(w.x - p.x, w.z - p.z); if (d < mwd) { mwd = d; mw = w; } }
-  for (const w of mall) {
-    const qx = mx + w.x * s, qz = my + w.z * s, pu = 0.5 + 0.5 * Math.sin(G.t * 6);
-    g.strokeStyle = S.rgba(mc, 0.9 - pu * 0.6); g.lineWidth = 2; g.beginPath(); g.arc(qx, qz, 5 + pu * 7, 0, TAU); g.stroke();
-    g.fillStyle = mc; g.beginPath(); g.moveTo(qx, qz - 5.5); g.lineTo(qx + 4.5, qz); g.lineTo(qx, qz + 5.5); g.lineTo(qx - 4.5, qz); g.closePath(); g.fill();
-  }
   const fp = alive(p) && p.state !== 'orbit' ? p : vw.spect;
-  if (fp) { g.save(); g.translate(mx + fp.x * s, my + fp.z * s); g.rotate(fp.aim); g.fillStyle = fp === p ? me : S.COL.ally; g.beginPath(); g.moveTo(7, 0); g.lineTo(-4, 4.5); g.lineTo(-2, 0); g.lineTo(-4, -4.5); g.closePath(); g.fill(); g.restore(); }
-  g.restore();
+  if (!vw.map) {
+    const local = M.big && !!fp;
+    g.beginPath(); g.arc(mx, my, mr + 3, 0, TAU); g.fillStyle = S.rgba('#0b0816', 0.82); g.fill(); g.strokeStyle = S.COL.line; g.lineWidth = 1.5; g.stroke();
+    drawMap(g, { p, fp, me, mall, local, cx: mx, cy: my, r: mr, s: local ? mr / MINI_R : mr / M.mapR, ox: local ? fp.x : 0, oz: local ? fp.z : 0 });
+  }
   // zone / timer text under minimap
   g.textAlign = 'right'; g.textBaseline = 'top';
   let ty = my + mr + 10;
   const line = (txt, col, font) => { g.font = font || F(800, small ? 10 : 11.5); g.fillStyle = col || S.COL.text; g.fillText(txt, W - li.r - 14, ty); ty += small ? 15 : 18; };
+  if (!S.touchOn && !vw.map) line(`${keyName(p.human, 'map')} · Map`, S.COL.muted, FB(700, small ? 9.5 : 10.5));
   if (z) {
     if (z.state === 'pre') line(`Zone appears in ${S.fmtTime(z.timer)}`, S.COL.muted);
     else if (z.state === 'wait') line(`Zone closes in ${S.fmtTime(z.timer)}`);
@@ -1718,8 +1751,8 @@ function hudView(g, vw, li) {
     if (l) { const txt = `Tap SWAP · ${S.RARITY[l.r].name} ${S.GUNS[l.id].name}`; g.font = F(800, small ? 11 : 13); const tw = g.measureText(txt).width; pill(g, W / 2 - tw / 2 - 14, H * 0.62 - 14, tw + 28, 28, S.rgba('#120f1d', 0.85), S.RARITY[l.r].col); g.fillStyle = S.COL.text; g.fillText(txt, W / 2, H * 0.62 + 0.5); }
     if (p.mass < 14) { g.font = F(800, small ? 10 : 12); g.fillStyle = S.COL.danger; g.fillText('Low mass. Eat shards first', W / 2, H * 0.62 - 30); }
   } else if (alive(p) && p.state === 'ground') {
-    const sw = small ? 64 : 92, sh = small ? 38 : 48, gap = 6;
-    const total = sw * 3 + gap * 2 + (small ? 62 : 96) + gap;
+    const sw = small ? 64 : 92, sh = small ? 38 : 48, gap = 6, dw = small ? 48 : 64, pad = !!S.pads[p.human];
+    const total = sw * 3 + gap * 2 + (small ? 62 : 96) + gap + gap + dw;
     const bx = S.touchOn ? (W - total) / 2 : (W - total) / 2, by = S.touchOn ? li.t + 50 : H - li.b - sh - 16;
     box(g, bx, by, small ? 62 : 96, sh, 10, S.rgba('#120f1d', 0.78), S.COL.line);
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -1739,10 +1772,28 @@ function hudView(g, vw, li) {
         { let fs = small ? 9.5 : 12; g.font = F(800, fs); const nw = g.measureText(gun.name).width; if (nw > sw - 10) { fs *= (sw - 10) / nw; g.font = F(800, fs); } } g.fillStyle = S.COL.text; g.fillText(gun.name, x + sw / 2, by + sh * 0.38);
         g.font = FB(700, small ? 8 : 9); g.fillStyle = rc; g.fillText(S.RARITY[sl.r].name.toUpperCase(), x + sw / 2, by + sh * 0.68);
       } else { g.font = FB(700, small ? 9 : 10); g.fillStyle = S.COL.muted; g.fillText('empty', x + sw / 2, by + sh / 2); }
+      const sk = pad ? '' : S.bindLabel(p.human, 'slot' + (i + 1));
+      if (sk) { g.font = FM(small ? 8 : 9); g.textAlign = 'left'; g.fillStyle = S.COL.muted; g.fillText(sk, x + 5, by + 8); g.textAlign = 'center'; }
+    }
+    // dash: its key and how long until it's ready
+    {
+      const x = bx + (small ? 62 : 96) + gap + 3 * (sw + gap), cdMax = 1.1 * (M.dashMul || 1), ready = p.dashCd <= 0;
+      box(g, x, by, dw, sh, 10, S.rgba('#120f1d', 0.78), ready ? S.rgba(me, 0.7) : S.COL.line);
+      if (!ready) { g.fillStyle = S.rgba(me, 0.25); g.fillRect(x + 3, by + sh - 6, (dw - 6) * (1 - clamp(p.dashCd / cdMax, 0, 1)), 3); }
+      g.font = F(800, small ? 9 : 11); g.fillStyle = ready ? S.COL.text : S.COL.muted; g.fillText('DASH', x + dw / 2, by + sh * 0.38);
+      g.font = FM(small ? 8 : 9.5); g.fillStyle = S.COL.muted; g.fillText(keyName(p.human, 'dash'), x + dw / 2, by + sh * 0.7);
     }
     // prompts
     const l = nearLoot(p);
     let py = S.touchOn ? H * 0.6 : by - 22;
+    if (p.guns.filter(Boolean).length > 1 && !p.switchedOnce) {
+      if (vw.gunHintT == null) vw.gunHintT = G.t;
+      if (G.t - vw.gunHintT < 9) {
+        const txt = pad ? 'D-pad ← → switch guns' : `${keyName(p.human, 'prev')} / ${keyName(p.human, 'next')} switch guns${S.bindLabel(p.human, 'slot1') ? ` · ${S.bindLabel(p.human, 'slot1')} ${S.bindLabel(p.human, 'slot2')} ${S.bindLabel(p.human, 'slot3')} pick one` : ''}${p.human === 0 ? ' · or scroll' : ''}`;
+        g.font = F(800, small ? 10 : 12); const tw = g.measureText(txt).width;
+        pill(g, W / 2 - tw / 2 - 12, py - 12, tw + 24, 24, S.rgba('#120f1d', 0.8), S.COL.line); g.fillStyle = S.COL.text; g.fillText(txt, W / 2, py + 0.5); py -= 30;
+      }
+    }
     if (l) {
       const txt = `${keyName(p.human, 'swap')}  ·  Pick up ${S.RARITY[l.r].name} ${S.GUNS[l.id].name}`;
       g.font = F(800, small ? 11 : 13); const tw = g.measureText(txt).width;
@@ -1763,7 +1814,7 @@ function hudView(g, vw, li) {
     if (M.respawn) big(`Respawning in ${Math.max(0, Math.ceil(p.respawnT - G.t))}`, p.killer ? `Popped by ${p.killer}` : null);
     else if (vw.spect) big(`Spectating ${vw.spect.name}`, p.killer ? `You were popped by ${p.killer}` : null);
   }
-  else if (M.big && alive(p) && p.state === 'ground' && p.landT != null && G.t - p.landT < 7 && p.landT < G.M.orbit * 1.4 && !(G.banner && G.t < G.banner.until)) big('Long way to go?', 'Step on the slingshot at any landmark to glide again');
+  else if (M.big && alive(p) && p.state === 'ground' && p.landT != null && G.t - p.landT < 7 && p.landT < G.M.orbit * 1.4 && !(G.banner && G.t < G.banner.until)) big('Long way to go?', small ? 'Step on a glowing pad to glide again' : 'Step on any glowing slingshot pad to glide again. They are everywhere');
   else if (G.t < 4 && !M.drop && !(G.banner && G.t < G.banner.until)) big(S.mode(G.mode).name, G.mode === 'rumble' ? `First team to ${M.scoreTo} pops` : 'Biggest blob in three minutes wins');
   if (G.over && !G.shown) big(G.mode === 'rumble' || G.mode === 'gorge' ? 'Time' : (p.place === 1 ? 'Victory' : 'Eliminated'));
   // supernova banner
@@ -1792,6 +1843,103 @@ function hudView(g, vw, li) {
       pill(g, lxx - tw / 2 - 8, lyy - 10, tw + 16, 20, S.rgba('#120f1d', 0.8), mc); g.fillStyle = S.COL.text; g.fillText(label, lxx, lyy + 0.5);
     }
   }
+  if (vw.map) drawFullMap(g, vw, W, H, li, { p, fp, me, mall, small, mm: { mr, mx, my } });
+}
+
+// ----------------------------------------------------------------------
+//  maps: the minimap and the full map share one drawing routine
+// ----------------------------------------------------------------------
+const MINI_R = 14000; // how far around you the big map's minimap reaches
+function drawMap(g, o) {
+  const M = G.M, { p, fp, cx, cy, s, ox, oz } = o, full = !!o.full;
+  const X = x => cx + (x - ox) * s, Y = z => cy + (z - oz) * s;
+  const shape = () => { g.beginPath(); if (o.r) g.arc(cx, cy, o.r, 0, TAU); else if (g.roundRect) g.roundRect(o.x0, o.y0, o.w, o.h, 14); else g.rect(o.x0, o.y0, o.w, o.h); };
+  const hw = (o.r || Math.max(o.w, o.h) / 2) / s * 1.05; // half the shown area, in world units
+  // keep a marker inside the map frame so off-map things still show which way they are
+  const pin = (x, zz, inset = 7) => {
+    let sx = X(x), sy = Y(zz);
+    if (o.r) { const dx = sx - cx, dy = sy - cy, d = Math.hypot(dx, dy), lim = o.r - inset; if (d > lim) { sx = cx + dx / d * lim; sy = cy + dy / d * lim; } }
+    else { sx = clamp(sx, o.x0 + inset, o.x0 + o.w - inset); sy = clamp(sy, o.y0 + inset, o.y0 + o.h - inset); }
+    return [sx, sy];
+  };
+  g.save(); shape(); g.clip(); g.fillStyle = '#0b0816'; g.fill();
+  g.fillStyle = '#1d1730'; g.beginPath(); g.arc(X(0), Y(0), M.mapR * s, 0, TAU); g.fill();
+  const z = G.zone;
+  if (z && z.state !== 'pre') {
+    g.beginPath(); g.arc(X(0), Y(0), M.mapR * s, 0, TAU); g.moveTo(X(z.x) + z.r * s, Y(z.z)); g.arc(X(z.x), Y(z.z), z.r * s, 0, TAU, true);
+    g.fillStyle = S.rgba(S.COL.danger, 0.28); g.fill('evenodd');
+    g.strokeStyle = S.COL.text; g.lineWidth = 1.5; g.beginPath(); g.arc(X(z.x), Y(z.z), z.r * s, 0, TAU); g.stroke();
+    if (z.state === 'wait') { g.setLineDash([3, 3]); g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(X(z.nx), Y(z.nz), Math.max(1, z.nr * s), 0, TAU); g.stroke(); g.setLineDash([]); }
+  }
+  const hx = X(G.hole.x), hy = Y(G.hole.z), hr = G.hole.r * s;
+  const hg = g.createRadialGradient(hx, hy, hr * 0.8, hx, hy, hr * 2.4 + 1);
+  hg.addColorStop(0, S.rgba(S.COL.core, 0.55)); hg.addColorStop(1, S.rgba(S.COL.core, 0)); g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, hr * 2.4 + 1, 0, TAU); g.fill();
+  g.fillStyle = '#000'; g.beginPath(); g.arc(hx, hy, Math.max(2, hr), 0, TAU); g.fill();
+  // slingshots, once they're far enough apart to read
+  if (M.big && s * M.slingGap > 7) {
+    const d = full ? 2.6 : 1.8; g.fillStyle = S.rgba(S.COL.ally, full ? 0.6 : 0.5);
+    slingNear(ox, oz, hw, q => { const sx = X(q.x), sy = Y(q.z); g.fillRect(sx - d / 2, sy - d / 2, d, d); });
+  }
+  // landmark names, nearest first, skipping any that would overlap
+  const items = G.pois.filter(q => Math.abs(q.x - ox) < hw && Math.abs(q.z - oz) < hw);
+  if (full || o.local || (o.r > 60 && items.length <= 12)) {
+    const ref = fp || { x: ox, z: oz }, fs = full ? (o.small ? 10.5 : 12) : 8.5, placed = [];
+    items.sort((a, b) => Math.hypot(a.x - ref.x, a.z - ref.z) - Math.hypot(b.x - ref.x, b.z - ref.z));
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = FB(800, fs);
+    for (const q of items) {
+      const sx = X(q.x), sy = Y(q.z), ly = sy - (full ? 10 : 6), tw = g.measureText(q.name).width, th = fs + 3;
+      g.fillStyle = S.rgba(S.COL.text, 0.55); g.beginPath(); g.arc(sx, sy, full ? 2.6 : 1.6, 0, TAU); g.fill();
+      const rx = sx - tw / 2 - 3, ry = ly - th / 2;
+      // only names that fit inside the frame
+      if (o.r ? Math.hypot(Math.max(Math.abs(rx - cx), Math.abs(rx + tw + 6 - cx)), Math.max(Math.abs(ry - cy), Math.abs(ry + th - cy))) > o.r - 2 : rx < o.x0 + 2 || rx + tw + 6 > o.x0 + o.w - 2 || ry < o.y0 + 2 || ry + th > o.y0 + o.h - 2) continue;
+      if (placed.some(r => rx < r[0] + r[2] && rx + tw + 6 > r[0] && ry < r[1] + r[3] && ry + th > r[1])) continue;
+      placed.push([rx, ry, tw + 6, th]);
+      g.lineWidth = 3; g.strokeStyle = 'rgba(11,8,22,0.85)'; g.strokeText(q.name, sx, ly); g.fillStyle = S.rgba(S.COL.text, full ? 0.95 : 0.82); g.fillText(q.name, sx, ly);
+    }
+  }
+  if (G.mode === 'rumble') for (const sd of [-1, 1]) { g.strokeStyle = sd < 0 ? S.COL.ally : S.COL.danger; g.beginPath(); g.arc(X(sd * M.mapR * 0.78), Y(0), 330 * s, 0, TAU); g.stroke(); }
+  if (G.comet && G.players.some(q => q.state === 'orbit')) { g.setLineDash([2, 4]); g.strokeStyle = S.rgba('#ffe2b0', 0.6); g.beginPath(); g.arc(X(0), Y(0), G.comet.r * s, 0, TAU); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff4dc'; g.beginPath(); g.arc(X(G.comet.x), Y(G.comet.z), 3.5, 0, TAU); g.fill(); }
+  // which way the safe zone is, when it is off the minimap
+  if (o.local && z && z.state !== 'pre') {
+    const tx = z.state === 'wait' ? z.nx : z.x, tz = z.state === 'wait' ? z.nz : z.z, d = Math.hypot(tx - ox, tz - oz);
+    if (d > hw * 0.8) { const a = Math.atan2(tz - oz, tx - ox), ax = cx + Math.cos(a) * (o.r - 9), ay = cy + Math.sin(a) * (o.r - 9); g.save(); g.translate(ax, ay); g.rotate(a); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(6, 0); g.lineTo(-4, 5); g.lineTo(-4, -5); g.closePath(); g.fill(); g.restore(); }
+  }
+  for (const q of G.players) {
+    if (!alive(q) || q === p || q.state === 'orbit' || q.netHidden) continue;
+    if (!(q.team === p.team && !M.ffa)) continue;
+    const [sx, sy] = pin(q.x, q.z), col = q.human === 0 ? S.COL.sol : q.human === 1 ? S.COL.nox : S.COL.ally;
+    g.fillStyle = col; g.beginPath(); g.arc(sx, sy, full ? 4 : 3, 0, TAU); g.fill();
+    if (full) { g.font = FB(800, 10.5); g.textAlign = 'left'; g.lineWidth = 3; g.strokeStyle = 'rgba(11,8,22,0.85)'; g.strokeText(q.name, sx + 7, sy); g.fillStyle = col; g.fillText(q.name, sx + 7, sy); g.textAlign = 'center'; }
+  }
+  // every Mythic, on the ground or in someone's hands, shows for everyone
+  const mc = S.RARITY[MYTH].col;
+  for (const w of o.mall) {
+    const [qx, qz] = pin(w.x, w.z), pu = 0.5 + 0.5 * Math.sin(G.t * 6);
+    g.strokeStyle = S.rgba(mc, 0.9 - pu * 0.6); g.lineWidth = 2; g.beginPath(); g.arc(qx, qz, 5 + pu * 7, 0, TAU); g.stroke();
+    g.fillStyle = mc; g.beginPath(); g.moveTo(qx, qz - 5.5); g.lineTo(qx + 4.5, qz); g.lineTo(qx, qz + 5.5); g.lineTo(qx - 4.5, qz); g.closePath(); g.fill();
+  }
+  if (fp) { const [sx, sy] = pin(fp.x, fp.z), k = full ? 1.4 : 1; g.save(); g.translate(sx, sy); g.rotate(fp.aim); g.scale(k, k); g.fillStyle = fp === p ? o.me : S.COL.ally; g.strokeStyle = '#0b0816'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(7, 0); g.lineTo(-4, 4.5); g.lineTo(-2, 0); g.lineTo(-4, -4.5); g.closePath(); g.stroke(); g.fill(); g.restore(); }
+  g.restore();
+}
+// the full map: the whole disc with every landmark, zoomable
+function drawFullMap(g, vw, W, H, li, o) {
+  const M = G.M, small = o.small, top = li.t + (small ? 72 : 54), bottom = H - li.b - (small ? 34 : 14);
+  const side = Math.max(120, Math.min(W - li.l - li.r - 24, bottom - top - 26));
+  const x0 = li.l + (W - li.l - li.r - side) / 2, y0 = top + 26;
+  const zf = vw.mapZ || 1, s = zf * side / 2 / M.mapR, half = side / 2 / s;
+  const ref = o.fp || (G.comet && o.p.state === 'orbit' ? G.comet : { x: 0, z: 0 });
+  const ox = zf > 1 ? clamp(ref.x, -M.mapR + half, M.mapR - half) : 0, oz = zf > 1 ? clamp(ref.z, -M.mapR + half, M.mapR - half) : 0;
+  g.fillStyle = 'rgba(8,6,16,0.55)'; g.fillRect(0, 0, W, H);
+  box(g, x0 - 3, y0 - 3, side + 6, side + 6, 16, null, S.COL.line);
+  drawMap(g, { p: o.p, fp: o.fp, me: o.me, mall: o.mall, full: true, small, x0, y0, w: side, h: side, cx: x0 + side / 2, cy: y0 + side / 2, s, ox, oz });
+  // header: title, zone timer and how to close or zoom
+  g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = F(900, small ? 13 : 16); g.fillStyle = S.COL.text; g.fillText('MAP', x0, y0 - 14);
+  const z = G.zone, zt = !z ? '' : z.state === 'pre' ? `Zone appears in ${S.fmtTime(z.timer)}` : z.state === 'wait' ? `Zone closes in ${S.fmtTime(z.timer)}` : `Zone closing ${S.fmtTime(z.timer)}`;
+  const i = o.p.human, help = S.touchOn ? 'Tap ✕ to close · + and − zoom' : S.pads[i] ? 'Back closes · d-pad up and down zoom' : `${keyName(i, 'map')} closes · ${i === 0 ? 'wheel or + and − zoom' : 'zoom with the wheel'}`;
+  g.textAlign = 'right'; g.font = FB(700, small ? 10 : 11.5); g.fillStyle = S.COL.muted;
+  if (small) { g.fillText(`${zt}${zt ? '  ·  ' : ''}×${zf}`, x0 + side, y0 - 14); g.textAlign = 'center'; g.fillText(help, x0 + side / 2, y0 + side + 16); }
+  else g.fillText(`${zt}${zt ? '   ·   ' : ''}${help}   ·   ×${zf}`, x0 + side, y0 - 14);
+  if (S.touchOn) { const { mx, my } = o.mm; g.fillStyle = S.rgba('#120f1d', 0.85); g.strokeStyle = S.COL.line; g.lineWidth = 1.5; g.beginPath(); g.arc(mx, my, 20, 0, TAU); g.fill(); g.stroke(); g.fillStyle = S.COL.text; g.font = F(900, 14); g.textAlign = 'center'; g.fillText('✕', mx, my + 1); }
 }
 
 
@@ -1815,7 +1963,7 @@ function netStart() {
     S.keepAlive(true);
     for (const p of G.players) if (p.netId != null) N.sendTo(p.netId, { t: 'start', cfg: Object.assign({ you: p.netId }, base) });
   } else if (G.net === 'client') {
-    G.snapN = -1; G.snapT = 0; G.snapAt = performance.now(); G.netAlive = G.players.length; G.cn = { fn: 0, dn: 0, wn: 0, q: 0 }; G.inAcc = 0;
+    G.snapN = -1; G.snapT = 0; G.snapAt = performance.now(); G.netAlive = G.players.length; G.cn = { fn: 0, dn: 0, wn: 0, pn: 0, nn: 0, sn: 0, s: 0, q: 0 }; G.inAcc = 0;
     for (const p of G.players) if (p.human !== 0) p.netHidden = true;
     N.game = {
       clientMsg: m => { if (G && G.net === 'client') clientMsg(m); },
@@ -1826,11 +1974,12 @@ function netStart() {
 const netLive = id => { const i = S.net.inputs.get(id); return !!i && performance.now() - (i.at || 0) < 2500; };
 function netInput(p) {
   const n = S.net.inputs.get(p.netId);
-  const st = p.netSt || (p.netSt = { fn: n.fn, dn: n.dn, wn: n.wn });
+  const st = p.netSt || (p.netSt = { fn: n.fn, dn: n.dn, wn: n.wn, pn: n.pn, nn: n.nn, sn: n.sn });
   const inp = { mx: n.mx, mz: n.mz, fire: n.f, dash: n.d, swap: n.w, aim: n.a, aimDist: n.ad };
   inp.fireP = n.fn > st.fn; inp.dashP = n.dn > st.dn; inp.swapP = n.wn > st.wn;
+  inp.prevP = n.pn > st.pn; inp.nextP = n.nn > st.nn; if (n.sn > st.sn) inp.slot = n.s;
   if (inp.fireP && !inp.fire) inp.fire = true; // a tap that came and went between two packets
-  st.fn = n.fn; st.dn = n.dn; st.wn = n.wn;
+  st.fn = n.fn; st.dn = n.dn; st.wn = n.wn; st.pn = n.pn; st.nn = n.nn; st.sn = n.sn;
   return inp;
 }
 function encPlayer(p) {
@@ -2005,11 +2154,13 @@ function clientStep(dt) {
   const p = vw.p, inp = humanInput(p, vw);
   if (p.state === 'ground' && inp.aim != null) { p.aim = inp.aim; if (inp.aimDist != null) p.aimDist = inp.aimDist; G.localAim = inp.aim; } else G.localAim = null;
   if (inp.fireP) G.cn.fn++; if (inp.dashP) G.cn.dn++; if (inp.swapP) G.cn.wn++;
+  if (inp.prevP) G.cn.pn++; if (inp.nextP) G.cn.nn++; if (inp.slot != null) { G.cn.sn++; G.cn.s = inp.slot; }
+  const gunKey = inp.prevP || inp.nextP || inp.slot != null;
   G.inAcc += dt;
-  if (G.inAcc >= 1 / 30 || inp.fireP || inp.dashP || inp.swapP) {
+  if (G.inAcc >= 1 / 30 || inp.fireP || inp.dashP || inp.swapP || gunKey) {
     G.inAcc = 0;
     S.net.send({ t: 'i', q: G.cn.q++, mx: r2(inp.mx), mz: r2(inp.mz), a: inp.aim != null ? Math.round(inp.aim * 1000) / 1000 : null, ad: inp.aimDist != null ? r0(inp.aimDist) : null,
-      f: inp.fire ? 1 : 0, d: inp.dash ? 1 : 0, w: inp.swap ? 1 : 0, fn: G.cn.fn, dn: G.cn.dn, wn: G.cn.wn, x: r0(vw.cx), z: r0(vw.cz), D: r0(vw.D) }, false);
+      f: inp.fire ? 1 : 0, d: inp.dash ? 1 : 0, w: inp.swap ? 1 : 0, fn: G.cn.fn, dn: G.cn.dn, wn: G.cn.wn, pn: G.cn.pn, nn: G.cn.nn, sn: G.cn.sn, s: G.cn.s, x: r0(vw.cx), z: r0(vw.cz), D: r0(vw.D) }, false);
   }
   // out of the match with nobody left to cheer on: show how it went
   if (!G.shown && !G.M.respawn && p.state === 'dead' && G.t - (p.deadSeen || (p.deadSeen = G.t)) > 2.2 && !G.players.some(q => q !== p && q.team === p.team && !G.M.ffa && alive(q))) showResults();
