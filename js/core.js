@@ -129,6 +129,8 @@ S.sfx = {
   pulse() { tone(200, 0.8, { type: 'sine', vol: 0.12, to: 900 }); noise(0.6, { type: 'bandpass', freq: 400, to: 4000, vol: 0.1 }); },
   horizon(g = 1) { if (once('horizon', 60)) { tone(1400, 0.12, { type: 'sawtooth', vol: 0.05, to: 500, gain: g }); tone(110, 0.1, { type: 'square', vol: 0.05, to: 70, gain: g }); } },
   nova() { noise(2.4, { freq: 2600, to: 40, vol: 0.5 }); tone(55, 2.2, { vol: 0.4, to: 18 }); tone(880, 1.6, { type: 'sawtooth', vol: 0.06, to: 60 }); [523, 784, 1047, 1568].forEach((f, i) => tone(f, 0.5, { type: 'triangle', vol: 0.05, delay: 0.9 + i * 0.1 })); },
+  chest(big = 0, g = 1) { noise(0.18, { freq: 900, to: 200, vol: 0.2, gain: g }); tone(150, 0.14, { type: 'square', vol: 0.05, to: 80, gain: g }); (big ? [523, 659, 784, 1047, 1319] : [523, 659, 784]).forEach((f, i) => tone(f, 0.16, { type: 'triangle', vol: 0.06 * g, delay: 0.08 + i * 0.06 })); },
+  power() { [440, 660, 880, 1320].forEach((f, i) => tone(f, 0.12, { type: 'sine', vol: 0.07, delay: i * 0.045 })); tone(220, 0.4, { type: 'sawtooth', vol: 0.03, to: 880 }); },
   decoy() { tone(700, 0.08, { type: 'triangle', vol: 0.06 }); tone(500, 0.1, { type: 'triangle', vol: 0.06, delay: 0.08 }); },
 };
 
@@ -142,11 +144,11 @@ S.ACTIONS = [
   { id: 'fire', name: 'Shoot' }, { id: 'dash', name: 'Dash' }, { id: 'swap', name: 'Pick up / swap' },
   { id: 'prev', name: 'Previous gun' }, { id: 'next', name: 'Next gun' },
   { id: 'slot1', name: 'Gun slot 1' }, { id: 'slot2', name: 'Gun slot 2' }, { id: 'slot3', name: 'Gun slot 3' },
-  { id: 'map', name: 'Open map' },
+  { id: 'map', name: 'Open map' }, { id: 'view', name: 'First person view' },
 ];
 S.BIND_DEFAULT = [
-  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], fire: ['KeyF'], dash: ['KeyG', 'ShiftLeft'], swap: ['KeyR'], prev: ['KeyQ'], next: ['KeyE'], slot1: ['Digit1'], slot2: ['Digit2'], slot3: ['Digit3'], map: ['Tab'] },
-  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], fire: ['Period', 'Numpad1'], dash: ['Slash', 'Numpad2'], swap: ['Comma', 'Numpad3'], prev: ['Semicolon', 'Numpad4'], next: ['Quote', 'Numpad6'], slot1: [], slot2: [], slot3: [], map: ['Enter', 'NumpadEnter'] },
+  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], fire: ['KeyF'], dash: ['KeyG', 'ShiftLeft'], swap: ['KeyR'], prev: ['KeyQ'], next: ['KeyE'], slot1: ['Digit1'], slot2: ['Digit2'], slot3: ['Digit3'], map: ['Tab'], view: ['KeyV'] },
+  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], fire: ['Period', 'Numpad1'], dash: ['Slash', 'Numpad2'], swap: ['Comma', 'Numpad3'], prev: ['Semicolon', 'Numpad4'], next: ['Quote', 'Numpad6'], slot1: [], slot2: [], slot3: [], map: ['Enter', 'NumpadEnter'], view: ['Backslash', 'Numpad5'] },
 ];
 // S.BIND is kept as the same object so other modules can hold on to it
 S.BIND = [{}, {}];
@@ -206,7 +208,7 @@ S.readKP = (i, opts = {}) => {
   let mx = (held(b.right) ? 1 : 0) - (held(b.left) ? 1 : 0);
   let my = (held(b.down) ? 1 : 0) - (held(b.up) ? 1 : 0);
   let fire = held(b.fire), dash = held(b.dash), swap = held(b.swap);
-  let prev = held(b.prev), next = held(b.next), map = held(b.map), s1 = held(b.slot1), s2 = held(b.slot2), s3 = held(b.slot3), zin = false, zout = false;
+  let prev = held(b.prev), next = held(b.next), map = held(b.map), view = held(b.view || []), s1 = held(b.slot1), s2 = held(b.slot2), s3 = held(b.slot3), zin = false, zout = false;
   if (i === 0) { zin = held(['Equal', 'NumpadAdd']); zout = held(['Minus', 'NumpadSubtract']); }
   let ax = 0, ay = 0;
   const pad = S.pads[i];
@@ -216,11 +218,11 @@ S.readKP = (i, opts = {}) => {
     const bt = n => !!(pad.buttons[n] && pad.buttons[n].pressed);
     fire = fire || bt(7) || bt(5) || bt(0); dash = dash || bt(4) || bt(1); swap = swap || bt(3);
     // d-pad left and right switch guns, Back/Select opens the map, d-pad up and down zoom it
-    prev = prev || bt(14); next = next || bt(15) || bt(2); map = map || bt(8); zin = zin || bt(12); zout = zout || bt(13);
+    prev = prev || bt(14); next = next || bt(15) || bt(2); map = map || bt(8); zin = zin || bt(12); zout = zout || bt(13); view = view || bt(11);
   }
-  return { mx, my, ax, ay, fire, dash, swap, prev, next, map, s1, s2, s3, zin, zout, pad: !!pad };
+  return { mx, my, ax, ay, fire, dash, swap, prev, next, map, view, s1, s2, s3, zin, zout, pad: !!pad };
 };
-const EDGE = ['dash', 'swap', 'prev', 'next', 'map', 's1', 's2', 's3', 'zin', 'zout'];
+const EDGE = ['dash', 'swap', 'prev', 'next', 'map', 'view', 's1', 's2', 's3', 'zin', 'zout'];
 S.edges = (i, inp) => {
   const pv = edgePrev[i];
   inp.fireP = inp.fire && !pv.fire; inp.fireR = !inp.fire && pv.fire;
@@ -374,6 +376,12 @@ S.SKINS = [
   { id: 'gravity', name: 'Gravity Well', rarity: 2, base: '#0e0a1f', accent: '#7a5cff', pattern: 'rings', glow: '#9d7dff', anim: 'spin', acc: 'orbit', aura: 'stars', iris: '#9d7dff', pass: 'plus' },
   { id: 'molten', name: 'Molten Monarch', rarity: 3, base: '#2a0d05', accent: '#ffb02e', pattern: 'cracks', glow: '#ff8a1f', anim: 'pulse', acc: ['crown', 'flame'], aura: 'embers', iris: '#ffd24d', metal: 0.3, pass: 'plus' },
   { id: 'voidknight', name: 'Void Knight', rarity: 3, base: '#2a2c38', accent: '#b44cff', pattern: 'metal', glow: '#b44cff', metal: 0.85, rough: 0.26, acc: ['visor', 'mohawk'], aura: 'wisps', rim: '#b44cff', pass: 'plus' },
+  // Mythic: the shop's top shelf, each with something alive on it
+  { id: 'phoenix', name: 'Phoenix', rarity: 4, base: '#ff4a1c', accent: '#ffd24d', pattern: 'feathers', glow: '#ff8a1f', anim: 'pulse', acc: ['firewings', 'flame'], aura: 'embers', iris: '#fff2b0', rim: '#ffb347', rimK: 0.85 },
+  { id: 'leviathan', name: 'Leviathan', rarity: 4, base: '#0b2a4a', accent: '#3fe0d0', pattern: 'scales', glow: '#3fe0d0', glowK: 0.6, anim: 'flow', acc: ['tentacles', 'fin'], aura: 'bubbles', iris: '#ffe066', rim: '#3fe0d0', rimK: 0.75, gloss: 1 },
+  { id: 'aurora', name: 'Aurora', rarity: 4, base: '#0a1630', accent: '#7dffb2', pattern: 'waves', glow: '#7dffb2', glowK: 0.7, anim: 'flow', acc: 'aurora', aura: 'snow', iris: '#c9a6ff', rim: '#7dffb2', rimK: 0.8, rimCycle: 0.06 },
+  { id: 'glitch', name: 'Glitch', rarity: 4, base: '#101018', accent: '#ff2bd6', pattern: 'pixels', glow: '#00f0ff', glowK: 0.8, anim: 'pulse', acc: ['glitch', 'visor'], aura: 'sparkle', iris: '#00f0ff', rim: '#ff2bd6', rimK: 0.9, rimCycle: 0.35 },
+  { id: 'starforged', name: 'Starforged', rarity: 4, base: '#1a1040', accent: '#9fe8ff', pattern: 'facets', glow: '#9fe8ff', glowK: 0.6, metal: 0.6, rough: 0.2, acc: ['shards', 'crown'], aura: 'stars', iris: '#9fe8ff', rim: '#c9a6ff', rimK: 0.8 },
   { id: 'singular', name: 'The Singularity', rarity: 4, base: '#000000', accent: '#ffb347', pattern: 'accretion', glow: '#ffb347', anim: 'spin', acc: 'disk', aura: 'stars', iris: '#ffb347', rim: '#ff7a3d', rimK: 0.9, pass: 'plus' },
 ];
 S.skin = id => S.SKINS.find(s => s.id === id) || S.SKINS[0];
@@ -570,7 +578,7 @@ function wobble(mat, rim, rimK) {
   };
   mat.customProgramCacheKey = () => 'shed-blob2';
 }
-let diskTex = null;
+let auroraTex = null, diskTex = null;
 function accessory(skin) {
   const T = THREE, g = new T.Group(), list = Array.isArray(skin.acc) ? skin.acc : skin.acc ? [skin.acc] : [], ups = [];
   const M = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.4 }, o));
@@ -676,6 +684,53 @@ function accessory(skin) {
         diskTex = new T.CanvasTexture(c); }
       const d = add(new T.RingGeometry(1.15, 2.4, 96), new T.MeshBasicMaterial({ map: diskTex, transparent: true, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false }), 0, 0, 0, -Math.PI / 2 + 0.3, 0, 0);
       ups.push(t => { d.rotation.z = -t * 0.9; });
+    } else if (a === 'firewings') {
+      // wings made of flame that beat slowly
+      const ws = [];
+      for (const s of [-1, 1]) {
+        const w = sub(-0.5, 0.3, s * 0.8); w.scale.setScalar(1.45);
+        for (let k = 0; k < 6; k++) { const f = add(new T.ConeGeometry(0.12, 0.9 - k * 0.08, 8), glowMat(k % 2 ? '#ff6a1f' : '#ffd24d'), -0.12 - k * 0.12, 0.1 + k * 0.07, s * (0.2 + k * 0.08), s * (1.45 - k * 0.07), 0, 0.35 + k * 0.17, null, w); f.userData.k = k; }
+        ws.push([w, s]);
+      }
+      ups.push(t => ws.forEach(([w, s]) => { w.rotation.x = s * (0.1 + 0.32 * Math.sin(t * 3.2)); w.children.forEach(f => { const q = 0.85 + 0.25 * Math.sin(t * 11 + f.userData.k * 1.9 + s); f.scale.set(1, q, 1); }); }));
+    } else if (a === 'tentacles') {
+      // six tentacles that curl and sway under the body
+      const tm = M(skin.accent, { roughness: 0.3, emissive: skin.glow || skin.accent, emissiveIntensity: 0.35 }), arms = [];
+      for (let k = 0; k < 6; k++) {
+        const an = k / 6 * 6.283 + 0.3, segs = [];
+        for (let j = 0; j < 6; j++) segs.push(add(blobGeos().eye, tm, 0, 0, 0, 0, 0, 0, [0.17 - j * 0.022, 0.17 - j * 0.022, 0.17 - j * 0.022]));
+        arms.push({ an, segs });
+      }
+      ups.push(t => arms.forEach((A, k) => A.segs.forEach((m, j) => {
+        const w = Math.sin(t * 2.4 - j * 0.7 + k * 1.3) * 0.18 * j, rr = 0.78 + j * 0.16, a2 = A.an + w * 0.6;
+        m.position.set(Math.cos(a2) * rr, -0.6 - j * 0.045 + Math.max(0, Math.sin(t * 3 + j + k)) * 0.05 * j, Math.sin(a2) * rr);
+      })));
+    } else if (a === 'aurora') {
+      // curtains of northern light hanging in a ring around the head, fading upward
+      if (!auroraTex) { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const q = c.getContext('2d'); const gr = q.createLinearGradient(0, 128, 0, 0);
+        gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.12, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, 64, 128);
+        q.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 9; k++) { q.fillStyle = `rgba(0,0,0,${(0.2 + Math.random() * 0.5).toFixed(2)})`; q.fillRect(Math.random() * 64, 0, 2 + Math.random() * 5, 128); }
+        auroraTex = new T.CanvasTexture(c); auroraTex.wrapS = T.RepeatWrapping; }
+      const cols = ['#3dff8a', '#2fb8ff', '#b05cff'], rib = [];
+      for (let k = 0; k < 3; k++) {
+        const tx = auroraTex.clone(); tx.needsUpdate = true; tx.repeat.set(3, 1);
+        const m = add(new T.CylinderGeometry(1.2 + k * 0.1, 1.2 + k * 0.1, 1.1, 40, 1, true, k * 2.094, 1.9), new T.MeshBasicMaterial({ color: cols[k], map: tx, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), 0, 1.25 + k * 0.12, 0);
+        rib.push(m);
+      }
+      ups.push(t => rib.forEach((m, k) => { m.rotation.y = t * 0.35; m.material.map.offset.x = t * 0.15 * (k + 1); m.material.opacity = 0.45 + 0.25 * Math.sin(t * 1.6 + k * 2); m.scale.y = 1 + 0.15 * Math.sin(t * 2.1 + k); }));
+    } else if (a === 'glitch') {
+      // stray pixels that blink around the blob, jumping a few times a second
+      const cols = ['#ff2bd6', '#00f0ff', '#ffffff', '#b6ff3b'], px = [];
+      for (let k = 0; k < 10; k++) px.push(add(new T.BoxGeometry(0.16, 0.16, 0.16), new T.MeshBasicMaterial({ color: cols[k % cols.length], transparent: true, opacity: 0.9 }), 0, 0, 0));
+      ups.push(t => { const f = Math.floor(t * 7); px.forEach((m, k) => {
+        const h1 = S.hash(k + ':' + f) / 4294967296, h2 = S.hash(f + ':' + k) / 4294967296, an = h1 * 6.283, el = (h2 - 0.4) * 2.4;
+        m.position.set(Math.cos(an) * Math.cos(el) * 1.25, 0.9 + Math.sin(el) * 1.1, Math.sin(an) * Math.cos(el) * 1.25); m.visible = h2 > 0.18; const q = 0.6 + h1 * 0.9; m.scale.set(q, q, q);
+      }); });
+    } else if (a === 'shards') {
+      // a ring of crystals that orbit and spin
+      const cm = new T.MeshStandardMaterial({ color: '#dff6ff', roughness: 0.1, metalness: 0.3, emissive: skin.glow || '#9fe8ff', emissiveIntensity: 0.7, flatShading: true }), cs = [];
+      for (let k = 0; k < 6; k++) cs.push(add(new T.OctahedronGeometry(0.16, 0), cm, 0, 0, 0, 0, 0, 0, [0.8, 1.6, 0.8]));
+      ups.push(t => cs.forEach((m, k) => { const an = t * 0.9 + k / 6 * 6.283; m.position.set(Math.cos(an) * 1.5, 0.7 + Math.sin(t * 2 + k) * 0.22, Math.sin(an) * 1.5); m.rotation.y = t * 2 + k; }));
     }
   }
   if (!g.children.length) return null;
@@ -767,6 +822,7 @@ S.makeBlob = (skin, o = {}) => {
     if (skin.anim === 'pulse') mat.emissiveIntensity = eI * (0.6 + 0.4 * Math.sin(t * 3.4));
     else if (skin.anim) { const k = (skin.anim === 'spin' ? 0.05 : 0.025) * t; tx.map.offset.x = k; if (tx.emissiveMap) tx.emissiveMap.offset.x = k; }
     mat.userData.u.uTime.value = t;
+    if (skin.rimCycle) mat.userData.u.uRim.value.setHSL((t * skin.rimCycle) % 1, 1, 0.6);
     const f = Math.min(1, (q.flash || 0) * 5); mat.color.setScalar(1 + f * 2.5);
     const op = (q.opacity == null ? 1 : q.opacity) * (skin.opacity || 1); mat.opacity = op; mat.transparent = op < 0.999;
   }
@@ -791,8 +847,8 @@ S.skinThumbImage = skin => {
   }
   const blob = S.makeBlob(skin, {});
   blob.pose({ x: 0, y: 0, z: 0, r: 1, aim: Math.PI / 2 - 0.42, look: Math.PI / 2 - 0.3, t: 1.25, dt: 0 });
-  const wide = /orbit|saturn|disk|wings/.test(String(skin.acc));
-  const tall = /wizard|partyhat|flame|halo|unicorn/.test(String(skin.acc));
+  const wide = /orbit|saturn|disk|wings|shards|tentacles/.test(String(skin.acc));
+  const tall = /wizard|partyhat|flame|halo|unicorn|aurora/.test(String(skin.acc));
   const D = wide ? 7.2 : tall ? 6.2 : 5.3; TH.cam.position.set(D * 0.12, 1.2 + D * 0.1, D); TH.cam.lookAt(0, tall ? 1.25 : 1.0, 0); TH.cam.updateProjectionMatrix();
   TH.scene.add(blob.root);
   const prevCol = new T.Color(); R.getClearColor(prevCol); const prevA = R.getClearAlpha(), prevRT = R.getRenderTarget(), prevSh = R.shadowMap.enabled;
