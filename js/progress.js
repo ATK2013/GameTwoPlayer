@@ -62,7 +62,7 @@ S.emitWallet = () => { for (const f of walletFns) try { f(); } catch (e) {} };
 // ----------------------------------------------------------------------
 const F = (goo) => ({ goo }), SK = (skin) => ({ skin }), TI = (title) => ({ title });
 S.MOLT = {
-  name: 'The Molt', season: 'Season 1 · Event Horizon', tierXP: 500, plusCost: 950,
+  name: 'The Molt', season: 'Season 1 · Event Horizon', tierXP: 500, plusCost: 9500,
   tiers: [
     [F(50), SK('hatchling')], [TI('Fresh Molt'), F(100)], [F(75), TI('Comet Surfer')], [null, F(100)], [F(100), TI('Mass Effect')],
     [SK('static'), F(100)], [F(75), TI('Slingshot Savant')], [null, F(150)], [TI('Hole Hopper'), F(100)], [F(100), SK('gravity')],

@@ -40,7 +40,7 @@ Every skin is a glossy jelly with a coloured rim light, its own painted pattern 
 | Epic | 800 |
 | Legendary | 1,400 |
 
-**The Molt** (season 1: Event Horizon) is a 30-tier reward track. Every match also earns Molt XP (500 XP per tier, so a tier takes about one or two matches). The free track pays Goo, titles and three skins. **Molt+** costs 950 Goo, never money, and adds a second track: five exclusive skins ending with the Mythic Singularity at tier 30, eight titles and 2,300 Goo. Buying it pays out every Molt+ reward for tiers you've already reached.
+**The Molt** (season 1: Event Horizon) is a 30-tier reward track. Every match also earns Molt XP (500 XP per tier, so a tier takes about one or two matches). The free track pays Goo, titles and three skins. **Molt+** costs 9,500 Goo, never money, and adds a second track: five exclusive skins ending with the Mythic Singularity at tier 30, eight titles and 2,300 Goo. Buying it pays out every Molt+ reward for tiers you've already reached.
 
 Goo, skins and Molt progress are saved in the browser on this device.
 - `Enter` starts matchmaking. Your choices are remembered.
