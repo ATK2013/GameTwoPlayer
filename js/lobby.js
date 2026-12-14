@@ -8,9 +8,9 @@ const $ = id => document.getElementById(id);
 //  modes
 // ----------------------------------------------------------------------
 S.MODES = [
-  { id: 'royale', app: 'royale', family: 'Battle royale', name: 'Battle Royale', party: true, players: 100,
-    tag: 'A hundred blobs ride the comet over a colossal map with a supermassive black hole at its heart. Drop anywhere, slingshot between landmarks, loot guns and be the last party standing.',
-    meta: ['100 players', 'Solo to squads of 7', '15 to 18 min'] },
+  { id: 'royale', app: 'royale', family: 'Battle royale', name: 'Battle Royale', party: true, players: 250,
+    tag: 'Two hundred and fifty blobs ride the comet over a colossal map with a supermassive black hole at its heart. Drop anywhere, slingshot between landmarks, loot guns and be the last party standing.',
+    meta: ['250 players', 'Solo to squads of 7', '15 to 18 min'] },
   { id: 'bullet', app: 'royale', family: 'Battle royale', name: 'Bullet Royale', party: true, players: 15,
     tag: 'Royale on fast forward. Smaller map, quicker zone, everyone lands with an Epic gun.',
     meta: ['15 players', 'Epic start', '2 to 3 min'] },
@@ -502,7 +502,7 @@ function play() {
   let k = 0; const step = Math.max(14, 1300 / Math.max(1, total - have));
   const tick = () => {
     if (have < total) {
-      have++; const li = document.createElement('li'); li.textContent = others[k++] || 'Bot'; $('mmList').appendChild(li);
+      for (let j = Math.min(total - have, Math.ceil(total / 90)); j > 0; j--) { have++; const li = document.createElement('li'); li.textContent = others[k++] || 'Bot'; $('mmList').appendChild(li); }
       while ($('mmList').children.length > 24) $('mmList').firstChild.remove();
       show(); if (total <= 20 || have % 4 === 0) S.sfx.pickup(have % 24); mmTimer = setTimeout(tick, step);
     }
