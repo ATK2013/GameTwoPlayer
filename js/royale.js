@@ -881,7 +881,7 @@ function buildShardGrid() {
 }
 function nearShards(x, z, r, fn) {
   if (!G.sgrid) return;
-  const x0 = Math.floor((x - r) / SLC), x1 = Math.floor((x + r) / SLC), z0 = Math.floor((z - r) / SLC), z1 = Math.floor((z + r) / SLC);
+  const x0 = Math.floor((x - r) / SC), x1 = Math.floor((x + r) / SC), z0 = Math.floor((z - r) / SC), z1 = Math.floor((z + r) / SC);
   for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const a = G.sgrid.get(gridKey(cx, cz)); if (a) for (const s of a) if (s.m > 0.01) fn(s); }
 }
 function updateShards(dt) {
