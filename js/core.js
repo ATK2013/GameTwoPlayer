@@ -327,53 +327,164 @@ S.TouchPad = class {
 // ----------------------------------------------------------------------
 //  skins
 // ----------------------------------------------------------------------
+// starter skins are owned by everyone; the rest come from the shop (Goo) or from The Molt (pass: 'free' or 'plus')
+// look: base and accent colours, a painted pattern, optional glow (emissive), accessories (acc, one or a list),
+// an aura of particles, eye colour (iris), animated surface (anim: pulse | flow | spin), gloss (clearcoat) and rim light
 S.SKINS = [
-  { id: 'ember', name: 'Ember', rarity: 0, base: '#ffb13b', accent: '#ffe0a1', pattern: 'belly' },
-  { id: 'nightshade', name: 'Nightshade', rarity: 0, base: '#9d7dff', accent: '#d6caff', pattern: 'belly' },
-  { id: 'mint', name: 'Mint Drop', rarity: 0, base: '#4fd8a5', accent: '#d2fbe9', pattern: 'spots', acc: 'sprout' },
-  { id: 'bubblegum', name: 'Bubblegum', rarity: 1, base: '#ff7eb6', accent: '#ffe3f0', pattern: 'stripes', acc: 'ears' },
-  { id: 'glacier', name: 'Glacier', rarity: 1, base: '#7cc8ff', accent: '#f2fbff', pattern: 'gradient', acc: 'spikes', rough: 0.18 },
+  // common
+  { id: 'ember', name: 'Ember', rarity: 0, base: '#ffb13b', accent: '#ffe0a1', pattern: 'belly', starter: true },
+  { id: 'nightshade', name: 'Nightshade', rarity: 0, base: '#9d7dff', accent: '#d6caff', pattern: 'belly', starter: true },
+  { id: 'mint', name: 'Mint Drop', rarity: 0, base: '#4fd8a5', accent: '#d2fbe9', pattern: 'spots', acc: 'sprout', starter: true },
+  { id: 'lemon', name: 'Lemon Drop', rarity: 0, base: '#ffe14d', accent: '#fffbe0', pattern: 'dots', acc: 'leaf' },
+  { id: 'seafoam', name: 'Seafoam', rarity: 0, base: '#36bfd6', accent: '#e6fcff', pattern: 'waves', acc: 'fin' },
+  { id: 'peach', name: 'Peach Fuzz', rarity: 0, base: '#ff9f8a', accent: '#ffe2d6', pattern: 'fuzz', acc: 'bow' },
+  // rare
+  { id: 'bubblegum', name: 'Bubblegum', rarity: 1, base: '#ff7eb6', accent: '#ffe3f0', pattern: 'stripes', acc: 'ears', gloss: 1 },
+  { id: 'glacier', name: 'Glacier', rarity: 1, base: '#7cc8ff', accent: '#f2fbff', pattern: 'gradient', acc: 'spikes', rough: 0.18, gloss: 1 },
   { id: 'hornet', name: 'Hornet', rarity: 1, base: '#ffd23f', accent: '#2a2112', pattern: 'stripes', acc: 'antenna', eyes: 'angry' },
-  { id: 'magma', name: 'Magma', rarity: 2, base: '#3b100b', accent: '#ff6a1f', pattern: 'cracks', glow: '#ff6a1f', acc: 'horns', eyes: 'angry' },
-  { id: 'robo', name: 'Robo Unit', rarity: 2, base: '#9aa3b5', accent: '#4b5366', pattern: 'metal', acc: 'visor', metal: 0.7, rough: 0.32 },
-  { id: 'toxic', name: 'Toxic', rarity: 2, base: '#22330d', accent: '#a6ff2e', pattern: 'swirl', glow: '#a6ff2e', acc: 'antenna' },
-  { id: 'gent', name: 'Sir Blobbington', rarity: 2, base: '#263a6b', accent: '#e8e1cf', pattern: 'belly', acc: 'tophat', eyes: 'sleepy' },
-  { id: 'cosmos', name: 'Cosmos', rarity: 3, base: '#0b0820', accent: '#7a5cff', pattern: 'stars', glow: '#ffffff', acc: 'orbit' },
-  { id: 'monarch', name: 'Jelly Monarch', rarity: 3, base: '#ffc93a', accent: '#fff1b8', pattern: 'metal', acc: 'crown', metal: 0.75, rough: 0.25 },
-  { id: 'phantom', name: 'Phantom', rarity: 3, base: '#eef0ff', accent: '#b9c2ff', pattern: 'solid', acc: 'halo', opacity: 0.62, eyes: 'sleepy' },
+  { id: 'tiger', name: 'Tiger Jelly', rarity: 1, base: '#ff8a1f', accent: '#1b120c', pattern: 'tiger', acc: 'catears', eyes: 'angry', iris: '#7dff6a' },
+  { id: 'camo', name: 'Jungle Camo', rarity: 1, base: '#5d7a3a', accent: '#2f4220', pattern: 'camo', acc: 'shades', rough: 0.6, gloss: 0 },
+  { id: 'checker', name: 'Checkmate', rarity: 1, base: '#f4f1ea', accent: '#1d1a24', pattern: 'checker', acc: 'mohawk', rim: '#ff4f8a' },
+  { id: 'cherry', name: 'Cherry Pop', rarity: 1, base: '#e8264a', accent: '#ffd9e0', pattern: 'dots', acc: 'stem', gloss: 1, rough: 0.15 },
+  { id: 'koi', name: 'Koi', rarity: 1, base: '#f7f2ea', accent: '#ff6a2a', pattern: 'koi', acc: 'fin', gloss: 1 },
+  // epic
+  { id: 'magma', name: 'Magma', rarity: 2, base: '#3b100b', accent: '#ff6a1f', pattern: 'cracks', glow: '#ff6a1f', acc: 'horns', eyes: 'angry', anim: 'pulse', aura: 'embers', iris: '#ffb347' },
+  { id: 'robo', name: 'Robo Unit', rarity: 2, base: '#9aa3b5', accent: '#4b5366', pattern: 'metal', acc: 'visor', metal: 0.7, rough: 0.32, rim: '#50e6ff' },
+  { id: 'toxic', name: 'Toxic', rarity: 2, base: '#22330d', accent: '#a6ff2e', pattern: 'swirl', glow: '#a6ff2e', acc: 'antenna', anim: 'spin', aura: 'bubbles', iris: '#a6ff2e' },
+  { id: 'gent', name: 'Sir Blobbington', rarity: 2, base: '#263a6b', accent: '#e8e1cf', pattern: 'belly', acc: ['tophat', 'monocle'], eyes: 'sleepy' },
+  { id: 'circuit', name: 'Circuit', rarity: 2, base: '#101826', accent: '#36f1ff', pattern: 'circuit', glow: '#36f1ff', acc: 'headphones', iris: '#36f1ff', anim: 'pulse', metal: 0.4 },
+  { id: 'dragon', name: 'Dragonhide', rarity: 2, base: '#1f6b3a', accent: '#9bff6a', pattern: 'scales', acc: ['horns', 'mohawk'], eyes: 'angry', iris: '#ffcc33', aura: 'embers' },
+  { id: 'frost', name: 'Frostbite', rarity: 2, base: '#bfe9ff', accent: '#ffffff', pattern: 'facets', acc: 'spikes', aura: 'snow', rough: 0.1, gloss: 1, rim: '#8fd8ff', iris: '#3fa8ff' },
+  { id: 'pixel', name: 'Pixel Pop', rarity: 2, base: '#2a2350', accent: '#ff5fd2', pattern: 'pixels', glow: '#ffffff', acc: 'shades', anim: 'pulse' },
+  { id: 'archmage', name: 'Archmage', rarity: 2, base: '#2b1f6b', accent: '#ffd76a', pattern: 'moons', glow: '#ffd76a', acc: 'wizard', aura: 'sparkle', iris: '#ffd76a' },
+  { id: 'party', name: 'Party Animal', rarity: 2, base: '#ff5fa2', accent: '#ffe66d', pattern: 'confetti', acc: 'partyhat', aura: 'confetti', gloss: 1 },
+  // legendary
+  { id: 'cosmos', name: 'Cosmos', rarity: 3, base: '#0b0820', accent: '#7a5cff', pattern: 'stars', glow: '#ffffff', acc: 'orbit', anim: 'spin', aura: 'stars' },
+  { id: 'monarch', name: 'Jelly Monarch', rarity: 3, base: '#ffc93a', accent: '#fff1b8', pattern: 'metal', acc: 'crown', metal: 0.75, rough: 0.25, aura: 'sparkle', iris: '#ff4f8a' },
+  { id: 'phantom', name: 'Phantom', rarity: 3, base: '#eef0ff', accent: '#b9c2ff', pattern: 'solid', acc: 'halo', opacity: 0.62, eyes: 'sleepy', aura: 'wisps', rim: '#b9c2ff', rimK: 0.8 },
+  { id: 'supernova', name: 'Supernova', rarity: 3, base: '#ff5a1f', accent: '#ffe08a', pattern: 'plasma', glow: '#ffb347', anim: 'flow', acc: 'flame', aura: 'embers', iris: '#fff2b0' },
+  { id: 'abyss', name: 'Abyss', rarity: 3, base: '#06040f', accent: '#ff3fa4', pattern: 'vortex', glow: '#ff3fa4', anim: 'spin', acc: 'saturn', aura: 'stars', iris: '#ff3fa4', rimK: 0.7 },
+  { id: 'prism', name: 'Prism', rarity: 3, base: '#f2f2ff', accent: '#ffffff', pattern: 'rainbow', glow: '#ffffff', anim: 'flow', acc: 'unicorn', aura: 'sparkle', gloss: 1, rough: 0.08 },
+  { id: 'seraph', name: 'Seraph', rarity: 3, base: '#fff6e0', accent: '#ffd56b', pattern: 'feathers', acc: ['wings', 'halo'], aura: 'sparkle', iris: '#4fb8ff', rim: '#ffd56b', rimK: 0.6 },
+  // The Molt, season 1: only from the reward track
+  { id: 'static', name: 'Static', rarity: 1, base: '#ffe14d', accent: '#3a2cff', pattern: 'bolts', glow: '#7a6bff', glowK: 0.7, acc: 'antenna', anim: 'pulse', pass: 'free' },
+  { id: 'nebpup', name: 'Nebula Pup', rarity: 2, base: '#3b1f7a', accent: '#ff8ad8', pattern: 'nebula', glow: '#ffffff', acc: 'catears', aura: 'stars', anim: 'spin', pass: 'free' },
+  { id: 'comet', name: 'Comet Rider', rarity: 3, base: '#1b2a5a', accent: '#bfe8ff', pattern: 'streaks', glow: '#9fe0ff', anim: 'flow', acc: 'shades', aura: 'sparkle', pass: 'free' },
+  { id: 'hatchling', name: 'Horizon Hatchling', rarity: 1, base: '#ffcf8a', accent: '#ff7a3d', pattern: 'fuzz', acc: ['eggshell', 'sprout'], pass: 'plus' },
+  { id: 'gravity', name: 'Gravity Well', rarity: 2, base: '#0e0a1f', accent: '#7a5cff', pattern: 'rings', glow: '#9d7dff', anim: 'spin', acc: 'orbit', aura: 'stars', iris: '#9d7dff', pass: 'plus' },
+  { id: 'molten', name: 'Molten Monarch', rarity: 3, base: '#2a0d05', accent: '#ffb02e', pattern: 'cracks', glow: '#ff8a1f', anim: 'pulse', acc: ['crown', 'flame'], aura: 'embers', iris: '#ffd24d', metal: 0.3, pass: 'plus' },
+  { id: 'voidknight', name: 'Void Knight', rarity: 3, base: '#2a2c38', accent: '#b44cff', pattern: 'metal', glow: '#b44cff', metal: 0.85, rough: 0.26, acc: ['visor', 'mohawk'], aura: 'wisps', rim: '#b44cff', pass: 'plus' },
+  { id: 'singular', name: 'The Singularity', rarity: 4, base: '#000000', accent: '#ffb347', pattern: 'accretion', glow: '#ffb347', anim: 'spin', acc: 'disk', aura: 'stars', iris: '#ffb347', rim: '#ff7a3d', rimK: 0.9, pass: 'plus' },
 ];
 S.skin = id => S.SKINS.find(s => s.id === id) || S.SKINS[0];
 
-// the skin's surface as a wrap-around texture (top of the canvas is the top of the blob)
+// the skin's surface as a wrap-around texture (top of the canvas is the top of the blob).
+// Drawn in a 256 x 128 space; patterns tile left to right so animated skins can scroll around the body
 function paintSkin(skin, g, w, h, emissive) {
   const r = S.rng(S.hash(skin.id));
-  const A = skin.accent, B = skin.base;
-  if (emissive) { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); } else {
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, S.shade(B, 0.12)); gr.addColorStop(1, S.shade(B, -0.12));
+  const A = skin.accent, B = skin.base, E = emissive;
+  if (E) { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); } else {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, S.shade(B, 0.14)); gr.addColorStop(1, S.shade(B, -0.16));
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
   }
   const wrap = (fn) => { for (const dx of [-w, 0, w]) fn(dx); };
+  const blot = (x, y, rx, ry, col, a = 1) => { g.fillStyle = col; g.globalAlpha = a; wrap(dx => { g.beginPath(); g.ellipse(x + dx, y, rx, ry, 0, 0, 6.283); g.fill(); }); g.globalAlpha = 1; };
+  const soft = (x, y, rr, col, a) => wrap(dx => { const gr = g.createRadialGradient(x + dx, y, 0, x + dx, y, rr); gr.addColorStop(0, S.rgba(col, a)); gr.addColorStop(1, S.rgba(col, 0)); g.fillStyle = gr; g.fillRect(x + dx - rr, y - rr, rr * 2, rr * 2); });
+  const starDots = (n, col = '#fff') => { g.fillStyle = col; for (let i = 0; i < n; i++) { g.globalAlpha = r.range(0.35, 1); g.beginPath(); g.arc(r.range(0, w), r.range(0, h), r.range(0.4, 1.4), 0, 6.283); g.fill(); } g.globalAlpha = 1; };
   switch (skin.pattern) {
-    case 'belly': if (!emissive) { g.fillStyle = A; g.globalAlpha = 0.85; g.beginPath(); g.ellipse(w * 0.25, h * 0.78, w * 0.2, h * 0.3, 0, 0, 6.283); g.fill(); g.globalAlpha = 1; } break;
-    case 'stripes': if (!emissive) { g.fillStyle = A; for (let y = 8; y < h; y += 22) g.fillRect(0, y, w, 10); } break;
-    case 'spots': if (!emissive) { g.fillStyle = A; for (let i = 0; i < 26; i++) { const x = r.range(0, w), y = r.range(10, h - 10), rr = r.range(5, 13); wrap(dx => { g.beginPath(); g.arc(x + dx, y, rr, 0, 6.283); g.fill(); }); } } break;
-    case 'gradient': if (!emissive) { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, A); gr.addColorStop(0.55, B); gr.addColorStop(1, S.shade(B, -0.25)); g.fillStyle = gr; g.fillRect(0, 0, w, h); } break;
-    case 'swirl': { g.strokeStyle = A; g.lineWidth = 9; for (let x = -h; x < w + h; x += 34) { g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 30, h * 0.3, x - 10, h * 0.7, x + 40, h); g.stroke(); } } break;
-    case 'cracks': { g.strokeStyle = emissive ? '#fff' : A; g.lineCap = 'round';
-      for (let i = 0; i < 18; i++) { let x = r.range(0, w), y = r.range(0, h); g.lineWidth = r.range(1.5, 3.5); g.beginPath(); g.moveTo(x, y);
-        for (let k = 0; k < 6; k++) { x += r.range(-22, 22); y += r.range(-16, 16); g.lineTo(x, y); } g.stroke(); } } break;
+    case 'belly': if (!E) { g.fillStyle = A; g.globalAlpha = 0.85; g.beginPath(); g.ellipse(w * 0.25, h * 0.78, w * 0.2, h * 0.3, 0, 0, 6.283); g.fill(); g.globalAlpha = 1; } break;
+    case 'stripes': if (!E) { g.fillStyle = A; for (let y = 8; y < h; y += 22) g.fillRect(0, y, w, 10); } break;
+    case 'spots': if (!E) { for (let i = 0; i < 26; i++) blot(r.range(0, w), r.range(10, h - 10), r.range(5, 13), 0, A); } break;
+    case 'gradient': if (!E) { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, A); gr.addColorStop(0.55, B); gr.addColorStop(1, S.shade(B, -0.25)); g.fillStyle = gr; g.fillRect(0, 0, w, h); } break;
+    case 'swirl': { g.strokeStyle = E ? '#fff' : A; g.lineWidth = 9; for (let x = -h; x < w + h; x += 32) { g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 30, h * 0.3, x - 10, h * 0.7, x + 40, h); g.stroke(); } } break;
+    case 'cracks': { g.strokeStyle = E ? '#fff' : A; g.lineCap = 'round';
+      for (let i = 0; i < 22; i++) { let x = r.range(0, w), y = r.range(0, h); g.lineWidth = r.range(1.5, 3.5); const pts = [[x, y]];
+        for (let k = 0; k < 6; k++) { x += r.range(-22, 22); y += r.range(-16, 16); pts.push([x, y]); }
+        wrap(dx => { g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px + dx, py) : g.moveTo(px + dx, py)); g.stroke(); }); } } break;
     case 'stars': {
-      if (!emissive) for (let i = 0; i < 6; i++) { const x = r.range(0, w), y = r.range(0, h); const gr = g.createRadialGradient(x, y, 0, x, y, 40); gr.addColorStop(0, S.rgba(A, 0.5)); gr.addColorStop(1, S.rgba(A, 0)); g.fillStyle = gr; g.fillRect(x - 40, y - 40, 80, 80); }
-      g.fillStyle = '#fff'; for (let i = 0; i < 170; i++) { g.globalAlpha = r.range(0.4, 1); g.beginPath(); g.arc(r.range(0, w), r.range(0, h), r.range(0.4, 1.5), 0, 6.283); g.fill(); } g.globalAlpha = 1; } break;
-    case 'metal': if (!emissive) { for (let i = 0; i < 260; i++) { g.strokeStyle = r.next() < 0.5 ? S.rgba('#ffffff', r.range(0.03, 0.12)) : S.rgba('#000000', r.range(0.03, 0.12)); g.lineWidth = 1; const y = r.range(0, h); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + r.range(-2, 2)); g.stroke(); }
-      g.fillStyle = A; g.globalAlpha = 0.35; g.fillRect(0, h * 0.62, w, 6); g.globalAlpha = 1; } break;
+      if (!E) for (let i = 0; i < 7; i++) soft(r.range(0, w), r.range(0, h), 40, A, 0.55);
+      starDots(170); } break;
+    case 'metal': if (!E) { for (let i = 0; i < 260; i++) { g.strokeStyle = r.next() < 0.5 ? S.rgba('#ffffff', r.range(0.03, 0.12)) : S.rgba('#000000', r.range(0.03, 0.12)); g.lineWidth = 1; const y = r.range(0, h); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + r.range(-2, 2)); g.stroke(); }
+      g.fillStyle = A; g.globalAlpha = 0.45; g.fillRect(0, h * 0.62, w, 6); g.globalAlpha = 1; }
+      else if (skin.glow) { g.fillStyle = '#fff'; g.fillRect(0, h * 0.62, w, 4); for (let x = 8; x < w; x += 32) g.fillRect(x, h * 0.62 - 10, 2, 24); } break;
+    case 'dots': if (!E) { g.fillStyle = A; for (let row = 0, y = 10; y < h; y += 20, row++) for (let x = (row % 2) * 16; x < w + 16; x += 32) { g.beginPath(); g.arc(x, y, 5.5, 0, 6.283); g.fill(); } } break;
+    case 'waves': if (!E) { g.lineCap = 'round';
+      for (let k = 0; k < 6; k++) { g.strokeStyle = S.rgba(A, 0.35 + (k % 2) * 0.35); g.lineWidth = 4 + (k % 3); g.beginPath();
+        for (let x = 0; x <= w; x += 4) { const y = 14 + k * 20 + Math.sin(x / w * 6.283 * 3 + k * 1.3) * 6; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } } break;
+    case 'fuzz': if (!E) { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, S.rgba(A, 0.75)); gr.addColorStop(0.5, S.rgba(A, 0)); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 700; i++) { g.fillStyle = S.rgba(r.next() < 0.5 ? A : S.shade(B, -0.2), r.range(0.15, 0.45)); g.fillRect(r.range(0, w), r.range(0, h), 1.2, 1.2); } } break;
+    case 'tiger': if (!E) { g.fillStyle = A;
+      for (let i = 0; i < 14; i++) { const x0 = i * w / 14 + r.range(-4, 4), len = r.range(0.45, 0.8) * h, wd = r.range(4, 7);
+        wrap(dx => { g.beginPath(); g.moveTo(x0 + dx - wd, 0); for (let y = 0; y <= len; y += 8) g.lineTo(x0 + dx - wd * (1 - y / len) + Math.sin(y * 0.12 + i) * 5, y);
+          for (let y = len; y >= 0; y -= 8) g.lineTo(x0 + dx + wd * (1 - y / len) + Math.sin(y * 0.12 + i) * 5, y); g.closePath(); g.fill(); }); }
+      const gr = g.createLinearGradient(0, h * 0.6, 0, h); gr.addColorStop(0, S.rgba('#fff4e0', 0)); gr.addColorStop(1, S.rgba('#fff4e0', 0.85)); g.fillStyle = gr; g.fillRect(0, h * 0.6, w, h * 0.4); } break;
+    case 'camo': if (!E) { const cols = [S.shade(B, 0.18), A, S.shade(A, -0.3), '#7a6a3a'];
+      for (let i = 0; i < 60; i++) { const c = cols[i % 4], x = r.range(0, w), y = r.range(0, h); for (let k = 0; k < 3; k++) blot(x + r.range(-9, 9), y + r.range(-5, 5), r.range(6, 14), r.range(4, 8), c); } } break;
+    case 'checker': if (!E) { g.fillStyle = A; for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) if ((x + y) % 2) g.fillRect(x * 16, y * 16, 16, 16); } break;
+    case 'koi': if (!E) {
+      for (let i = 0; i < 7; i++) { const x = r.range(0, w), y = r.range(16, h - 16), col = i % 3 === 2 ? '#1d1a24' : A, s = i % 3 === 2 ? 0.45 : 1; for (let k = 0; k < 4; k++) blot(x + r.range(-12, 12) * s, y + r.range(-8, 8) * s, r.range(10, 18) * s, r.range(7, 12) * s, col); }
+      g.strokeStyle = 'rgba(0,0,0,0.07)'; g.lineWidth = 1; for (let row = 0, y = 0; y < h + 10; y += 8, row++) for (let x = (row % 2) * 6; x < w + 12; x += 12) { g.beginPath(); g.arc(x, y, 6, 0, Math.PI); g.stroke(); } } break;
+    case 'circuit': { g.strokeStyle = E ? '#fff' : A; g.fillStyle = E ? '#fff' : A; g.lineWidth = 1.6; g.lineCap = 'square';
+      if (!E) { g.globalAlpha = 0.08; g.lineWidth = 1; for (let x = 0; x < w; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.globalAlpha = 1; g.lineWidth = 1.6; }
+      for (let i = 0; i < 34; i++) { let x = Math.round(r.range(0, w) / 8) * 8, y = Math.round(r.range(0, h) / 8) * 8; const pts = [[x, y]];
+        for (let k = 0; k < 5; k++) { if (r.next() < 0.5) x += (r.next() < 0.5 ? -1 : 1) * 8 * r.int(1, 4); else y += (r.next() < 0.5 ? -1 : 1) * 8 * r.int(1, 3); pts.push([x, y]); }
+        wrap(dx => { g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px + dx, py) : g.moveTo(px + dx, py)); g.stroke();
+          g.beginPath(); g.arc(pts[0][0] + dx, pts[0][1], 2.6, 0, 6.283); g.fill(); g.beginPath(); g.arc(x + dx, y, 2.6, 0, 6.283); g.fill(); }); } } break;
+    case 'scales': if (!E) { for (let row = 0, y = -4; y < h + 12; y += 10, row++) for (let x = (row % 2) * 8; x < w + 16; x += 16) {
+        g.fillStyle = S.shade(B, -0.05 + (row % 3) * 0.06); g.beginPath(); g.arc(x, y, 8.5, 0, Math.PI); g.fill();
+        g.strokeStyle = S.rgba(A, 0.55); g.lineWidth = 1.3; g.beginPath(); g.arc(x, y, 8.5, 0.15, Math.PI - 0.15); g.stroke(); }
+      const gr = g.createLinearGradient(0, h * 0.55, 0, h); gr.addColorStop(0, S.rgba(A, 0)); gr.addColorStop(1, S.rgba(A, 0.6)); g.fillStyle = gr; g.fillRect(0, h * 0.55, w, h * 0.45); } break;
+    case 'facets': if (!E) { const N = 12, M = 6, cw = w / N, ch = h / M, pt = [];
+      for (let j = 0; j <= M; j++) { pt.push([]); for (let i = 0; i <= N; i++) pt[j].push([i * cw + (i % N ? r.range(-6, 6) : 0), j * ch + (j % M ? r.range(-5, 5) : 0)]); }
+      for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = pt[j][i], b = pt[j][i + 1], c = pt[j + 1][i], d = pt[j + 1][i + 1];
+        for (const tri of [[a, b, d], [a, d, c]]) { g.fillStyle = S.shade(r.next() < 0.3 ? A : B, r.range(-0.12, 0.18) - j * 0.03); g.beginPath(); g.moveTo(tri[0][0], tri[0][1]); g.lineTo(tri[1][0], tri[1][1]); g.lineTo(tri[2][0], tri[2][1]); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 0.6; g.stroke(); } } } break;
+    case 'pixels': { const pal = [A, '#5ff0ff', '#ffe66d', '#7dff6a'];
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) { const v = r.next(); if (v < 0.42) { g.fillStyle = E ? (v < 0.12 ? '#fff' : '#000') : pal[Math.floor(v * 10) % 4]; g.fillRect(x * 16 + 1, y * 16 + 1, 14, 14); } } } break;
+    case 'moons': { if (!E) for (let i = 0; i < 5; i++) soft(r.range(0, w), r.range(0, h), 34, '#7a5cff', 0.35);
+      g.fillStyle = E ? '#fff' : A;
+      for (let i = 0; i < 9; i++) { const x = r.range(0, w), y = r.range(10, h - 10), rr = r.range(5, 9); wrap(dx => { g.beginPath(); g.arc(x + dx, y, rr, 0.6, 5.7); g.arc(x + dx + rr * 0.45, y - rr * 0.1, rr * 0.8, 5.5, 0.8, true); g.closePath(); g.fill(); }); }
+      for (let i = 0; i < 22; i++) { const x = r.range(0, w), y = r.range(0, h), s = r.range(1.5, 3.5); wrap(dx => { g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, l = k % 2 ? s * 0.35 : s; g.lineTo(x + dx + Math.cos(a) * l, y + Math.sin(a) * l); } g.closePath(); g.fill(); }); } } break;
+    case 'confetti': if (!E) { const pal = [A, '#5ff0ff', '#7dff6a', '#ffffff', '#9d7dff'];
+      for (let i = 0; i < 140; i++) { const x = r.range(0, w), y = r.range(0, h), a = r.range(0, 3.1), c = r.pick(pal); wrap(dx => { g.save(); g.translate(x + dx, y); g.rotate(a); g.fillStyle = c; g.fillRect(-3.5, -1.5, 7, 3); g.restore(); }); } } break;
+    case 'plasma': {
+      if (!E) { for (let i = 0; i < 14; i++) soft(r.range(0, w), r.range(0, h), r.range(20, 46), i % 2 ? A : '#ff2e1f', 0.7); }
+      g.strokeStyle = E ? '#fff' : S.rgba('#fff6c8', 0.8); g.lineCap = 'round';
+      for (let i = 0; i < 16; i++) { let x = r.range(0, w), y = r.range(0, h); g.lineWidth = r.range(1.5, 4); const pts = [[x, y]]; for (let k = 0; k < 5; k++) { x += r.range(-18, 18); y += r.range(-12, 12); pts.push([x, y]); }
+        wrap(dx => { g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px + dx, py) : g.moveTo(px + dx, py)); g.stroke(); }); }
+      if (E) for (let i = 0; i < 8; i++) soft(r.range(0, w), r.range(0, h), 30, '#ffffff', 0.5); } break;
+    case 'vortex': { for (let k = 0; k < 5; k++) { const x0 = k * w / 5;
+        wrap(dx => { const gr = g.createLinearGradient(x0 + dx, 0, x0 + dx + 70, h); gr.addColorStop(0, S.rgba(E ? '#fff' : A, 0)); gr.addColorStop(0.5, S.rgba(E ? '#fff' : A, E ? 0.9 : 0.75)); gr.addColorStop(1, S.rgba(E ? '#fff' : A, 0));
+          g.fillStyle = gr; g.beginPath(); g.moveTo(x0 + dx, 0); g.bezierCurveTo(x0 + dx + 40, h * 0.3, x0 + dx + 10, h * 0.6, x0 + dx + 60, h); g.lineTo(x0 + dx + 74, h); g.bezierCurveTo(x0 + dx + 26, h * 0.6, x0 + dx + 56, h * 0.3, x0 + dx + 18, 0); g.closePath(); g.fill(); }); }
+      if (!E) starDots(60); } break;
+    case 'rainbow': { const gr = g.createLinearGradient(0, 0, w, 0); for (let k = 0; k <= 6; k++) gr.addColorStop(k / 6, `hsl(${k * 60},95%,${E ? 55 : 72}%)`);
+      g.fillStyle = gr; g.globalAlpha = E ? 0.55 : 0.85; g.fillRect(0, 0, w, h); g.globalAlpha = 1;
+      if (!E) { const hl = g.createLinearGradient(0, 0, 0, h); hl.addColorStop(0, 'rgba(255,255,255,0.7)'); hl.addColorStop(0.35, 'rgba(255,255,255,0)'); hl.addColorStop(0.8, 'rgba(255,255,255,0.25)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hl; g.fillRect(0, 0, w, h); } } break;
+    case 'feathers': if (!E) { for (let row = 0, y = -6; y < h + 14; y += 13, row++) for (let x = (row % 2) * 10; x < w + 20; x += 20) {
+        g.fillStyle = S.shade(row % 2 ? B : A, -0.04 - row * 0.012); g.beginPath(); g.ellipse(x, y, 9.5, 14, 0, 0, Math.PI); g.fill();
+        g.strokeStyle = S.rgba(A, 0.7); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 13); g.stroke(); } } break;
+    case 'bolts': { g.strokeStyle = E ? '#fff' : A; g.lineJoin = 'miter'; g.lineWidth = E ? 2.5 : 5;
+      for (let i = 0; i < 14; i++) { let x = i * w / 9 + r.range(-6, 6), y = 0; const pts = [[x, y]]; while (y < h) { x += r.range(-14, 14); y += r.range(10, 22); pts.push([x, y]); }
+        wrap(dx => { g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px + dx, py) : g.moveTo(px + dx, py)); g.stroke(); }); } } break;
+    case 'nebula': { if (!E) { const cols = [A, '#4fc3ff', '#9d7dff']; for (let i = 0; i < 12; i++) soft(r.range(0, w), r.range(0, h), r.range(26, 52), cols[i % 3], 0.5); }
+      starDots(E ? 70 : 120); } break;
+    case 'streaks': { if (!E) { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2f4a9a'); gr.addColorStop(1, B); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+      g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = r.range(0, w), y = r.range(0, h), l = r.range(20, 60);
+        wrap(dx => { const gr = g.createLinearGradient(x + dx, y, x + dx + l, y - l * 0.3); gr.addColorStop(0, S.rgba(E ? '#fff' : A, 0)); gr.addColorStop(1, S.rgba(E ? '#fff' : A, 0.95)); g.strokeStyle = gr; g.lineWidth = r.range(1.5, 3.5); g.beginPath(); g.moveTo(x + dx, y); g.lineTo(x + dx + l, y - l * 0.3); g.stroke(); }); } } break;
+    case 'rings': { for (let k = 0; k < 7; k++) { const y = 10 + k * 17; g.fillStyle = E ? '#fff' : A; g.globalAlpha = E ? (k % 2 ? 0.9 : 0.4) : (k % 2 ? 0.8 : 0.3); g.fillRect(0, y, w, k % 2 ? 3 : 1.5); } g.globalAlpha = 1; if (!E) starDots(40); } break;
+    case 'accretion': { const y0 = h * 0.52;
+      const gr = g.createLinearGradient(0, y0 - 26, 0, y0 + 26); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, E ? '#ffffff' : A); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, y0 - 26, w, 52);
+      g.strokeStyle = E ? '#fff' : '#fff1d0'; g.lineWidth = 1.2; for (let i = 0; i < 40; i++) { const x = r.range(0, w), y = y0 + r.range(-14, 14), l = r.range(12, 40); wrap(dx => { g.globalAlpha = r.range(0.3, 0.9); g.beginPath(); g.moveTo(x + dx, y); g.lineTo(x + dx + l, y + r.range(-2, 2)); g.stroke(); }); } g.globalAlpha = 1;
+      if (!E) starDots(50); } break;
     default: break;
   }
 }
 const texCache = {};
 S.skinTextures = skin => {
   if (texCache[skin.id]) return texCache[skin.id];
-  const mk = em => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; paintSkin(skin, c.getContext('2d'), 256, 128, em); return new THREE.CanvasTexture(c); };
+  const mk = em => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'); g.scale(2, 2); paintSkin(skin, g, 256, 128, em);
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  };
   const out = { map: mk(false), emissiveMap: skin.glow ? mk(true) : null };
   texCache[skin.id] = out; return out;
 };
@@ -444,72 +555,185 @@ let BG = null;
 function blobGeos() {
   if (BG) return BG;
   BG = { hi: new THREE.SphereGeometry(1, 40, 28), low: new THREE.SphereGeometry(1, 26, 18), eye: new THREE.SphereGeometry(1, 16, 12), box: new THREE.BoxGeometry(1, 1, 1),
-    white: new THREE.MeshStandardMaterial({ color: 0xfbf7ff, roughness: 0.22 }), pupil: new THREE.MeshBasicMaterial({ color: 0x140e1f }) };
+    white: new THREE.MeshStandardMaterial({ color: 0xfbf7ff, roughness: 0.22 }), pupil: new THREE.MeshBasicMaterial({ color: 0x140e1f }), glint: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
   return BG;
 }
-function wobble(mat) {
-  mat.userData.u = { uTime: { value: 0 }, uPhase: { value: Math.random() * 9 } };
+// vertex wobble, plus a rim light in the skin's colour that makes the jelly read as lit from inside
+function wobble(mat, rim, rimK) {
+  mat.userData.u = { uTime: { value: 0 }, uPhase: { value: Math.random() * 9 }, uRim: { value: new THREE.Color(rim) }, uRimK: { value: rimK } };
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uTime = mat.userData.u.uTime; sh.uniforms.uPhase = mat.userData.u.uPhase;
+    const u = mat.userData.u; sh.uniforms.uTime = u.uTime; sh.uniforms.uPhase = u.uPhase; sh.uniforms.uRim = u.uRim; sh.uniforms.uRimK = u.uRimK;
     sh.vertexShader = 'uniform float uTime;\nuniform float uPhase;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nfloat az_ = atan(position.z, position.x);\nfloat w_ = 1.0 + 0.045*sin(uTime*3.2 + az_*3.0 + uPhase) + 0.028*sin(uTime*5.1 - az_*5.0 + position.y*3.0 + uPhase*2.0) + 0.02*sin(uTime*4.2 + position.y*6.0);\ntransformed *= w_;');
+    sh.fragmentShader = 'uniform vec3 uRim;\nuniform float uRimK;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\nfloat rim_ = 1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);\ntotalEmissiveRadiance += uRim * uRimK * pow(rim_, 2.4);');
   };
-  mat.customProgramCacheKey = () => 'shed-blob';
+  mat.customProgramCacheKey = () => 'shed-blob2';
 }
+let diskTex = null;
 function accessory(skin) {
-  const T = THREE, g = new T.Group(), a = skin.acc;
+  const T = THREE, g = new T.Group(), list = Array.isArray(skin.acc) ? skin.acc : skin.acc ? [skin.acc] : [], ups = [];
   const M = (c, o = {}) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.4 }, o));
-  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, s = null) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); if (s) m.scale.set(s[0], s[1], s[2]); g.add(m); return m; };
-  if (a === 'crown') {
-    const gold = M('#ffcf40', { metalness: 0.8, roughness: 0.25, emissive: '#5a3a00', emissiveIntensity: 0.4 });
-    add(new T.CylinderGeometry(0.36, 0.4, 0.18, 24, 1, true), gold, 0, 0.98, 0);
-    for (let k = 0; k < 5; k++) { const an = k / 5 * 6.283; add(new T.ConeGeometry(0.07, 0.22, 8), gold, Math.cos(an) * 0.37, 1.16, Math.sin(an) * 0.37); add(blobGeos().eye, M('#ff4f8a', { emissive: '#ff4f8a', emissiveIntensity: 0.4 }), Math.cos(an) * 0.39, 0.98, Math.sin(an) * 0.39, 0, 0, 0, [0.05, 0.05, 0.05]); }
-  } else if (a === 'halo') {
-    const h = add(new T.TorusGeometry(0.45, 0.05, 10, 40), new T.MeshBasicMaterial({ color: '#ffe27a' }), 0, 1.35, 0, Math.PI / 2);
-    g.userData.update = t => { h.position.y = 1.35 + Math.sin(t * 2) * 0.05; h.rotation.z = t * 0.6; };
-  } else if (a === 'tophat') {
-    const blk = M('#16131d', { roughness: 0.6 });
-    add(new T.CylinderGeometry(0.3, 0.32, 0.5, 24), blk, 0, 1.16, 0); add(new T.CylinderGeometry(0.52, 0.52, 0.04, 28), blk, 0, 0.92, 0);
-    add(new T.CylinderGeometry(0.315, 0.325, 0.08, 24), M(skin.accent), 0, 0.98, 0);
-  } else if (a === 'ears') {
-    for (const s of [-1, 1]) add(new T.ConeGeometry(0.2, 0.36, 4), M(skin.base), -0.05, 0.86, s * 0.45, s * 0.35, 0, 0);
-  } else if (a === 'horns') {
-    for (const s of [-1, 1]) add(new T.ConeGeometry(0.11, 0.5, 10), M('#efe6d2'), -0.05, 0.92, s * 0.42, s * 0.6, 0, -0.2);
-  } else if (a === 'antenna') {
-    const tip = new T.MeshBasicMaterial({ color: skin.glow || skin.accent });
-    for (const s of [-1, 1]) { add(new T.CylinderGeometry(0.02, 0.02, 0.5, 6), M('#222'), 0, 1.08, s * 0.16, s * 0.35, 0, 0); add(blobGeos().eye, tip, 0, 1.32, s * 0.25, 0, 0, 0, [0.08, 0.08, 0.08]); }
-  } else if (a === 'sprout') {
-    add(new T.CylinderGeometry(0.025, 0.03, 0.3, 6), M('#3c9a53'), 0, 1.06, 0);
-    for (const s of [-1, 1]) add(blobGeos().eye, M('#6fe28a'), 0, 1.2, s * 0.13, s * 0.6, 0, 0, [0.06, 0.04, 0.16]);
-  } else if (a === 'spikes') {
-    const ice = M('#e3f7ff', { roughness: 0.1, transparent: true, opacity: 0.85, emissive: '#5fb8ff', emissiveIntensity: 0.3 });
-    for (let k = 0; k < 6; k++) { const an = -1 + k * 0.4; add(new T.ConeGeometry(0.1, 0.36, 6), ice, -Math.cos(an) * 0.35 - 0.1, 0.9, Math.sin(an) * 0.45, Math.sin(an) * 0.5, 0, Math.cos(an) * 0.4); }
-  } else if (a === 'visor') {
-    add(new T.CylinderGeometry(0.86, 0.86, 0.26, 32, 1, true, Math.PI / 2 - 0.95, 1.9), new T.MeshStandardMaterial({ color: '#50e6ff', emissive: '#1fb7d6', emissiveIntensity: 0.8, transparent: true, opacity: 0.75, side: T.DoubleSide, roughness: 0.1 }), 0, 0.58, 0);
-  } else if (a === 'orbit') {
-    const ring = add(new T.TorusGeometry(1.35, 0.018, 6, 64), new T.MeshBasicMaterial({ color: '#c9bfff', transparent: true, opacity: 0.7 }), 0, 0.5, 0, Math.PI / 2 - 0.35);
-    const moon = add(blobGeos().eye, new T.MeshBasicMaterial({ color: '#d9d1ff' }), 1.35, 0.5, 0, 0, 0, 0, [0.09, 0.09, 0.09]);
-    g.userData.update = t => { const a2 = t * 1.4; moon.position.set(Math.cos(a2) * 1.35, 0.5 + Math.sin(a2) * 0.45, Math.sin(a2) * 1.27); ring.rotation.z = t * 0.2; };
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, s = null, parent = g) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); if (s) m.scale.set(s[0], s[1], s[2]); parent.add(m); return m; };
+  const sub = (x = 0, y = 0, z = 0) => { const q = new T.Group(); q.position.set(x, y, z); g.add(q); return q; };
+  const glowMat = c => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, blending: T.AdditiveBlending, depthWrite: false });
+  for (const a of list) {
+    if (a === 'crown') {
+      const gold = M('#ffcf40', { metalness: 0.8, roughness: 0.25, emissive: '#5a3a00', emissiveIntensity: 0.4 });
+      add(new T.CylinderGeometry(0.36, 0.4, 0.18, 24, 1, true), gold, 0, 0.98, 0);
+      for (let k = 0; k < 5; k++) { const an = k / 5 * 6.283; add(new T.ConeGeometry(0.07, 0.22, 8), gold, Math.cos(an) * 0.37, 1.16, Math.sin(an) * 0.37); add(blobGeos().eye, M('#ff4f8a', { emissive: '#ff4f8a', emissiveIntensity: 0.6 }), Math.cos(an) * 0.39, 0.98, Math.sin(an) * 0.39, 0, 0, 0, [0.05, 0.05, 0.05]); }
+    } else if (a === 'halo') {
+      const h = add(new T.TorusGeometry(0.45, 0.05, 10, 40), new T.MeshBasicMaterial({ color: '#ffe27a' }), 0, 1.35, 0, Math.PI / 2);
+      const hg = add(new T.TorusGeometry(0.45, 0.13, 8, 40), glowMat('#ffd56b'), 0, 1.35, 0, Math.PI / 2); hg.material.opacity = 0.25;
+      ups.push(t => { h.position.y = hg.position.y = 1.35 + Math.sin(t * 2) * 0.05; h.rotation.z = t * 0.6; });
+    } else if (a === 'tophat') {
+      const blk = M('#16131d', { roughness: 0.6 });
+      add(new T.CylinderGeometry(0.3, 0.32, 0.5, 24), blk, 0, 1.16, 0); add(new T.CylinderGeometry(0.52, 0.52, 0.04, 28), blk, 0, 0.92, 0);
+      add(new T.CylinderGeometry(0.315, 0.325, 0.08, 24), M(skin.accent), 0, 0.98, 0);
+    } else if (a === 'monocle') {
+      add(new T.TorusGeometry(0.2, 0.025, 8, 24), M('#ffcf40', { metalness: 0.8, roughness: 0.25 }), 0.86, 0.6, 0.41, 0, Math.PI / 2 - 0.4, 0);
+      add(new T.CylinderGeometry(0.008, 0.008, 0.6, 4), M('#ffcf40'), 0.8, 0.25, 0.5, 0.3, 0, 0);
+    } else if (a === 'ears') {
+      for (const s of [-1, 1]) add(new T.ConeGeometry(0.2, 0.36, 4), M(skin.base), -0.05, 0.86, s * 0.45, s * 0.35, 0, 0);
+    } else if (a === 'catears') {
+      for (const s of [-1, 1]) { const e = sub(-0.05, 0.84, s * 0.46); e.rotation.set(s * 0.42, 0, 0);
+        add(new T.ConeGeometry(0.24, 0.42, 16), M(skin.base), 0, 0.12, 0, 0, 0, 0, [0.55, 1, 1], e); add(new T.ConeGeometry(0.15, 0.3, 16), M('#ff9ec4'), 0.07, 0.1, 0, 0, 0, 0, [0.3, 1, 1], e); }
+    } else if (a === 'horns') {
+      for (const s of [-1, 1]) add(new T.ConeGeometry(0.11, 0.5, 10), M('#efe6d2'), -0.05, 0.92, s * 0.42, s * 0.6, 0, -0.2);
+    } else if (a === 'antenna') {
+      const tip = new T.MeshBasicMaterial({ color: skin.glow || skin.accent });
+      for (const s of [-1, 1]) { add(new T.CylinderGeometry(0.02, 0.02, 0.5, 6), M('#222'), 0, 1.08, s * 0.16, s * 0.35, 0, 0); const b = add(blobGeos().eye, tip, 0, 1.32, s * 0.25, 0, 0, 0, [0.08, 0.08, 0.08]); ups.push(t => { const k = 0.08 + 0.02 * Math.sin(t * 6 + s); b.scale.set(k, k, k); }); }
+    } else if (a === 'sprout') {
+      add(new T.CylinderGeometry(0.025, 0.03, 0.3, 6), M('#3c9a53'), 0, 1.06, 0);
+      for (const s of [-1, 1]) add(blobGeos().eye, M('#6fe28a'), 0, 1.2, s * 0.13, s * 0.6, 0, 0, [0.06, 0.04, 0.16]);
+    } else if (a === 'leaf' || a === 'stem') {
+      add(new T.CylinderGeometry(0.02, 0.03, 0.34, 6), M(a === 'stem' ? '#5a3a1a' : '#3c9a53'), 0.05, 1.08, 0, 0, 0, -0.25);
+      add(blobGeos().eye, M('#57d36b', { roughness: 0.5 }), -0.06, 1.2, 0.14, 0.5, 0, 0.5, [0.06, 0.05, 0.24]);
+    } else if (a === 'bow') {
+      const bm = M('#ff5f8f', { roughness: 0.35 }), b = sub(0.05, 0.9, 0.4); b.rotation.set(0.5, 0, 0);
+      for (const s of [-1, 1]) add(new T.ConeGeometry(0.16, 0.3, 12), bm, 0, 0, s * 0.17, s * Math.PI / 2, 0, 0, [0.6, 1, 1], b);
+      add(blobGeos().eye, bm, 0, 0, 0, 0, 0, 0, [0.07, 0.07, 0.07], b);
+    } else if (a === 'spikes') {
+      const ice = M('#e3f7ff', { roughness: 0.1, transparent: true, opacity: 0.85, emissive: '#5fb8ff', emissiveIntensity: 0.4 });
+      for (let k = 0; k < 6; k++) { const an = -1 + k * 0.4; add(new T.ConeGeometry(0.1, 0.36, 6), ice, -Math.cos(an) * 0.35 - 0.1, 0.9, Math.sin(an) * 0.45, Math.sin(an) * 0.5, 0, Math.cos(an) * 0.4); }
+    } else if (a === 'mohawk') {
+      const mm = M(skin.accent, { emissive: skin.glow || '#000', emissiveIntensity: skin.glow ? 0.6 : 0 });
+      for (let k = 0; k < 7; k++) { const x = 0.45 - k * 0.17, y = Math.sqrt(Math.max(0, 1 - x * x)) * 0.92; add(new T.ConeGeometry(0.08, 0.34 - Math.abs(k - 2) * 0.03, 8), mm, x, y + 0.14, 0, 0, 0, x * 0.9, [1, 1, 0.45]); }
+    } else if (a === 'fin') {
+      add(new T.ConeGeometry(0.34, 0.62, 3), M(skin.accent, { roughness: 0.3, transparent: true, opacity: 0.92 }), -0.25, 1.02, 0, 0, 0, 0.55, [1, 1, 0.16]);
+    } else if (a === 'visor') {
+      add(new T.CylinderGeometry(0.86, 0.86, 0.26, 32, 1, true, Math.PI / 2 - 0.95, 1.9), new T.MeshStandardMaterial({ color: skin.glow || '#50e6ff', emissive: skin.glow || '#1fb7d6', emissiveIntensity: 0.8, transparent: true, opacity: 0.78, side: T.DoubleSide, roughness: 0.1 }), 0, 0.58, 0);
+    } else if (a === 'shades') {
+      const lens = M('#0b0a10', { metalness: 0.9, roughness: 0.12, emissive: skin.glow || '#000', emissiveIntensity: skin.glow ? 0.15 : 0 }), fr = M('#111', { roughness: 0.4 });
+      for (const s of [-1, 1]) { add(new T.BoxGeometry(0.05, 0.24, 0.34), lens, 0.88, 0.6, s * 0.38, 0, s * 0.35, 0); add(new T.BoxGeometry(0.6, 0.03, 0.03), fr, 0.55, 0.66, s * 0.66, 0, s * 0.5, 0); }
+      add(new T.BoxGeometry(0.04, 0.04, 0.18), fr, 0.94, 0.66, 0);
+    } else if (a === 'headphones') {
+      const band = M('#1d1f2b', { roughness: 0.5, metalness: 0.4 }), cup = M(skin.accent, { emissive: skin.glow || skin.accent, emissiveIntensity: 0.6 });
+      add(new T.TorusGeometry(1.0, 0.06, 8, 32, Math.PI), band, -0.05, 0.08, 0, 0, Math.PI / 2, 0);
+      for (const s of [-1, 1]) { add(new T.CylinderGeometry(0.26, 0.26, 0.16, 20), band, -0.05, 0.1, s * 1.0, Math.PI / 2, 0, 0); add(new T.CylinderGeometry(0.17, 0.17, 0.02, 20), cup, -0.05, 0.1, s * 1.09, Math.PI / 2, 0, 0); }
+    } else if (a === 'wizard') {
+      const hat = M(skin.base === '#2b1f6b' ? '#3a2a8f' : skin.base, { roughness: 0.7 }), w = sub(-0.06, 0.86, 0); w.rotation.z = 0.18;
+      add(new T.CylinderGeometry(0.78, 0.78, 0.05, 32), hat, 0, 0, 0, 0, 0, 0, null, w); add(new T.ConeGeometry(0.46, 1.15, 24), hat, -0.06, 0.6, 0, 0, 0, 0.15, null, w);
+      add(new T.CylinderGeometry(0.44, 0.47, 0.1, 24), M(skin.accent, { emissive: skin.accent, emissiveIntensity: 0.5 }), 0, 0.08, 0, 0, 0, 0, null, w);
+      const st = add(blobGeos().eye, new T.MeshBasicMaterial({ color: skin.accent }), -0.2, 1.18, 0, 0, 0, 0, [0.06, 0.06, 0.06], w); ups.push(t => { const k = 0.06 + 0.025 * Math.sin(t * 5); st.scale.set(k, k, k); });
+    } else if (a === 'partyhat') {
+      const ph = sub(0.05, 0.9, 0.15); ph.rotation.set(0.3, 0, -0.15);
+      add(new T.ConeGeometry(0.3, 0.7, 24), M(skin.accent, { roughness: 0.35 }), 0, 0.35, 0, 0, 0, 0, null, ph);
+      for (let k = 0; k < 3; k++) add(new T.TorusGeometry(0.27 - k * 0.075, 0.025, 6, 24), M('#5ff0ff'), 0, 0.1 + k * 0.17, 0, Math.PI / 2, 0, 0, null, ph);
+      add(blobGeos().eye, M('#ffffff', { roughness: 0.9 }), 0, 0.72, 0, 0, 0, 0, [0.09, 0.09, 0.09], ph);
+    } else if (a === 'flame') {
+      const fl = [];
+      for (let k = 0; k < 8; k++) { const an = k / 8 * 6.283, rr = k % 2 ? 0.28 : 0.2; fl.push(add(new T.ConeGeometry(0.11, 0.5, 10), glowMat(k % 2 ? '#ff8a1f' : '#ffd24d'), Math.cos(an) * rr, 1.12, Math.sin(an) * rr)); }
+      fl.push(add(new T.ConeGeometry(0.17, 0.75, 12), glowMat('#fff2b0'), 0, 1.22, 0));
+      ups.push(t => fl.forEach((f, k) => { const s = 0.8 + 0.35 * Math.sin(t * 9 + k * 1.7) + 0.15 * Math.sin(t * 23 + k); f.scale.set(1, s, 1); f.position.y = (k === fl.length - 1 ? 1.22 : 1.12) + (s - 1) * 0.2; }));
+    } else if (a === 'saturn') {
+      const ring = add(new T.RingGeometry(1.35, 1.8, 72), new T.MeshBasicMaterial({ color: skin.accent, transparent: true, opacity: 0.55, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false }), 0, 0, 0, -Math.PI / 2 + 0.38, 0, 0.2);
+      const ring2 = add(new T.RingGeometry(1.9, 1.98, 72), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false }), 0, 0, 0, -Math.PI / 2 + 0.38, 0, 0.2);
+      ups.push(t => { ring.rotation.z = ring2.rotation.z = t * 0.4; });
+    } else if (a === 'unicorn') {
+      const pearl = M('#fff4d6', { metalness: 0.5, roughness: 0.2, emissive: '#ffd6f5', emissiveIntensity: 0.35 });
+      const h = sub(0.46, 0.9, 0); h.rotation.z = -0.55;
+      add(new T.ConeGeometry(0.11, 0.62, 16), pearl, 0, 0.28, 0, 0, 0, 0, null, h);
+      for (let k = 0; k < 5; k++) add(new T.TorusGeometry(0.1 - k * 0.018, 0.012, 6, 16), M('#ffd56b', { metalness: 0.8, roughness: 0.2 }), 0, 0.06 + k * 0.1, 0, Math.PI / 2 + 0.25, 0, 0, null, h);
+    } else if (a === 'wings') {
+      const wm = M('#ffffff', { roughness: 0.6, emissive: '#fff1c8', emissiveIntensity: 0.25 }), wg = [];
+      for (const s of [-1, 1]) { const w = sub(-0.4, 0.6, s * 0.7); wg.push([w, s]);
+        for (let k = 0; k < 4; k++) add(blobGeos().eye, wm, -0.15 - k * 0.12, 0.05 + k * 0.16, s * (0.25 + k * 0.06), 0, 0, -0.4 - k * 0.12, [0.09, 0.2 + k * 0.05, 0.42 - k * 0.04], w); }
+      ups.push(t => wg.forEach(([w, s]) => { w.rotation.x = s * (0.25 + 0.3 * Math.sin(t * 4)); }));
+    } else if (a === 'eggshell') {
+      const sh = M('#fff8ea', { roughness: 0.55, side: T.DoubleSide });
+      add(new T.SphereGeometry(1.07, 28, 14, 0, 6.283, Math.PI * 0.58, Math.PI * 0.42), sh, 0, 0, 0);
+      const ry = Math.cos(Math.PI * 0.58) * 1.07, rr = Math.sin(Math.PI * 0.58) * 1.07;
+      for (let k = 0; k < 14; k++) { const an = k / 14 * 6.283; add(new T.ConeGeometry(0.1, 0.2 + (k % 2) * 0.08, 4), sh, Math.cos(an) * rr, ry + 0.1, Math.sin(an) * rr, 0, -an, 0); }
+    } else if (a === 'orbit') {
+      const ring = add(new T.TorusGeometry(1.35, 0.018, 6, 64), new T.MeshBasicMaterial({ color: '#c9bfff', transparent: true, opacity: 0.7 }), 0, 0.5, 0, Math.PI / 2 - 0.35);
+      const moon = add(blobGeos().eye, new T.MeshBasicMaterial({ color: skin.glow || '#d9d1ff' }), 1.35, 0.5, 0, 0, 0, 0, [0.09, 0.09, 0.09]);
+      ups.push(t => { const a2 = t * 1.4; moon.position.set(Math.cos(a2) * 1.35, 0.5 + Math.sin(a2) * 0.45, Math.sin(a2) * 1.27); ring.rotation.z = t * 0.2; });
+    } else if (a === 'disk') {
+      if (!diskTex) { const c = document.createElement('canvas'); c.width = c.height = 256; const q = c.getContext('2d'); const gr = q.createRadialGradient(128, 128, 60, 128, 128, 128);
+        gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,210,140,0.95)'); gr.addColorStop(0.6, 'rgba(255,120,40,0.55)'); gr.addColorStop(1, 'rgba(120,20,60,0)'); q.fillStyle = gr; q.fillRect(0, 0, 256, 256);
+        q.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 40; k++) { q.strokeStyle = `rgba(0,0,0,${(Math.random() * 0.5).toFixed(2)})`; q.lineWidth = 1 + Math.random() * 2; q.beginPath(); q.arc(128, 128, 64 + Math.random() * 60, Math.random() * 6, Math.random() * 6 + 1.5); q.stroke(); }
+        diskTex = new T.CanvasTexture(c); }
+      const d = add(new T.RingGeometry(1.15, 2.4, 96), new T.MeshBasicMaterial({ map: diskTex, transparent: true, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false }), 0, 0, 0, -Math.PI / 2 + 0.3, 0, 0);
+      ups.push(t => { d.rotation.z = -t * 0.9; });
+    }
   }
-  return g.children.length ? g : null;
+  if (!g.children.length) return null;
+  g.userData.update = t => { for (const f of ups) f(t); };
+  return g;
 }
+// particles around the fancier skins, all from one small Points object per blob
+const AURA = {
+  embers: { n: 16, cols: s => [s.glow || s.accent, '#ffd24d'], size: 0.16, f: (q, t) => { const ph = (t * 0.45 + q.a) % 1, an = q.b * 6.283 + t * 0.35, rr = (0.7 + 0.3 * q.c) * (1 - ph * 0.4); return [Math.cos(an) * rr, 0.45 + ph * 1.9, Math.sin(an) * rr, Math.sin(ph * Math.PI)]; } },
+  wisps: { n: 12, cols: s => [s.rim || s.accent, '#ffffff'], size: 0.26, f: (q, t) => { const ph = (t * 0.22 + q.a) % 1, an = q.b * 6.283 + t * 0.2 + ph * 2, rr = 0.85 + 0.35 * q.c; return [Math.cos(an) * rr, 0.3 + ph * 2.1, Math.sin(an) * rr, Math.sin(ph * Math.PI) * 0.6]; } },
+  bubbles: { n: 12, cols: s => [s.glow || s.accent], size: 0.13, f: (q, t) => { const ph = (t * 0.35 + q.a) % 1, an = q.b * 6.283, rr = 0.9 + 0.2 * q.c; return [Math.cos(an) * rr + Math.sin(t * 3 + q.c * 9) * 0.06, 0.2 + ph * 2.0, Math.sin(an) * rr, Math.sin(ph * Math.PI) * 0.8]; } },
+  snow: { n: 16, cols: () => ['#ffffff', '#cfefff'], size: 0.13, f: (q, t) => { const ph = (t * 0.16 + q.a) % 1, an = q.b * 6.283 + t * 0.25, rr = 1.05 + 0.5 * q.c; return [Math.cos(an) * rr, 2.3 - ph * 2.3, Math.sin(an) * rr, Math.sin(ph * Math.PI) * 0.85]; } },
+  confetti: { n: 18, cols: s => [s.accent, '#5ff0ff', '#7dff6a', '#ffffff', '#9d7dff'], size: 0.12, f: (q, t) => { const ph = (t * 0.2 + q.a) % 1, an = q.b * 6.283 + t * 0.5, rr = 1.0 + 0.6 * q.c; return [Math.cos(an) * rr, 2.4 - ph * 2.4, Math.sin(an) * rr, Math.sin(ph * Math.PI)]; } },
+  sparkle: { n: 14, cols: s => ['#ffffff', s.accent], size: 0.2, f: (q, t) => { const cy = t * 0.9 + q.a * 9, k = Math.floor(cy), ph = cy - k, h1 = S.hash(q.i + ':' + k) / 4294967296, h2 = S.hash(k + ':' + q.i) / 4294967296;
+    const an = h1 * 6.283, el = (h2 - 0.3) * 2.2; return [Math.cos(an) * Math.cos(el) * 1.18, 0.9 + Math.sin(el) * 1.05, Math.sin(an) * Math.cos(el) * 1.18, Math.pow(Math.sin(ph * Math.PI), 3)]; } },
+  stars: { n: 16, cols: s => [s.glow || '#ffffff', s.accent], size: 0.15, f: (q, t) => { const an = q.a * 6.283 + t * (0.5 + 0.5 * q.b), rr = 1.45 + 0.35 * q.c; return [Math.cos(an) * rr, 0.9 + Math.sin(an * 2 + q.b * 6) * 0.3 + (q.c - 0.5) * 0.4, Math.sin(an) * rr, 0.55 + 0.45 * Math.sin(t * 4 + q.i)]; } },
+};
+function makeAura(skin, low) {
+  const A = AURA[skin.aura]; if (!A) return null;
+  const T = THREE, n = low ? Math.ceil(A.n * 0.6) : A.n, r = S.rng(S.hash(skin.id + 'aura'));
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('color', new T.BufferAttribute(col, 3));
+  const cols = A.cols(skin).map(c => new T.Color(c));
+  const seeds = Array.from({ length: n }, (_, i) => ({ i, a: r.next(), b: r.next(), c: r.next(), col: cols[i % cols.length] }));
+  const mat = new T.PointsMaterial({ size: 1, map: S.tex().glow, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, sizeAttenuation: true });
+  const pts = new T.Points(geo, mat); pts.frustumCulled = false;
+  const g = new T.Group(); g.add(pts);
+  return { g, update(t, rad) {
+    for (const q of seeds) { const v = A.f(q, t); pos[q.i * 3] = v[0]; pos[q.i * 3 + 1] = v[1]; pos[q.i * 3 + 2] = v[2]; const b = Math.max(0, v[3]); col[q.i * 3] = q.col.r * b; col[q.i * 3 + 1] = q.col.g * b; col[q.i * 3 + 2] = q.col.b * b; }
+    geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true; g.scale.setScalar(rad); mat.size = rad * A.size * 2.2;
+  }, dispose() { geo.dispose(); mat.dispose(); } };
+}
+const pupilMats = {};
 S.makeBlob = (skin, o = {}) => {
   const T = THREE, G = blobGeos();
   const tx = S.skinTextures(skin);
-  const mat = new T.MeshStandardMaterial({ color: 0xffffff, map: tx.map, roughness: skin.rough == null ? 0.42 : skin.rough, metalness: skin.metal || 0.04,
-    emissive: skin.glow || skin.base, emissiveMap: tx.emissiveMap, emissiveIntensity: skin.glow ? 0.9 : 0.06, transparent: (skin.opacity || 1) < 1, opacity: skin.opacity || 1 });
-  wobble(mat);
+  const physical = !S.lowPower && !o.low;
+  const prm = { color: 0xffffff, map: tx.map, roughness: skin.rough == null ? 0.38 : skin.rough, metalness: skin.metal || 0.04,
+    emissive: skin.glow || skin.base, emissiveMap: tx.emissiveMap, emissiveIntensity: skin.glow ? (skin.glowK || 0.9) : 0.06, transparent: (skin.opacity || 1) < 1, opacity: skin.opacity || 1 };
+  if (physical) { prm.clearcoat = skin.gloss == null ? 0.5 : skin.gloss; prm.clearcoatRoughness = 0.2; }
+  const mat = physical ? new T.MeshPhysicalMaterial(prm) : new T.MeshStandardMaterial(prm);
+  const eI = mat.emissiveIntensity;
+  wobble(mat, skin.rim || skin.glow || skin.accent, skin.rimK == null ? (skin.glow ? 0.55 : 0.32) : skin.rimK);
   const body = new T.Mesh(o.low ? G.low : G.hi, mat); body.castShadow = !!o.shadow;
   const bodyG = new T.Group(); bodyG.add(body);
   const head = new T.Group();
+  const pm = skin.iris ? (pupilMats[skin.iris] || (pupilMats[skin.iris] = new T.MeshBasicMaterial({ color: skin.iris }))) : G.pupil;
   const eyes = [-1, 1].map(side => {
-    const w = new T.Mesh(G.eye, G.white), pu = new T.Mesh(G.eye, G.pupil), br = new T.Mesh(G.box, G.pupil);
+    const w = new T.Mesh(G.eye, G.white), pu = new T.Mesh(G.eye, pm), br = new T.Mesh(G.box, G.pupil);
+    const gl = o.low ? null : new T.Mesh(G.eye, G.glint);
+    const core = skin.iris ? new T.Mesh(G.eye, G.pupil) : null; // coloured iris with a dark centre
     const base = new T.Vector3(0.62, 0.62, side * 0.44).normalize().multiplyScalar(0.93);
-    w.position.copy(base); head.add(w, pu, br); return { w, pu, br, base, side };
+    w.position.copy(base); head.add(w, pu, br); if (gl) head.add(gl); if (core) head.add(core); return { w, pu, br, gl, core, base, side };
   });
   const acc = accessory(skin); if (acc) head.add(acc);
   const hold = new T.Group(); head.add(hold); // guns attach here
   const root = new T.Group(); root.add(bodyG, head);
+  const aura = o.noAura ? null : makeAura(skin, o.low); if (aura) root.add(aura.g);
   const st = { phase: Math.random() * 9, blinkT: rand(1, 4), blink: 0 };
   const er0 = 0.25;
   function pose(q) {
@@ -533,15 +757,63 @@ S.makeBlob = (skin, o = {}) => {
       const px = e.base.x * 0.55 + lx * 0.6, py = e.base.y * 0.55, pz = e.base.z * 0.55 + lz * 0.6, m = Math.hypot(px, py, pz);
       e.pu.position.set(e.base.x + px / m * er * 0.62, e.base.y + py / m * er * 0.62 * bk, e.base.z + pz / m * er * 0.62);
       const ps = er * (0.52 - nervous * 0.12); e.pu.scale.set(ps, ps * bk, ps);
+      if (e.core) { const cs = ps * 0.55; e.core.scale.set(cs, cs * bk, cs); e.core.position.set(e.pu.position.x + px / m * ps * 0.5, e.pu.position.y + py / m * ps * 0.5 * bk, e.pu.position.z + pz / m * ps * 0.5); }
+      if (e.gl) { e.gl.visible = bk > 0.3; e.gl.position.set(e.pu.position.x + px / m * ps * 0.55 - 0.02, e.pu.position.y + ps * 0.45, e.pu.position.z + pz / m * ps * 0.55 - e.side * ps * 0.25); const gs = ps * 0.3; e.gl.scale.set(gs, gs, gs); }
       e.br.visible = angry;
       if (angry) { e.br.position.set(e.base.x - 0.02, e.base.y + er * 1.15, e.base.z); e.br.rotation.set(e.side * 0.45, 0, 0); e.br.scale.set(er * 0.4, er * 0.3, er * 1.5); }
     }
-    if (acc && acc.userData.update) acc.userData.update(t);
+    if (acc) acc.userData.update(t);
+    if (aura) aura.update(t, r);
+    if (skin.anim === 'pulse') mat.emissiveIntensity = eI * (0.6 + 0.4 * Math.sin(t * 3.4));
+    else if (skin.anim) { const k = (skin.anim === 'spin' ? 0.05 : 0.025) * t; tx.map.offset.x = k; if (tx.emissiveMap) tx.emissiveMap.offset.x = k; }
     mat.userData.u.uTime.value = t;
     const f = Math.min(1, (q.flash || 0) * 5); mat.color.setScalar(1 + f * 2.5);
     const op = (q.opacity == null ? 1 : q.opacity) * (skin.opacity || 1); mat.opacity = op; mat.transparent = op < 0.999;
   }
-  return { root, head, hold, mat, pose, skin, dispose() { mat.dispose(); } };
+  return { root, head, hold, mat, pose, skin, dispose() { mat.dispose(); if (aura) aura.dispose(); } };
+};
+
+// skin portraits for menus: the real 3D blob rendered once into a small image
+let TH = null;
+const thumbs = {};
+S.skinThumbImage = skin => {
+  if (thumbs[skin.id]) return thumbs[skin.id];
+  const gl = S.gl(); if (!gl) return null;
+  const T = THREE, R = gl.renderer;
+  if (!TH) {
+    const scene = new T.Scene();
+    scene.add(new T.HemisphereLight(0xd6ccff, 0x1a1428, 0.85));
+    const key = new T.DirectionalLight(0xfff1dc, 1.15); key.position.set(3, 5, 6); scene.add(key);
+    const rim = new T.DirectionalLight(0x9d7dff, 0.9); rim.position.set(-4, 2, -5); scene.add(rim);
+    const cam = new T.PerspectiveCamera(30, 1, 0.1, 60);
+    const N = 256, rt = new T.WebGLRenderTarget(N, N);
+    TH = { scene, cam, rt, N, buf: new Uint8Array(N * N * 4) };
+  }
+  const blob = S.makeBlob(skin, {});
+  blob.pose({ x: 0, y: 0, z: 0, r: 1, aim: Math.PI / 2 - 0.42, look: Math.PI / 2 - 0.3, t: 1.25, dt: 0 });
+  const wide = /orbit|saturn|disk|wings/.test(String(skin.acc));
+  const tall = /wizard|partyhat|flame|halo|unicorn/.test(String(skin.acc));
+  const D = wide ? 7.2 : tall ? 6.2 : 5.3; TH.cam.position.set(D * 0.12, 1.2 + D * 0.1, D); TH.cam.lookAt(0, tall ? 1.25 : 1.0, 0); TH.cam.updateProjectionMatrix();
+  TH.scene.add(blob.root);
+  const prevCol = new T.Color(); R.getClearColor(prevCol); const prevA = R.getClearAlpha(), prevRT = R.getRenderTarget(), prevSh = R.shadowMap.enabled;
+  R.shadowMap.enabled = false; R.setRenderTarget(TH.rt); R.setClearColor(0x000000, 0); R.clear(); R.render(TH.scene, TH.cam);
+  R.readRenderTargetPixels(TH.rt, 0, 0, TH.N, TH.N, TH.buf);
+  R.setRenderTarget(prevRT); R.setClearColor(prevCol, prevA); R.shadowMap.enabled = prevSh;
+  TH.scene.remove(blob.root); blob.dispose();
+  const c = document.createElement('canvas'); c.width = c.height = TH.N; const g = c.getContext('2d'), img = g.createImageData(TH.N, TH.N), N = TH.N, b = TH.buf;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const s = ((N - 1 - y) * N + x) * 4, d = (y * N + x) * 4, a = b[s + 3];
+    const k = a > 0 && a < 255 ? 255 / a : 1; img.data[d] = Math.min(255, b[s] * k); img.data[d + 1] = Math.min(255, b[s + 1] * k); img.data[d + 2] = Math.min(255, b[s + 2] * k); img.data[d + 3] = a; }
+  g.putImageData(img, 0, 0);
+  thumbs[skin.id] = c; return c;
+};
+S.skinThumbCached = id => !!thumbs[id];
+// draw a skin portrait into a menu canvas, falling back to the flat swatch without WebGL
+S.skinThumb = (cv, skin, size = 64) => {
+  const im = S.skinThumbImage(skin);
+  if (!im) { S.skinSwatch(cv, skin, size); return; }
+  const pr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(size * pr); cv.height = Math.round(size * pr);
+  const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, cv.width, cv.height);
 };
 
 // guns: stats live here so every mode shares them
@@ -705,6 +977,7 @@ S.resultsCard = {
     $('resPlace').style.color = r.color || 'var(--text)'; $('resTitle').textContent = r.title || '';
     const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     $('resBody').innerHTML = (r.rows || []).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+    const rw = $('resReward'); if (rw) { rw.innerHTML = r.reward && S.rewardHTML ? S.rewardHTML(r.reward) : ''; rw.hidden = !r.reward; }
     $('mResults').hidden = false;
   },
   hide() { $('mResults').hidden = true; },

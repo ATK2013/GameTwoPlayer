@@ -7,6 +7,7 @@ Open `index.html` in any modern browser. There's no build step and nothing to in
 | File | What it holds |
 |---|---|
 | `js/core.js` | Shared pieces: audio, keyboard, gamepad, mouse and touch input, skins, the 3D blob, guns, the black hole, menus and the app switcher |
+| `js/progress.js` | Goo, the skin shop, The Molt reward track, titles, match rewards and the reserved name |
 | `js/lobby.js` | The front end: 3D party stage, mode picker, locker, party bar, matchmaking, the Online tab |
 | `js/net.js` | Online play: WebRTC links between browsers, room codes and invite codes |
 | `js/royale.js` | One engine with settings for the six arena modes |
@@ -21,7 +22,27 @@ Everything is rendered with WebGL ([three.js](https://threejs.org) r128 from cdn
 
 - **Play:** pick a mode, a party size (Solo, Duo, Trio, Squad, or up to 7) and bot skill (Chill, Normal, Sweaty). Your party stands on pedestals in front of a black hole. Bots fill the empty party slots.
 - **Player 2 joins** by pressing `.`, pressing `A` on a second gamepad, or tapping the Join card. Names are editable on the party cards.
-- **Locker:** 13 skins in four rarities (Common, Rare, Epic, Legendary), all unlocked. Each has its own pattern and some have accessories: crown, halo, top hat, horns, antennae, visor, orbiting moon and more. Player 1 and Player 2 each pick their own.
+- **Locker:** 40 skins in five rarities (Common, Rare, Epic, Legendary, Mythic). You start with three; the rest are bought with Goo or earned in The Molt. Click any skin to try it on before you buy. Three skins are on sale each day (30 to 40% off, new deals at midnight UTC). Player 1 and Player 2 each pick their own skin and title.
+- **Molt:** the season's reward track (see below).
+
+## Skins
+
+Every skin is a glossy jelly with a coloured rim light, its own painted pattern (tiger stripes, scales, circuits, plasma, nebulae, feathers, a rainbow and more) and coloured eyes on the fancier ones. Higher rarities add animated surfaces that pulse, flow or spin, particle auras (embers, snow, sparkles, orbiting stars, wisps, bubbles, confetti) and accessories: crowns, halos, wizard and party hats, cat ears, wings, a flame crown, a unicorn horn, Saturn rings, headphones, shades, a monocle and an accretion disk. The Mythic **Singularity** is a tiny black hole with its own glowing disk. Menus show real 3D portraits of each skin.
+
+## Goo and The Molt
+
+**Goo** is the in-game currency, shown at the top of the lobby. Every finished match pays Goo: more for a better placement, a win, each pop and time alive. The classic duel pays a flat amount. New players start with 500.
+
+| Rarity | Price |
+|---|---|
+| Common | 150 |
+| Rare | 400 |
+| Epic | 800 |
+| Legendary | 1,400 |
+
+**The Molt** (season 1: Event Horizon) is a 30-tier reward track. Every match also earns Molt XP (500 XP per tier, so a tier takes about one or two matches). The free track pays Goo, titles and three skins. **Molt+** costs 950 Goo, never money, and adds a second track: five exclusive skins ending with the Mythic Singularity at tier 30, eight titles and 2,300 Goo. Buying it pays out every Molt+ reward for tiers you've already reached.
+
+Goo, skins and Molt progress are saved in the browser on this device.
 - `Enter` starts matchmaking. Your choices are remembered.
 
 ## Online
@@ -76,7 +97,9 @@ Every second of a match there's a 0.5% chance the black hole explodes. It happen
 
 No Mythic costs any mass to fire. The weapon arcs out of the hole and lands inside the safe zone, under a beam of light that reaches the sky. Everyone sees it on their minimap, an arrow at the screen edge points to it, and once someone picks it up everyone can see where they are. Pop the holder and it drops for someone else. Every mode with the black hole can go supernova except Lance Only, which keeps its railguns-only rule. Each Mythic on the map shows on the minimap, and the edge arrow points to the nearest one you don't hold.
 
-**The named player.** A player named exactly `BlAhhbleAnBoOk2013zzz` (capitals matter) spawns holding a random Mythic, picked by the same drop chances, in every royale-style mode, and gets a fresh one on every respawn. This Mythic is theirs alone: it never drops when they're popped, and picking up loot won't swap it out. The name isn't a password, so anyone who types it gets the Mythic. Names can be up to 24 characters.
+**The reserved name.** The name `BlAhhbleAnBoOk2013zzz` belongs to one player. Its owner spawns holding a random Mythic, picked by the same drop chances, in every royale-style mode, and gets a fresh one on every respawn. This Mythic is theirs alone: it never drops when they're popped, and picking up loot won't swap it out.
+
+Only someone with the **owner key** can use the name. Typing it (or a close lookalike, such as other capitals, `1` for `l` or `0` for `o`) opens a prompt that asks for the key; without it the name isn't accepted. The key is checked with a digital signature: the game holds only the public half, so reading the code doesn't reveal the key. The owner enters it once per browser. Only one player per device and per match can have the name. Online, the host asks the joining player's browser to sign a random challenge with the key; anyone who can't is listed as "Impostor" and gets no Mythic. Names can be up to 24 characters.
 
 ### Hide & Seek
 
