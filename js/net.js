@@ -116,7 +116,7 @@ const N = S.net = {
   emit() { for (const fn of this.listeners) { try { fn(); } catch (e) { console.error(e); } } },
   get online() { return this.role === 'host' ? true : this.role === 'client' && !!(this.hostLink && this.hostLink.open); },
   count() { return this.role === 'host' ? 1 + this.list().length : this.lobby ? this.lobby.list.length + 1 : 0; },
-  list() { return [...this.peers.values()].filter(p => p.link.open && p.ready).map(p => ({ id: p.id, name: p.name, skin: p.skin })); },
+  list() { return [...this.peers.values()].filter(p => p.link.open && p.ready).map(p => ({ id: p.id, name: p.name, skin: p.skin, owner: !!p.owner })); },
 };
 let nextId = 1, pending = null, room = null, roomStop = null;
 function setStatus(s, err = '') { N.status = s; N.error = err; N.emit(); }
@@ -145,7 +145,9 @@ function addPeer(link, onGone) {
 function hostMsg(peer, m) {
   if (m.t === 'hi') {
     if (N.list().length >= MAX_PLAYERS - 1) { peer.link.send({ t: 'full' }); setTimeout(() => peer.link.close(), 400); return; }
-    peer.name = clean(m.name); peer.skin = cleanSkin(m.skin); peer.ready = true;
+    peer.name = clean(m.name); peer.skin = cleanSkin(m.skin); peer.ready = true; peer.owner = false;
+    // the reserved name has to be proven with the owner key before anyone sees it
+    if (S.isReserved && S.isReserved(peer.name)) { peer.claim = peer.name; peer.name = 'Impostor ' + peer.id; peer.nonce = S.ownerNonce(); peer.link.send({ t: 'prove', n: peer.nonce }); }
     peer.link.send({ t: 'yo', id: peer.id });
     setStatus(`${peer.name} joined`); N.syncLobby();
     if (N.game && N.game.joined) N.game.joined(peer.id);
@@ -155,6 +157,14 @@ function hostMsg(peer, m) {
     let mx = clamp1(f(m.mx)), mz = clamp1(f(m.mz)); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
     N.inputs.set(peer.id, { mx, mz, a: Number.isFinite(m.a) ? m.a : null, ad: Number.isFinite(m.ad) ? Math.max(0, Math.min(3000, m.ad)) : null,
       f: !!m.f, d: !!m.d, w: !!m.w, fn: f(m.fn), dn: f(m.dn), wn: f(m.wn), pn: f(m.pn), nn: f(m.nn), sn: f(m.sn), s: Math.max(0, Math.min(2, f(m.s) | 0)), x: f(m.x), z: f(m.z), D: Math.max(300, Math.min(60000, f(m.D) || 900)), seq: f(m.q), at: performance.now() });
+  } else if (m.t === 'proof' && peer.nonce) {
+    const nonce = peer.nonce; peer.nonce = null;
+    S.ownerCheck(nonce, m.s).then(ok => {
+      const taken = (S.isOwnerName(S.profile.p1.name) || (S.profile.p2Joined && S.isOwnerName(S.profile.p2.name))) || [...N.peers.values()].some(q => q !== peer && q.owner);
+      if (ok && !taken) { peer.owner = true; peer.name = peer.claim; setStatus(`${peer.name} joined`); }
+      else setStatus(ok ? `${peer.claim} is already in this game, so the new one plays as ${peer.name}` : `${peer.name} tried to use a reserved name`);
+      N.syncLobby();
+    });
   } else if (N.game && N.game.hostMsg) N.game.hostMsg(peer.id, m);
 }
 const clamp1 = v => Math.max(-1, Math.min(1, v));
@@ -227,7 +237,8 @@ function clientLink(link) {
   if (link.open) link.onopen();
 }
 function clientMsg(m) {
-  if (m.t === 'yo') { N.me = m.id | 0; setStatus('In the host\'s lobby. Waiting for the host to start'); }
+  if (m.t === 'prove') { const n = m.n; S.ownerProve(n).then(s => { if (N.hostLink) N.hostLink.send({ t: 'proof', s }); }); }
+  else if (m.t === 'yo') { N.me = m.id | 0; setStatus('In the host\'s lobby. Waiting for the host to start'); }
   else if (m.t === 'full') setStatus('', 'That game is full');
   else if (m.t === 'lobby') {
     const host = m.host || {};

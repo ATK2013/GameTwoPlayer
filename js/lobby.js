@@ -116,6 +116,8 @@ S.drawModeArt = drawArt;
 //  state
 // ----------------------------------------------------------------------
 const P = S.profile;
+let preview = null; // a skin being tried on in the locker
+const skinFor = who => (preview && tab === 'locker' && (lockerFor ? 'p2' : 'p1') === who ? preview : P[who].skin);
 let partyBots = [];
 const regenBots = () => { const names = S.botNames(6); partyBots = names.map(n => ({ name: n, skin: S.randomSkin([P.p1.skin, P.p2.skin]) })); };
 regenBots();
@@ -130,10 +132,10 @@ function partyMembers() {
   if (netClient()) {
     // a joined player sees the host's lobby
     const L = NET.lobby || { host: { name: 'Host', skin: 'ember' }, list: [] };
-    return [{ kind: 'net', name: L.host.name, skin: L.host.skin, note: 'Host' }, ...L.list.map(x => x.id === NET.me ? { kind: 'p1', name: P.p1.name || 'SOL', skin: P.p1.skin } : { kind: 'net', name: x.name, skin: x.skin, note: 'Online' })];
+    return [{ kind: 'net', name: L.host.name, skin: L.host.skin, note: 'Host' }, ...L.list.map(x => x.id === NET.me ? { kind: 'p1', name: P.p1.name || 'SOL', skin: skinFor('p1'), title: P.p1.title } : { kind: 'net', name: x.name, skin: x.skin, note: 'Online' })];
   }
-  const out = [{ kind: 'p1', name: P.p1.name || 'SOL', skin: P.p1.skin }];
-  if (P.p2Joined || m.id === 'duel') out.push({ kind: 'p2', name: P.p2.name || 'NOX', skin: P.p2.skin });
+  const out = [{ kind: 'p1', name: P.p1.name || 'SOL', skin: skinFor('p1'), title: P.p1.title }];
+  if (P.p2Joined || m.id === 'duel') out.push({ kind: 'p2', name: P.p2.name || 'NOX', skin: skinFor('p2'), title: P.p2.title });
   if (netHost()) for (const x of NET.list()) out.push({ kind: 'net', name: x.name, skin: x.skin, note: 'Online', netId: x.id });
   let size = out.length;
   if (m.party) size = Math.max(P.teamSize, out.length);
@@ -259,6 +261,7 @@ function frame3D(dt, t) {
     g.strokeStyle = col; g.lineWidth = 1.5; g.stroke();
     g.fillStyle = S.COL.text; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label, sx, sy - fs * 0.12);
     if (mm.kind === 'bot') { g.font = `700 ${fs - 3}px Manrope, sans-serif`; g.fillStyle = S.COL.muted; g.fillText('BOT', sx, sy + fs * 1.35); }
+    else if (mm.title) { g.font = `700 ${fs - 3}px Manrope, sans-serif`; g.fillStyle = col; g.fillText(mm.title, sx, sy + fs * 1.35); }
   });
 }
 
@@ -316,7 +319,7 @@ function refresh() {
   $('playSub').textContent = needs3D ? 'Needs WebGL' : netClient() ? 'Waiting for the host' : offline ? 'Online plays the royale modes' : S.touchOn ? m.name : 'Enter · ' + m.name;
   $('playBtn').disabled = blocked; $('playBtn').style.opacity = blocked ? 0.5 : 1;
   $('changeMode').hidden = netClient();
-  renderParty(); renderLocker(); syncBlobs(); renderOnline();
+  updateGoo(); renderParty(); if (tab === 'locker') renderLocker(); if (tab === 'molt') renderMolt(); syncBlobs(); renderOnline();
   if (netHost()) NET.syncLobby();
 }
 function renderParty() {
@@ -324,7 +327,7 @@ function renderParty() {
   const mem = partyMembers(); const m = S.mode(P.mode);
   mem.forEach((p, i) => {
     const c = document.createElement('div'); c.className = 'pcard ' + p.kind;
-    const cv = document.createElement('canvas'); S.skinSwatch(cv, S.skin(p.skin), 40); c.appendChild(cv);
+    const cv = document.createElement('canvas'); thumbInto(cv, p.skin, 40); c.appendChild(cv);
     if (p.kind === 'bot') {
       c.insertAdjacentHTML('beforeend', `<b style="font:800 13px var(--f-display)">${p.name}</b><small>Bot · fills slot ${i + 1}</small>`);
     } else if (p.kind === 'net') {
@@ -334,7 +337,12 @@ function renderParty() {
     } else {
       const who = p.kind === 'p1' ? 'p1' : 'p2';
       const inp = document.createElement('input'); inp.maxLength = 24; inp.value = P[who].name; inp.setAttribute('aria-label', (who === 'p1' ? 'Player 1' : 'Player 2') + ' name');
-      inp.addEventListener('input', () => { P[who].name = inp.value.trim() || (who === 'p1' ? 'SOL' : 'NOX'); S.saveProfile(); });
+      inp.addEventListener('input', () => {
+        const v = inp.value.trim(), other = who === 'p1' ? 'p2' : 'p1';
+        // the reserved name needs the owner key, and only one player may have it
+        if (S.isReserved(v) && !(S.owner.ok && !S.isReserved(P[other].name))) { askOwner(who, inp, v); return; }
+        P[who].name = v || (who === 'p1' ? 'SOL' : 'NOX'); S.saveProfile();
+      });
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); e.stopPropagation(); });
       c.appendChild(inp);
       if (who === 'p2' && m.id !== 'duel') {
@@ -356,30 +364,163 @@ function join2() {
   P.p2Joined = true; if (S.mode(P.mode).party && P.teamSize < 2) P.teamSize = 2;
   S.saveProfile(); S.unlockAudio(); S.sfx.join(); refresh();
 }
+// ----------------------------------------------------------------------
+//  skin portraits: rendered a few per frame so opening the locker never stalls
+// ----------------------------------------------------------------------
+const thumbQ = [];
+function thumbInto(cv, id, size) {
+  const sk = S.skin(id);
+  if (!S.gl() || S.skinThumbCached(id)) { S.skinThumb(cv, sk, size); return; }
+  S.skinSwatch(cv, sk, size); thumbQ.push({ cv, id, size });
+}
+function pumpThumbs() {
+  for (let n = 0; n < 3 && thumbQ.length; n++) { const q = thumbQ.shift(); if (q.cv.isConnected) S.skinThumb(q.cv, S.skin(q.id), q.size); else if (!S.skinThumbCached(q.id)) S.skinThumbImage(S.skin(q.id)); }
+}
+const gooIcon = '<i class="goo-ico" aria-hidden="true"></i>';
+function updateGoo() { $('gooAmt').textContent = S.fmtGoo(P.goo); const l = $('lockerGoo'); if (l) l.textContent = S.fmtGoo(P.goo); }
+const passTier = id => { const i = S.MOLT.tiers.findIndex(t => t.some(r => r && r.skin === id)); return i < 0 ? null : { tier: i + 1, plus: S.MOLT.tiers[i][1] && S.MOLT.tiers[i][1].skin === id }; };
+
+// ----------------------------------------------------------------------
+//  locker: equip what you own, buy the rest with Goo, try anything on
+// ----------------------------------------------------------------------
+let lockerFilter = 'all', toast = '';
+const FILTERS = [{ label: 'All', value: 'all' }, { label: 'Owned', value: 'owned' }, { label: 'Shop', value: 'shop' }, { label: 'Molt', value: 'molt' }];
+function pickSkin(id) {
+  const w = lockerFor ? 'p2' : 'p1'; S.unlockAudio(); toast = '';
+  if (S.owns(id)) { P[w].skin = id; preview = null; S.saveProfile(); S.sfx.select(); if (partyBots.some(pb => pb.skin === id)) regenBots(); }
+  else { preview = preview === id ? null : id; S.sfx.click(); }
+  refresh();
+  const slot = lockerFor && W3 ? 1 : 0; joinBounce[slot] = 1;
+}
 function renderLocker() {
   const sf = $('segLockerFor');
   const opts = [{ label: P.p1.name || 'SOL', value: 0 }]; if (P.p2Joined) opts.push({ label: P.p2.name || 'NOX', value: 1 });
   if (!P.p2Joined) lockerFor = 0;
-  seg(sf, opts, lockerFor, v => { lockerFor = v; renderLocker(); });
+  seg(sf, opts, lockerFor, v => { lockerFor = v; preview = null; refresh(); });
   const who = lockerFor ? 'p2' : 'p1';
-  $('lockerNote').textContent = `Every skin is unlocked. Equipped for ${P[who].name || (who === 'p1' ? 'SOL' : 'NOX')}: ${S.skin(P[who].skin).name}.`;
-  const grid = $('skinGrid');
-  if (!grid.children.length) {
-    for (const sk of S.SKINS) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'skin'; b.dataset.skin = sk.id;
-      b.style.setProperty('--rc', S.RARITY[sk.rarity].col);
-      const cv = document.createElement('canvas'); S.skinSwatch(cv, sk, 64); b.appendChild(cv);
-      b.insertAdjacentHTML('beforeend', `<b>${sk.name}</b><small>${S.RARITY[sk.rarity].name}</small>`);
-      b.addEventListener('click', () => {
-        const w = lockerFor ? 'p2' : 'p1'; P[w].skin = sk.id; S.saveProfile(); S.unlockAudio(); S.sfx.select();
-        if (partyBots.some(pb => pb.skin === sk.id)) regenBots();
-        refresh();
-        const slot = lockerFor && W3 ? 1 : 0; joinBounce[slot] = 1;
-      });
-      grid.appendChild(b);
-    }
+  updateGoo();
+  // daily deals
+  const row = $('dealRow'); row.innerHTML = '';
+  for (const d of S.dailyDeals()) {
+    const sk = S.skin(d.id), pr = S.price(d.id), own = S.owns(d.id);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'deal' + (preview === d.id ? ' sel' : '') + (own ? ' owned' : ''); b.style.setProperty('--rc', S.RARITY[sk.rarity].col);
+    const cv = document.createElement('canvas'); thumbInto(cv, d.id, 56); b.appendChild(cv);
+    const tx = document.createElement('div'); tx.innerHTML = `<b></b><small>${S.RARITY[sk.rarity].name}</small><span class="price">${own ? 'Owned' : `${gooIcon}${S.fmtGoo(pr.now)} <s>${S.fmtGoo(pr.full)}</s>`}</span>`;
+    tx.querySelector('b').textContent = sk.name; b.appendChild(tx);
+    if (!own) b.insertAdjacentHTML('beforeend', `<em>−${Math.round(d.off * 100)}%</em>`);
+    b.addEventListener('click', () => pickSkin(d.id)); row.appendChild(b);
   }
-  for (const b of grid.children) b.classList.toggle('on', b.dataset.skin === P[who].skin);
+  const ms = S.nextDealIn(); $('dealTimer').textContent = `New deals in ${Math.floor(ms / 3600000)}h ${Math.floor(ms / 60000) % 60}m`;
+  seg($('segLockerFilter'), FILTERS, lockerFilter, v => { lockerFilter = v; renderLocker(); });
+  // the grid
+  const grid = $('skinGrid'); grid.innerHTML = '';
+  const list = S.SKINS.filter(s => lockerFilter === 'all' || (lockerFilter === 'owned' ? S.owns(s.id) : lockerFilter === 'shop' ? !s.pass && !S.owns(s.id) : !!s.pass));
+  if (!list.length) grid.innerHTML = `<p class="note">${lockerFilter === 'shop' ? 'You own every skin in the shop.' : 'Nothing here yet.'}</p>`;
+  for (const sk of list) {
+    const own = S.owns(sk.id), on = P[who].skin === sk.id, pt = sk.pass ? passTier(sk.id) : null, pr = S.price(sk.id);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'skin' + (on ? ' on' : '') + (preview === sk.id ? ' sel' : '') + (own ? '' : ' locked'); b.dataset.skin = sk.id;
+    b.style.setProperty('--rc', S.RARITY[sk.rarity].col);
+    const cv = document.createElement('canvas'); thumbInto(cv, sk.id, 72); b.appendChild(cv);
+    const nm = document.createElement('b'); nm.textContent = sk.name; b.appendChild(nm);
+    const sub = own ? (on ? 'Equipped' : S.RARITY[sk.rarity].name) : pt ? `Molt tier ${pt.tier}${pt.plus ? ' +' : ''}` : '';
+    b.insertAdjacentHTML('beforeend', own || pt ? `<small>${sub}</small>` : `<span class="price">${gooIcon}${S.fmtGoo(pr.now)}${pr.deal ? ` <s>${S.fmtGoo(pr.full)}</s>` : ''}</span>`);
+    b.setAttribute('aria-label', `${sk.name}, ${S.RARITY[sk.rarity].name}. ${own ? (on ? 'Equipped' : 'Owned, click to equip') : pt ? 'Reward in The Molt, tier ' + pt.tier : 'Costs ' + pr.now + ' Goo, click to try it on'}`);
+    b.addEventListener('click', () => pickSkin(sk.id)); grid.appendChild(b);
+  }
+  // titles
+  $('titleNow').textContent = P[who].title || 'Rookie';
+  seg($('segTitle'), P.titles.map(t => ({ label: t, value: t })), P[who].title || 'Rookie', v => { P[who].title = v; S.saveProfile(); S.sfx.select(); refresh(); });
+  // the try-on and buy bar
+  const bar = $('buyBar');
+  if (!preview || S.owns(preview)) { bar.hidden = !toast; bar.innerHTML = toast ? `<p class="toast">${toast}</p>` : ''; return; }
+  const sk = S.skin(preview), pt = sk.pass ? passTier(sk.id) : null, pr = S.price(sk.id);
+  bar.hidden = false; bar.innerHTML = '';
+  const cv = document.createElement('canvas'); thumbInto(cv, sk.id, 48); bar.appendChild(cv);
+  const tx = document.createElement('div'); tx.innerHTML = `<b></b><small>Trying on · ${S.RARITY[sk.rarity].name}</small>`; tx.querySelector('b').textContent = sk.name; bar.appendChild(tx);
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
+  if (pt) {
+    btn.textContent = `The Molt, tier ${pt.tier}${pt.plus ? ' (Molt+)' : ''}`;
+    btn.addEventListener('click', () => { S.sfx.click(); setTab('molt'); });
+  } else {
+    const short = pr.now - P.goo;
+    btn.innerHTML = short > 0 ? `Need ${S.fmtGoo(short)} more Goo` : `Buy ${gooIcon}${S.fmtGoo(pr.now)}`;
+    btn.disabled = short > 0;
+    btn.addEventListener('click', () => {
+      const res = S.buySkin(sk.id);
+      if (res.ok) { const w = lockerFor ? 'p2' : 'p1'; P[w].skin = sk.id; preview = null; toast = `${sk.name} is yours and equipped`; S.saveProfile(); S.sfx.gun(); joinBounce[lockerFor && W3 ? 1 : 0] = 1; refresh(); }
+      else { toast = res.why; S.sfx.dry ? S.sfx.dry() : S.sfx.click(); renderLocker(); }
+    });
+  }
+  bar.appendChild(btn);
+}
+
+// ----------------------------------------------------------------------
+//  The Molt
+// ----------------------------------------------------------------------
+function rewardChip(rw, cls) {
+  const d = document.createElement('div'); d.className = 'rw ' + cls;
+  if (!rw) { d.classList.add('empty'); return d; }
+  if (rw.skin) { const cv = document.createElement('canvas'); thumbInto(cv, rw.skin, 34); d.appendChild(cv); const b = document.createElement('span'); b.textContent = S.skin(rw.skin).name; d.appendChild(b); d.style.setProperty('--rc', S.RARITY[S.skin(rw.skin).rarity].col); d.classList.add('skinrw'); }
+  else if (rw.goo) d.innerHTML = `${gooIcon}<span>${S.fmtGoo(rw.goo)} Goo</span>`;
+  else if (rw.title) { const b = document.createElement('span'); b.textContent = `“${rw.title}”`; d.innerHTML = '<small>Title</small>'; d.appendChild(b); }
+  return d;
+}
+function renderMolt() {
+  const M = S.MOLT, m = P.molt, tier = S.moltTier(), maxed = tier >= M.max;
+  $('moltSeason').textContent = M.season;
+  const into = m.xp - (tier - 1) * M.tierXP, pct = maxed ? 100 : Math.min(100, into / M.tierXP * 100);
+  const top = $('moltTop'); top.innerHTML = `
+    <div class="tier-badge"><small>Tier</small><b>${tier}</b><small>of ${M.max}</small></div>
+    <div class="xp"><div class="xpbar"><i style="width:${pct.toFixed(1)}%"></i></div><small>${maxed ? 'Season complete. Every reward is yours.' : `${S.fmtGoo(into)} / ${S.fmtGoo(M.tierXP)} XP to tier ${tier + 1}`}</small></div>`;
+  const plus = document.createElement('div'); plus.className = 'plus-box' + (m.plus ? ' on' : '');
+  if (m.plus) plus.innerHTML = '<b>Molt+ is active</b><small>You get both tracks. New tiers pay out the moment you reach them.</small>';
+  else {
+    plus.innerHTML = `<div><b>Molt+</b><small>Unlock the second track: ${S.MOLT.tiers.filter(x => x[1] && x[1].skin).length} exclusive skins, including the Mythic Singularity, ${S.MOLT.tiers.filter(x => x[1] && x[1].title).length} titles and ${S.fmtGoo(S.moltPlusGoo)} Goo. Rewards for tiers you've already reached arrive at once.</small></div>`;
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn';
+    const short = M.plusCost - P.goo; btn.innerHTML = short > 0 ? `Need ${S.fmtGoo(short)} more Goo` : `Unlock ${gooIcon}${S.fmtGoo(M.plusCost)}`; btn.disabled = short > 0;
+    btn.addEventListener('click', () => { const r = S.buyMoltPlus(); if (r.ok) { S.sfx.victory(); renderMolt(); updateGoo(); } });
+    plus.appendChild(btn);
+  }
+  top.appendChild(plus);
+  const tr = $('moltTrack'); tr.innerHTML = '<li class="thead"><span></span><span>Free</span><span>Molt+</span></li>';
+  M.tiers.forEach(([fr, pl], i) => {
+    const t = i + 1, li = document.createElement('li'); li.className = 'trow' + (t <= tier ? ' got' : '') + (t === tier ? ' now' : '');
+    const n = document.createElement('span'); n.className = 'tnum'; n.textContent = t; li.appendChild(n);
+    li.appendChild(rewardChip(fr, 'f' + (t <= tier && fr ? ' have' : '')));
+    li.appendChild(rewardChip(pl, 'p' + (m.plus && t <= tier && pl ? ' have' : '') + (!m.plus && pl ? ' lock' : '')));
+    tr.appendChild(li);
+  });
+  const now = tr.querySelector('.now'), panel = tr.closest('.lb-panel');
+  // keep the current tier in view, but leave the top of the panel alone for early tiers
+  if (now && panel) requestAnimationFrame(() => { const y = now.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop; panel.scrollTop = tier > 3 ? Math.max(0, y - panel.clientHeight * 0.5) : 0; });
+}
+
+// ----------------------------------------------------------------------
+//  the reserved name
+// ----------------------------------------------------------------------
+let ownerAsk = null;
+function askOwner(who, inp, want) {
+  const other = who === 'p1' ? 'p2' : 'p1';
+  ownerAsk = { who, inp, want };
+  const taken = S.owner.ok && S.isReserved(P[other].name);
+  $('opText').textContent = taken ? 'Only one player can use this name, and the other player already has it.'
+    : 'This name belongs to one player. To use it on this device, enter the owner key.';
+  $('opKeyWrap').hidden = taken; $('opUnlock').hidden = taken; $('opErr').hidden = true; $('opKey').value = '';
+  $('ownerPrompt').hidden = false; if (!taken) setTimeout(() => $('opKey').focus(), 30);
+}
+function closeOwner(keep) {
+  const a = ownerAsk; ownerAsk = null; $('ownerPrompt').hidden = true;
+  if (!a) return;
+  if (keep) { P[a.who].name = a.want; S.saveProfile(); }
+  a.inp.value = P[a.who].name; refresh();
+}
+async function tryOwner() {
+  if (!ownerAsk) return;
+  $('opUnlock').disabled = true;
+  const ok = await S.unlockOwner($('opKey').value);
+  $('opUnlock').disabled = false;
+  if (ok) { S.sfx.victory(); closeOwner(true); }
+  else { $('opErr').hidden = false; $('opErr').textContent = 'That key does not match.'; S.sfx.click(); }
 }
 // key mapping: click a key, press the new one
 let listening = null;
@@ -412,11 +553,14 @@ addEventListener('keydown', e => {
   S.sfx.click(); renderKeys(); refresh();
 }, true);
 function setTab(t) {
+  if (t !== 'locker') { preview = null; toast = ''; }
   tab = t; listening = null;
   for (const b of document.querySelectorAll('.lb-tab')) b.classList.toggle('on', b.dataset.tab === t);
   for (const p of document.querySelectorAll('.lb-panel')) p.hidden = p.dataset.pane !== t;
   if (t === 'locker') renderLocker();
   if (t === 'how') renderKeys();
+  if (t === 'molt') renderMolt();
+  syncBlobs(); renderParty();
 }
 function openModes() {
   const grid = $('modeGrid'); grid.innerHTML = '';
@@ -479,8 +623,8 @@ function wireOnline() {
 // ----------------------------------------------------------------------
 function launchCfg() {
   const m = S.mode(P.mode); const mem = partyMembers();
-  const humans = mem.filter(x => x.kind === 'p1' || x.kind === 'p2').map(x => ({ name: x.name, skin: x.skin, idx: x.kind === 'p1' ? 0 : 1 }));
-  const remotes = netHost() && m.app === 'royale' ? NET.list().map(x => ({ name: x.name, skin: x.skin, netId: x.id })) : [];
+  const humans = mem.filter(x => x.kind === 'p1' || x.kind === 'p2').map(x => ({ name: x.name, skin: P[x.kind].skin, idx: x.kind === 'p1' ? 0 : 1, owner: S.isOwnerName(x.name) }));
+  const remotes = netHost() && m.app === 'royale' ? NET.list().map(x => ({ name: x.name, skin: x.skin, netId: x.id, owner: !!x.owner })) : [];
   return { mode: m.id, teamSize: m.party ? Math.max(P.teamSize, humans.length) : (m.fixedParty || 1), skill: P.bots, humans, remotes, net: remotes.length ? 'host' : null,
     partyBots: mem.filter(x => x.kind === 'bot').map(x => ({ name: x.name, skin: x.skin })), players: m.id === 'hide' ? Math.max(P.hidePlayers, humans.length + 1) : m.players, seeker: P.seeker };
 }
@@ -524,6 +668,12 @@ function wire() {
   $('closeModes').addEventListener('click', () => { $('modeSelect').hidden = true; });
   $('modeSelect').addEventListener('click', e => { if (e.target.id === 'modeSelect') $('modeSelect').hidden = true; });
   $('playBtn').addEventListener('click', play);
+  $('lbGoo').addEventListener('click', () => { S.unlockAudio(); S.sfx.click(); setTab('locker'); });
+  $('opUnlock').addEventListener('click', tryOwner);
+  $('opCancel').addEventListener('click', () => closeOwner(false));
+  $('opKey').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') tryOwner(); else if (e.key === 'Escape') closeOwner(false); });
+  S.onWallet(() => { updateGoo(); if (S.current === 'lobby') { if (tab === 'locker') renderLocker(); if (tab === 'molt') renderMolt(); } });
+  S.lobbyRefresh = refresh;
   $('lbSound').addEventListener('click', () => { S.unlockAudio(); S.setMuted(!S.muted); });
   $('matchmaking').addEventListener('click', cancelMM);
   wireOnline();
@@ -539,6 +689,7 @@ S.apps.lobby = {
   exit() { cancelMM(); $('modeSelect').hidden = true; const g = S.ui; if (g) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); } },
   onResize() { if (S.current === 'lobby') { drawArt($('modeArt'), S.mode(P.mode).id); } },
   onKey(code) {
+    if (!$('ownerPrompt').hidden) { if (code === 'Escape') closeOwner(false); return; }
     if (code === 'Escape') { if (!$('matchmaking').hidden) cancelMM(); else if (!$('modeSelect').hidden) $('modeSelect').hidden = true; else if (tab !== 'play') setTab('play'); return; }
     if (code === 'Enter' || code === 'NumpadEnter') { play(); return; }
     if (S.BIND[1].fire.includes(code) && !P.p2Joined && S.mode(P.mode).id !== 'duel') { join2(); return; }
@@ -550,6 +701,7 @@ S.apps.lobby = {
     if (S.padTapped[0].has(9) || S.padTapped[0].has(0)) play();
     if (S.padTapped[1].has(0) || S.padTapped[1].has(9)) { if (!P.p2Joined) join2(); else play(); }
     if (navigator.getGamepads && Array.from(navigator.getGamepads()).filter(Boolean).length >= 2 && !P.p2Joined && S.padTapped[1].size) join2();
+    pumpThumbs();
     if (W3) frame3D(dt, t0); else frame2D();
   },
 };

@@ -323,12 +323,94 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
   .lb-logo { font-size: 17px; }
   .lb-tabs { padding: 3px; }
   .lb-tab { padding: 6px 9px; font-size: 10px; letter-spacing: .04em; }
-  .lb-tools { margin-left: 0; width: 100%; justify-content: flex-end; position: absolute; right: max(16px, var(--safe-r)); top: calc(var(--safe-t) + 54px); width: auto; }
+  .lb-tools { margin-left: 0; justify-content: flex-end; position: absolute; right: max(16px, var(--safe-r)); top: calc(var(--safe-t) + 11px); width: auto; gap: 6px; }
   .lb-tools .chip { padding: 5px 9px; font-size: 10px; }
   .lb-long { display: none; }
   .mode-art { display: none; }
   .pcard { min-width: 130px; padding: 7px 10px 7px 7px; }
   .pcard canvas { width: 32px; height: 32px; }
+}
+/* Goo, the shop and The Molt */
+.goo-ico { display: inline-block; width: .78em; height: .78em; margin: 0 .32em 0 .1em; vertical-align: -.05em; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+  background: radial-gradient(circle at 35% 35%, #d8fff0, #4fe0a8 45%, #1d9a6c); box-shadow: 0 0 8px rgba(79,224,168,.55); }
+.goo-chip { display: inline-flex; align-items: center; font-family: var(--f-mono); font-size: 13px; letter-spacing: .02em; border-color: color-mix(in srgb, #4fe0a8 45%, var(--line)); }
+.wallet { display: grid; gap: 2px; }
+.goo-big { font: 900 22px var(--f-display); display: flex; align-items: center; gap: 2px; }
+.goo-big b { font-family: var(--f-mono); }
+.wallet small, .deals-head small { color: var(--muted); font-size: 12px; }
+.deals { display: grid; gap: 8px; }
+.deals-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.deals-head h3 { margin: 0; font: 900 14px var(--f-display); letter-spacing: .06em; text-transform: uppercase; }
+.deal-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.deal { position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; border: 2px solid transparent; cursor: pointer; color: var(--text); text-align: center;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 34%, transparent), color-mix(in srgb, var(--rc) 8%, transparent)); }
+.deal canvas { width: 56px; height: 56px; }
+.deal b { font: 800 11.5px var(--f-display); line-height: 1.15; display: block; }
+.deal small { font: 700 9.5px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--rc); display: block; }
+.deal em { position: absolute; top: 6px; right: 6px; font: 800 10px var(--f-mono); font-style: normal; color: #1a0f00; background: var(--sol); border-radius: 6px; padding: 2px 5px; }
+.deal.sel, .skin.sel { border-color: var(--core); box-shadow: 0 0 0 2px color-mix(in srgb, var(--core) 35%, transparent); }
+.deal.owned { opacity: .6; }
+.price { font: 700 11.5px var(--f-mono); color: var(--text); display: inline-flex; align-items: center; gap: 1px; white-space: nowrap; }
+.price s { color: var(--muted); font-weight: 500; margin-left: 4px; }
+.skin { color: var(--text); }
+.skin canvas { width: 72px; height: 72px; }
+.skin.locked canvas { filter: saturate(.85); }
+.title-seg button { flex: 0 1 auto; font-size: 12px; }
+.buybar { position: sticky; bottom: -16px; margin: 0 -16px -16px; padding: 12px 16px; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
+  background: var(--panel-solid); border-top: 1px solid var(--line); border-radius: 0 0 18px 18px; }
+.buybar canvas { width: 48px; height: 48px; }
+.buybar b { font: 800 15px var(--f-display); display: block; }
+.buybar small { color: var(--muted); font-size: 12px; }
+.buybar .btn { white-space: nowrap; display: inline-flex; align-items: center; }
+.buybar .btn:disabled { opacity: .55; cursor: default; }
+.buybar .toast { grid-column: 1 / -1; margin: 0; font: 700 13px var(--f-body); color: var(--ally); }
+.molt-top { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; }
+.tier-badge { display: grid; justify-items: center; line-height: 1; padding: 10px 14px; border-radius: 14px; background: linear-gradient(160deg, #7a5cff, #ff4fd8); color: #fff; }
+.tier-badge b { font: 900 34px var(--f-display); }
+.tier-badge small { font: 700 10px var(--f-body); letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.xp { display: grid; gap: 6px; }
+.xp small { color: var(--muted); font-size: 12px; font-family: var(--f-mono); }
+.xpbar { height: 12px; border-radius: 99px; background: var(--ground); border: 1px solid var(--line); overflow: hidden; }
+.xpbar i { display: block; height: 100%; background: linear-gradient(90deg, #4fe0a8, #7a5cff, #ff4fd8); border-radius: 99px; }
+.plus-box { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 12px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, #ff4fd8 50%, var(--line)); background: linear-gradient(120deg, color-mix(in srgb, #ff4fd8 16%, transparent), color-mix(in srgb, #7a5cff 12%, transparent)); }
+.plus-box b { font: 900 16px var(--f-display); display: block; }
+.plus-box small { color: var(--muted); font-size: 12.5px; line-height: 1.4; display: block; }
+.plus-box.on { grid-template-columns: 1fr; }
+.plus-box .btn { white-space: nowrap; display: inline-flex; align-items: center; }
+.plus-box .btn:disabled { opacity: .55; cursor: default; }
+.molt-track { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.molt-track li { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 6px; align-items: stretch; }
+.molt-track .thead span { font: 700 11px var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.molt-track .thead span:last-child { color: #ff8ae6; }
+.tnum { display: grid; place-items: center; font: 900 15px var(--f-display); color: var(--muted); border-radius: 10px; background: var(--ground); }
+.trow.got .tnum { color: var(--ground); background: var(--text); }
+.trow.now .tnum { background: linear-gradient(160deg, #7a5cff, #ff4fd8); color: #fff; }
+.rw { min-height: 46px; display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 10px; background: var(--ground); border: 1px solid var(--line); font: 700 12px var(--f-body); overflow: hidden; }
+.rw canvas { width: 34px; height: 34px; flex: 0 0 auto; }
+.rw span { line-height: 1.2; }
+.rw small { font: 700 9.5px var(--f-body); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.rw.skinrw { background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 28%, var(--ground)), var(--ground)); }
+.rw.p { border-color: color-mix(in srgb, #ff4fd8 35%, var(--line)); }
+.rw.have { border-color: var(--ally); }
+.rw.have::after { content: '✓'; margin-left: auto; color: var(--ally); font-weight: 900; }
+.rw.lock { opacity: .55; }
+.rw.lock::after { content: '🔒'; margin-left: auto; font-size: 11px; }
+.rw.empty { background: transparent; border-style: dashed; opacity: .35; }
+.rewards { display: flex; flex-wrap: wrap; gap: 6px; }
+.rewards:empty { display: none; }
+.rw-chip { display: inline-flex; align-items: center; font: 700 12.5px var(--f-body); padding: 6px 10px; border-radius: 99px; background: var(--ground); border: 1px solid var(--line); color: var(--text); }
+.rw-chip.goo { border-color: color-mix(in srgb, #4fe0a8 55%, var(--line)); }
+.rw-chip.up { border-color: #ff4fd8; color: #ffb3f0; }
+.rw-chip.new { border-color: var(--sol); color: var(--sol); }
+.key-in { width: 100%; box-sizing: border-box; font: 600 15px var(--f-mono); color: var(--text); background: var(--ground); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+.key-in:focus { outline: none; border-color: var(--core); }
+.op-err { margin: 0; color: var(--danger); font: 700 13px var(--f-body); }
+@media (max-width: 480px) {
+  .deal canvas { width: 44px; height: 44px; }
+  .skin canvas { width: 60px; height: 60px; }
+  .goo-chip { font-size: 11px; }
+  .buybar { margin: 0 -12px -12px; bottom: -12px; padding: 10px 12px; }
 }
 </style>
 </head>
@@ -343,9 +425,11 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
       <button class="lb-tab on" data-tab="play" type="button">Play</button>
       <button class="lb-tab" data-tab="online" type="button">Online<i class="on-dot" id="onDot" hidden></i></button>
       <button class="lb-tab" data-tab="locker" type="button">Locker</button>
+      <button class="lb-tab" data-tab="molt" type="button">Molt</button>
       <button class="lb-tab" data-tab="how" type="button">How<span class="lb-long"> to play</span></button>
     </nav>
     <div class="lb-tools">
+      <button id="lbGoo" class="chip goo-chip" type="button" aria-label="Goo, open the locker"><i class="goo-ico" aria-hidden="true"></i><span id="gooAmt">0</span></button>
       <button id="lbSound" class="chip" type="button">Sound on</button>
       <button id="lbFull" class="chip touch-only fs-btn" type="button">Fullscreen</button>
     </div>
@@ -412,8 +496,18 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
     </aside>
     <aside class="lb-panel" data-pane="locker" hidden>
       <div class="ov-head"><h2>Locker</h2><div class="seg" id="segLockerFor"></div></div>
-      <p class="eyebrow" id="lockerNote">Every skin is unlocked. Pick one and it's yours.</p>
+      <div class="wallet"><span class="goo-big"><i class="goo-ico" aria-hidden="true"></i><b id="lockerGoo">0</b> Goo</span><small>Earn Goo every match. Wins, pops and time alive pay more. Click any skin to try it on.</small></div>
+      <section class="deals"><div class="deals-head"><h3>Daily deals</h3><small id="dealTimer"></small></div><div class="deal-row" id="dealRow"></div></section>
+      <div class="seg" id="segLockerFilter"></div>
       <div class="skin-grid" id="skinGrid"></div>
+      <div class="field"><label>Title <b id="titleNow"></b></label><div class="seg title-seg" id="segTitle"></div></div>
+      <div class="buybar" id="buyBar" hidden></div>
+    </aside>
+    <aside class="lb-panel" data-pane="molt" hidden>
+      <div class="ov-head"><h2>The Molt</h2><span class="eyebrow" id="moltSeason"></span></div>
+      <div class="molt-top" id="moltTop"></div>
+      <p class="note">Every match earns Molt XP, in any mode. The free track is for everyone; Molt+ adds a second track and costs Goo, not money.</p>
+      <ol class="molt-track" id="moltTrack"></ol>
     </aside>
     <aside class="lb-panel wide" data-pane="how" hidden>
       <h2>How to play</h2>
@@ -467,6 +561,16 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
   </div>
 </div>
 
+<div id="ownerPrompt" class="ov" hidden>
+  <div class="ov-card" style="width:min(460px,100%)">
+    <h2>Reserved name</h2>
+    <p class="note" id="opText">This name belongs to one player.</p>
+    <div id="opKeyWrap"><input id="opKey" class="key-in" type="password" autocomplete="off" spellcheck="false" placeholder="Owner key" aria-label="Owner key"></div>
+    <p class="op-err" id="opErr" hidden></p>
+    <div class="go"><button class="btn" id="opUnlock" type="button">Unlock</button><button class="btn ghost" id="opCancel" type="button">Cancel</button></div>
+  </div>
+</div>
+
 <div id="mResults" class="ov" hidden>
   <div class="ov-card" style="width:min(620px,100%)">
     <div>
@@ -474,6 +578,7 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
       <p class="res-place" id="resPlace">#1</p>
       <h2 class="res-title" id="resTitle">Last blob standing</h2>
     </div>
+    <div class="rewards" id="resReward" hidden></div>
     <table class="stats"><tbody id="resBody"></tbody></table>
     <div class="go">
       <button class="btn" id="resAgain" type="button">Play again</button>
@@ -582,6 +687,7 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
           <thead><tr><th></th><th class="c1">SOL</th><th class="c2">NOX</th></tr></thead>
           <tbody id="statBody"></tbody>
         </table>
+        <div class="rewards" id="overReward"></div>
         <div class="go">
           <button class="btn" id="againBtn" type="button">Rematch</button>
           <button class="btn ghost" id="menuBtn" type="button">Title screen</button>
@@ -595,6 +701,7 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/core.js"></script>
+<script src="js/progress.js"></script>
 <script src="js/duel.js"></script>
 <script src="js/net.js"></script>
 <script src="js/lobby.js"></script>

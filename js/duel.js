@@ -1574,6 +1574,8 @@ function endMatch() {
     ['Dash rams', s => s.rams],
   ];
   $('statBody').innerHTML = rows.map(([n, f]) => `<tr><td>${n}</td><td>${f(matchStats[0])}</td><td>${f(matchStats[1])}</td></tr>`).join('');
+  const rw = window.SHED.award && window.SHED.award({ flat: 40 + 10 * Math.max(scores[0], scores[1]) });
+  if (rw && $('overReward')) $('overReward').innerHTML = window.SHED.rewardHTML(rw);
   ready[0] = ready[1] = false;
   showOverlay('over');
 }

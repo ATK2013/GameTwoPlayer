@@ -46,7 +46,6 @@ const PREF_RANGE = { pebbler: 300, spray: 280, scatter: 130, lance: 560, lobber:
 const NOVA_RATE = 0.005;
 const MYTH = 4; // rarity index of the Mythic
 // this player always spawns holding a Mythic
-const MYTHIC_NAME = 'BlAhhbleAnBoOk2013zzz';
 const isMyth = g => !!g && g.r === MYTH;
 // which Mythic the black hole throws out, by each one's drop chance
 function pickMythic() {
@@ -156,7 +155,9 @@ function buildRoster(cfg) {
     return players;
   }
   // people: the one or two players on this device, then anyone connected online
-  const people = [...(cfg.humans || []).slice(0, 2).map(h => ({ name: h.name, skin: h.skin, human: h.idx })), ...(cfg.remotes || []).map(r => ({ name: r.name, skin: r.skin, human: -1, netId: r.netId }))];
+  const people = [...(cfg.humans || []).slice(0, 2).map(h => ({ name: h.name, skin: h.skin, human: h.idx, owner: !!h.owner && S.isOwnerName(h.name) })), ...(cfg.remotes || []).map(r => ({ name: r.name, skin: r.skin, human: -1, netId: r.netId, owner: !!r.owner }))];
+  // the reserved name's perks belong to one verified player per match
+  let ownerSeen = false; for (const x of people) { if (x.owner && !ownerSeen) ownerSeen = true; else x.owner = false; }
   const locals = people.filter(x => x.human >= 0).length;
   const names = (cfg.otherNames || S.botNames(Math.max(20, cfg.players || 15))).filter(n => !people.some(x => x.name === n));
   const nextName = () => names.shift() || 'Blob';
@@ -196,7 +197,7 @@ function resetPlayer(p, x, z) {
   });
   if (M.startRarity != null) { p.guns[1] = { id: pickGun(), r: M.startRarity }; p.cur = 1; }
   if (M.respawn) { p.guns[1] = { id: pickGun(), r: 0 }; p.cur = 1; }
-  if (p.name === MYTHIC_NAME) {
+  if (p.owner) {
     const slot = p.guns[1] ? 2 : 1, id = pickMythic();
     p.guns[slot] = { id, r: MYTH, gift: true }; p.cur = slot;
     feed(`${p.name} spawned with the Mythic ${S.GUNS[id].name}`, S.RARITY[MYTH].col);
@@ -207,7 +208,7 @@ function start(cfg) {
   const M = MODE[cfg.mode] || MODE.royale;
   if (R) disposeScene();
   const net = S.net;
-  if (cfg.net === 'host') { cfg.remotes = net ? net.list().map(x => ({ name: x.name, skin: x.skin, netId: x.id })) : []; if (!cfg.remotes.length) cfg.net = null; }
+  if (cfg.net === 'host') { cfg.remotes = net ? net.list().map(x => ({ name: x.name, skin: x.skin, netId: x.id, owner: !!x.owner })) : []; if (!cfg.remotes.length) cfg.net = null; }
   G = { cfg, mode: cfg.mode, M, t: 0, players: [], net: cfg.net === 'host' || cfg.net === 'client' ? cfg.net : null, fxq: [], feedq: [], lootq: [], lootN: 0, bullets: [], shards: [], loot: [], orbs: [], obstacles: [], pois: [], parts: [], feed: [], floats: [],
     grid: new Map(), hole: { x: 0, z: 0, r: M.h0 }, zone: null, zoneStart: 0, zoneTotal: 1, over: false, ending: 0, paused: false, teamScore: [0, 0], skill: SKILL[clamp(cfg.skill == null ? 1 : cfg.skill, 0, 2)],
     teamPlace: {}, aliveTeams: 0, comet: null, startTime: performance.now(), rainAcc: 0, holeEaten: 0, lootSpots: [] };
@@ -1206,10 +1207,19 @@ function showResults() {
     rows.push(['Placement', `${pl} of ${G.teamCount} ${G.teamSize > 1 ? 'parties' : 'players'}`]);
   }
   if (win) color = S.COL.sol;
+  // Goo and Molt XP for this device's players
+  if (!G.reward && S.award) {
+    const kills = hs.reduce((a, h) => a + (h.kills || 0), 0), survive = Math.max(...hs.map(h => h.survive || 0));
+    let pl = 1, of = 2;
+    if (G.mode === 'rumble') { pl = win ? 1 : 2; }
+    else if (G.mode === 'gorge') { pl = parseInt(place.slice(1), 10) || G.players.length; of = G.players.length; }
+    else { pl = parseInt(place.slice(1), 10) || G.teamCount; of = G.teamCount; }
+    G.reward = S.award({ place: pl, of, kills, win, survive });
+  }
   if (hs.length > 1) rows.push(['', hs.map(h => h.name).join(' · ')]);
   rows.push(['Pops', both(h => h.kills)], ['Damage dealt', both(h => Math.round(h.dmg))], ['Peak mass', both(h => Math.round(h.peak))], ['Mass fired', both(h => Math.round(h.shot))], ['Time alive', both(h => S.fmtTime(h.survive))]);
   const again = G.net === 'client' ? () => { $('resTitle').textContent = 'Waiting for the host to start the next match'; } : () => { S.resultsCard.hide(); start(G.cfg); };
-  S.resultsCard.show({ eyebrow: m.name + (G.net ? ' · online' : ''), place, title, color, rows, onAgain: again });
+  S.resultsCard.show({ eyebrow: m.name + (G.net ? ' · online' : ''), place, title, color, rows, onAgain: again, reward: G.reward });
   if (G.net === 'host') netEnd();
   if (win) S.sfx.victory(); else S.sfx.defeat();
 }
