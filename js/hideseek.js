@@ -524,7 +524,7 @@ const F = (w, s) => `${w} ${s}px Unbounded, sans-serif`, FB = (w, s) => `${w} ${
 function keyName(i, what) {
   if (S.touchOn) return { fire: 'SHOOT', swap: what === 'swap' ? '' : '', dash: 'RUN' }[what];
   if (S.pads[i]) return { fire: 'RT', swap: 'Y', dash: 'LB' }[what];
-  return i === 0 ? { fire: 'F', swap: 'R', dash: 'G' }[what] : { fire: '.', swap: ',', dash: '/' }[what];
+  return S.bindLabel(i, what);
 }
 function drawHUD() {
   const g = S.ui, v = S.view; if (!g) return;

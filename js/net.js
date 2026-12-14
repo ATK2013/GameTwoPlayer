@@ -154,7 +154,7 @@ function hostMsg(peer, m) {
     const old = N.inputs.get(peer.id); if (old && f(m.q) < old.seq && old.seq - f(m.q) < 1000) return; // late packet
     let mx = clamp1(f(m.mx)), mz = clamp1(f(m.mz)); const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
     N.inputs.set(peer.id, { mx, mz, a: Number.isFinite(m.a) ? m.a : null, ad: Number.isFinite(m.ad) ? Math.max(0, Math.min(3000, m.ad)) : null,
-      f: !!m.f, d: !!m.d, w: !!m.w, fn: f(m.fn), dn: f(m.dn), wn: f(m.wn), x: f(m.x), z: f(m.z), D: Math.max(300, Math.min(60000, f(m.D) || 900)), seq: f(m.q), at: performance.now() });
+      f: !!m.f, d: !!m.d, w: !!m.w, fn: f(m.fn), dn: f(m.dn), wn: f(m.wn), pn: f(m.pn), nn: f(m.nn), sn: f(m.sn), s: Math.max(0, Math.min(2, f(m.s) | 0)), x: f(m.x), z: f(m.z), D: Math.max(300, Math.min(60000, f(m.D) || 900)), seq: f(m.q), at: performance.now() });
   } else if (N.game && N.game.hostMsg) N.game.hostMsg(peer.id, m);
 }
 const clamp1 = v => Math.max(-1, Math.min(1, v));

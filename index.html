@@ -246,8 +246,16 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
 .skin.on { border-color: var(--text); }
 .skin:hover { border-color: var(--line); }
 .how-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.how-grid .ctl { background: var(--ground); }
+.how-grid .ctl { background: var(--ground); align-content: start; }
 .how-grid p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.keys-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.keys-head h3 { margin: 0; font: 900 15px var(--f-display); }
+.keys-head p { flex: 1 1 260px; }
+.keymap dl { grid-template-columns: 1fr auto; align-items: center; gap: 3px 10px; }
+.keybtn { font: 600 12px var(--f-mono); min-width: 46px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 3px 8px; cursor: pointer; text-align: center; }
+.keybtn:hover { border-color: var(--muted); }
+.keybtn.none { color: var(--muted); font-style: italic; }
+.keybtn.listen { background: var(--core); color: var(--ground); border-color: var(--core); }
 
 .on-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ally, #4fd8a5); margin-left: 6px; vertical-align: middle; }
 .on-status { margin: 0; color: var(--text); }
@@ -410,9 +418,10 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
     <aside class="lb-panel wide" data-pane="how" hidden>
       <h2>How to play</h2>
       <div class="how-grid">
-        <div class="ctl p1"><h4>SOL · keyboard</h4><dl><dt>Move</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd><dt>Shoot</dt><dd><kbd>F</kbd> or left mouse</dd><dt>Dash</dt><dd><kbd>G</kbd> or right mouse</dd><dt>Swap / pick up</dt><dd><kbd>R</kbd></dd><dt>Aim</dt><dd>Mouse, or the way you move</dd></dl></div>
-        <div class="ctl p2"><h4>Player 2 · keyboard</h4><dl><dt>Move</dt><dd><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></dd><dt>Shoot</dt><dd><kbd>.</kbd></dd><dt>Dash</dt><dd><kbd>/</kbd></dd><dt>Swap / pick up</dt><dd><kbd>,</kbd></dd><dt>Join</dt><dd>Press <kbd>.</kbd> in the lobby</dd></dl></div>
-        <div class="ctl"><h4>Gamepad and touch</h4><p>Gamepad: left stick moves, right stick aims, RT shoots, LB dashes, Y swaps. Touch: drag on your side to move, drag the SHOOT button to aim, tap DASH and SWAP. Two players on one phone get a split screen.</p></div>
+        <div class="keys-head kbd-only"><h3>Your keys</h3><p>Click a key, then press the new one. <kbd>Esc</kbd> cancels, <kbd>Backspace</kbd> clears it.</p><button class="btn ghost" id="keysReset" type="button">Reset keys</button></div>
+        <div class="ctl p1 keymap kbd-only" id="keysP1"></div>
+        <div class="ctl p2 keymap kbd-only" id="keysP2"></div>
+        <div class="ctl"><h4>Mouse, gamepad and touch</h4><p>Mouse: aim with the pointer, left button shoots, right button dashes, the wheel switches guns (or zooms the map while it's open). Gamepad: left stick moves, right stick aims, RT shoots, LB dashes, Y picks up, d-pad left and right switch guns, Back opens the map. Touch: drag on your side to move, drag SHOOT to aim, tap DASH and SWAP, and tap the minimap for the big map. Two players on one phone get a split screen.</p></div>
         <div class="ctl"><h4>Royale modes</h4><p>Ride the comet over the map and press shoot to drop. Every shot costs your own mass, and misses become loot. Guns change how your mass flies. Stay inside the safe zone and away from the supermassive black hole, which grows as the match goes on.</p></div>
         <div class="ctl"><h4>Hide &amp; Seek</h4><p>First person in a maze. The seeker waits while hiders run, then hunts with the only gun. Hiders sprint and drop decoys (swap key). The seeker can pulse to see hiders through walls (swap key). Solo players can click the view to use the mouse to look.</p></div>
         <div class="ctl"><h4>Classic Duel</h4><p>The original one-screen 1v1. Same controls, first to 3 rounds.</p></div>
