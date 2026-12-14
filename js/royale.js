@@ -23,7 +23,7 @@ function bigMode(R) {
     glideT: 12, glideSp: Math.round(1700 * k * 1.15), maxShards: 12000, food: 8000, feed: 60, big: true, poiGap: Math.round(R * 0.087), slingGap: Math.round(R / 60), firstZone: 0.3 };
 }
 const MODE = {
-  // the big one: 100 players on the largest map the engine can carry (see bigMode)
+  // the big one: 250 players on the largest map the engine can carry (see bigMode)
   royale: bigMode(BIG_R),
   bullet: { mapR: 1400, drop: true, zone: true, mass: 80, h0: 110, h1: 360, tm: 0.42, orbit: 13, loot: 55, pois: 5, startRarity: 2, dashMul: 0.5, speedMul: 1.12 },
   lance: { mapR: 1600, drop: true, zone: true, mass: 34, h0: 120, h1: 420, tm: 0.62, orbit: 18, loot: 45, pois: 6, only: 'lance', costMul: 0.6 },
@@ -148,7 +148,7 @@ function buildRoster(cfg) {
   const mk = (o) => { const p = Object.assign({ id: players.length, human: -1, team: 0, netId: null }, o); players.push(p); return p; };
   if (cfg.net === 'client') {
     // a joined player rebuilds the host's roster as sent
-    for (const r of (Array.isArray(cfg.roster) ? cfg.roster : []).slice(0, 120)) {
+    for (const r of (Array.isArray(cfg.roster) ? cfg.roster : []).slice(0, 300)) {
       const netId = Number.isFinite(r[4]) && r[4] >= 0 ? r[4] : null;
       mk({ name: S.cleanName(r[1], 'Blob'), skin: S.SKINS.some(k => k.id === r[2]) ? r[2] : 'mint', team: r[3] | 0, netId, human: netId != null && netId === cfg.you ? 0 : -1 });
     }
@@ -158,7 +158,7 @@ function buildRoster(cfg) {
   // people: the one or two players on this device, then anyone connected online
   const people = [...(cfg.humans || []).slice(0, 2).map(h => ({ name: h.name, skin: h.skin, human: h.idx })), ...(cfg.remotes || []).map(r => ({ name: r.name, skin: r.skin, human: -1, netId: r.netId }))];
   const locals = people.filter(x => x.human >= 0).length;
-  const names = (cfg.otherNames || S.botNames(20)).filter(n => !people.some(x => x.name === n));
+  const names = (cfg.otherNames || S.botNames(Math.max(20, cfg.players || 15))).filter(n => !people.some(x => x.name === n));
   const nextName = () => names.shift() || 'Blob';
   const bot = (team, nm, skin) => mk({ name: nm || nextName(), skin: skin || S.randomSkin(), team, human: -1 });
   const total = Math.max(cfg.players || 15, people.length + 1);
@@ -872,7 +872,7 @@ function updateOrbs(dt) {
     return true;
   });
 }
-// shards live in a coarse grid so 100 players and thousands of shards stay cheap
+// shards live in a coarse grid so 250 players and thousands of shards stay cheap
 const SC = 160;
 function buildShardGrid() {
   const g = new Map();

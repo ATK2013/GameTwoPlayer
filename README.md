@@ -1,6 +1,6 @@
 # SHED
 
-A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and eight modes, including a 100-player battle royale on a colossal map around a supermassive black hole that can explode, and a first-person hide and seek.
+A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and eight modes, including a 250-player battle royale on a colossal map around a supermassive black hole that can explode, and a first-person hide and seek.
 
 Open `index.html` in any modern browser. There's no build step and nothing to install. The scripts live in `js/`:
 
@@ -15,7 +15,7 @@ Open `index.html` in any modern browser. There's no build step and nothing to in
 
 Everything is rendered with WebGL ([three.js](https://threejs.org) r128 from cdnjs). The new modes need WebGL. Classic Duel falls back to 2D without it.
 
-**Players:** one or two people can play on the same device, on a shared keyboard, gamepads or one phone, and friends on other devices can join online (below). Bots fill every other slot, so "100 players" means the people in your game plus bots for the rest.
+**Players:** one or two people can play on the same device, on a shared keyboard, gamepads or one phone, and friends on other devices can join online (below). Bots fill every other slot, so "250 players" means the people in your game plus bots for the rest.
 
 ## The lobby
 
@@ -38,7 +38,7 @@ Open the **Online** tab. One person hosts and everyone else joins, up to 8 peopl
 
 | Mode | Players | What's different |
 |---|---|---|
-| **Battle Royale** | 100 | The biggest map the game can run: a radius of 90,000, about 43 times wider than the other royale modes, with 240 named landmarks. Ride a comet around it and press shoot to drop. About **11,000 slingshot** pads cover the map, one in the middle of every landmark and the rest about 1,500 apart everywhere else. Step on one and it flings you into another long glide, which is how you cross the map. Loot guns, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. A full match runs about 16 minutes. |
+| **Battle Royale** | 250 | The biggest map the game can run: a radius of 90,000, about 43 times wider than the other royale modes, with 240 named landmarks. Ride a comet around it and press shoot to drop. About **11,000 slingshot** pads cover the map, one in the middle of every landmark and the rest about 1,500 apart everywhere else. Step on one and it flings you into another long glide, which is how you cross the map. Loot guns, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. A full match runs about 16 minutes. |
 | **Bullet Royale** | 15 | The fast one: a smaller map, a zone that runs about 2.4× faster, more starting mass, and everyone lands with an Epic gun. Two to three minutes. |
 | **Lance Only** | 15 | Railguns only. Everyone starts light, so a couple of hits pop anyone. |
 | **Wandering Hole** | 15 | The black hole drifts across the map. Singularity guns are common. |
