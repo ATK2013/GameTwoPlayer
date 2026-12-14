@@ -22,12 +22,12 @@ Everything is rendered with WebGL ([three.js](https://threejs.org) r128 from cdn
 
 - **Play:** pick a mode, a party size (Solo, Duo, Trio, Squad, or up to 7) and bot skill (Chill, Normal, Sweaty). Your party stands on pedestals in front of a black hole. Bots fill the empty party slots.
 - **Player 2 joins** by pressing `.`, pressing `A` on a second gamepad, or tapping the Join card. Names are editable on the party cards.
-- **Locker:** 40 skins in five rarities (Common, Rare, Epic, Legendary, Mythic). You start with three; the rest are bought with Goo or earned in The Molt. Click any skin to try it on before you buy. Three skins are on sale each day (30 to 40% off, new deals at midnight UTC). Player 1 and Player 2 each pick their own skin and title.
+- **Locker:** 45 skins in five rarities (Common, Rare, Epic, Legendary, Mythic). You start with three; the rest are bought with Goo or earned in The Molt. Click any skin to try it on before you buy. Three skins are on sale each day (30 to 40% off, new deals at midnight UTC). Player 1 and Player 2 each pick their own skin and title.
 - **Molt:** the season's reward track (see below).
 
 ## Skins
 
-Every skin is a glossy jelly with a coloured rim light, its own painted pattern (tiger stripes, scales, circuits, plasma, nebulae, feathers, a rainbow and more) and coloured eyes on the fancier ones. Higher rarities add animated surfaces that pulse, flow or spin, particle auras (embers, snow, sparkles, orbiting stars, wisps, bubbles, confetti) and accessories: crowns, halos, wizard and party hats, cat ears, wings, a flame crown, a unicorn horn, Saturn rings, headphones, shades, a monocle and an accretion disk. The Mythic **Singularity** is a tiny black hole with its own glowing disk. Menus show real 3D portraits of each skin.
+Every skin is a glossy jelly with a coloured rim light, its own painted pattern (tiger stripes, scales, circuits, plasma, nebulae, feathers, a rainbow and more) and coloured eyes on the fancier ones. Higher rarities add animated surfaces that pulse, flow or spin, particle auras (embers, snow, sparkles, orbiting stars, wisps, bubbles, confetti) and accessories: crowns, halos, wizard and party hats, cat ears, wings, a flame crown, a unicorn horn, Saturn rings, headphones, shades, a monocle and an accretion disk. The Mythic skins have something alive on them: **Phoenix** has wings of flame, **Leviathan** has six swaying tentacles, **Aurora** wears curtains of northern light and a rim that cycles through colours, **Glitch** sheds stray pixels that blink around it, **Starforged** has a ring of orbiting crystals under a crown, and **The Singularity** is a tiny black hole with its own glowing disk. The first five are in the shop for 2,400 Goo (and can turn up in the daily deals); The Singularity comes from The Molt. Menus show real 3D portraits of each skin.
 
 ## Goo and The Molt
 
@@ -59,7 +59,7 @@ Open the **Online** tab. One person hosts and everyone else joins, up to 8 peopl
 
 | Mode | Players | What's different |
 |---|---|---|
-| **Battle Royale** | 250 | The biggest map the game can run: a radius of 90,000, about 43 times wider than the other royale modes, with 240 named landmarks. Ride a comet around it and press shoot to drop. About **11,000 slingshot** pads cover the map, one in the middle of every landmark and the rest about 1,500 apart everywhere else. Step on one and it flings you into another long glide, which is how you cross the map. Loot guns, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. A full match runs about 16 minutes. |
+| **Battle Royale** | 250 | The biggest map the game can run: a radius of 90,000, about 43 times wider than the other royale modes, with 240 named landmarks. Ride a comet around it and press shoot to drop. About **11,000 slingshot** pads cover the map, one in the middle of every landmark and the rest about 1,500 apart everywhere else. Step on one and it flings you into another long glide, which is how you cross the map. Crack open chests for guns, stay inside the shrinking zone, and keep away from the supermassive black hole in the middle, which grows all match and swallows anything that touches it. Last party standing wins. A full match runs about 16 minutes. |
 | **Bullet Royale** | 15 | The fast one: a smaller map, a zone that runs about 2.4× faster, more starting mass, and everyone lands with an Epic gun. Two to three minutes. |
 | **Lance Only** | 15 | Railguns only. Everyone starts light, so a couple of hits pop anyone. |
 | **Wandering Hole** | 15 | The black hole drifts across the map. Singularity guns are common. |
@@ -68,9 +68,29 @@ Open the **Online** tab. One person hosts and everyone else joins, up to 8 peopl
 | **Hide & Seek** | 4–8 | First person in a maze under a black hole sky. See below. |
 | **Classic Duel** | 2 | The original one-screen 1v1, described below. |
 
+### Chests, power-ups and climbing
+
+Most loot is now in **chests** instead of lying on the floor. Stand next to one and press the pick-up key (`R`) to burst it open: guns hop out around it, mass spills onto the ground, and sometimes you get a power-up. About a quarter of the loot is still loose guns.
+
+| Chest | Inside |
+|---|---|
+| Chest | One gun and a little mass. 30% chance of a power-up |
+| Golden chest | Two guns, at least one Epic or better, more mass, 70% chance of a power-up and a 2% chance of a Mythic. Common at landmarks |
+| Supply drop | Two guns, at least one Legendary, lots of mass, always a power-up and a 15% chance of a Mythic |
+
+**Supply drops** float down under a parachute every 45 to 55 seconds, with a beam of light marking where they will land. They usually come down near a player, they show on the minimap, and bots race for them too.
+
+**Power-ups** last 12 to 25 seconds and show above your guns: **Shield** soaks up 40 damage, **Haste** makes you faster and dash more often, **Magnet** pulls mass in from far away, and **Rapid fire** makes your guns cool down faster.
+
+**Climbing.** Walk into any big rock for a moment and you hop on top. From up there your shots sail over rocks and crystals and hit 15% harder, and blobs on the ground can't swallow you. Walk off the edge to drop down. Shots from below still reach you.
+
+**First person.** Press `V` (Player 2: `\`, gamepad: `R3`) to look out of your blob's eyes. `W`/`S` move forward and back and `A`/`D` turn; when playing alone, click the view to aim with the mouse and `A`/`D` strafe instead. The crosshair shows where shots go. Your choice is remembered. Touch screens keep the top-down view.
+
+**Match twists.** Every royale-style match has one twist, announced when it starts and shown under the minimap: Loot Frenzy (twice the chests, far more of them golden), Speed Demons, Glass Cannons (60% more damage), Restless Hole (five times the supernova chance), Supply Storm (supply drops three times as often), Power Surge (every chest has a power-up and they last longer), Heavyweights (double starting mass) or Mass Rain.
+
 ### Guns
 
-Shooting always costs your own mass, and misses turn into food, so every gun is a different way to spend yourself. You carry the Pebbler plus two found guns. Rarity (Common, Rare, Epic, Legendary) raises damage and lowers mass cost. Mythic is a fifth rarity that only the supernova drops, with one exception below.
+Shooting always costs your own mass, and misses turn into food, so every gun is a different way to spend yourself. You carry the Pebbler plus two found guns. Rarity (Common, Rare, Epic, Legendary) raises damage and lowers mass cost. Mythic is a fifth rarity that only the supernova, golden chests and supply drops give out, with one exception below.
 
 | Gun | How it works |
 |---|---|
@@ -121,6 +141,7 @@ One player is the seeker and carries the only gun. A bolt hits instantly and cat
 | Previous / next gun | `Q` / `E`, or the mouse wheel | `;` / `'` |
 | Jump to gun slot 1, 2 or 3 | `1` `2` `3` | not set |
 | Open the map | `Tab` | `Enter` |
+| First-person view (royale modes) | `V` | `\` |
 | Aim | Mouse, or the way you move, with aim assist | The way you move, with aim assist |
 
 **Change any key** in the lobby under How to play: click a key, then press the new one (`Esc` cancels, `Backspace` clears it). A key belongs to one action, so taking one moves it off whatever used it. The keys are saved on that device and work in every mode, Classic Duel included. Reset keys puts the defaults back.

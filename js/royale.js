@@ -53,6 +53,38 @@ function pickMythic() {
   for (const k of S.MYTHICS) { s -= S.GUNS[k].drop; if (s <= 0) return k; }
   return S.MYTHICS[0];
 }
+// loot chests: most floor loot is a closed box now, and what's inside is rolled when it opens
+const CHESTS = {
+  chest: { name: 'Chest', col: '#d9924a', trim: '#ffd9a0', guns: 1, boost: 0.1, min: 0, mass: 14, power: 0.3, myth: 0 },
+  gold: { name: 'Golden chest', col: '#ffc23d', trim: '#fff1b8', guns: 2, boost: 0.32, min: 2, mass: 28, power: 0.7, myth: 0.02 },
+  supply: { name: 'Supply drop', col: '#5ff0ff', trim: '#ffffff', guns: 2, boost: 0.5, min: 3, mass: 45, power: 1, myth: 0.15 },
+};
+const isChest = l => !!l && !!CHESTS[l.id];
+const lootName = l => isChest(l) ? CHESTS[l.id].name : `${S.RARITY[l.r].name} ${S.GUNS[l.id].name}`;
+const lootCol = l => isChest(l) ? CHESTS[l.id].col : S.RARITY[l.r].col;
+// power-ups come out of chests and last a little while
+const POWERS = {
+  shield: { name: 'Shield', col: '#7cc8ff', dur: 25, hp: 40 },
+  haste: { name: 'Haste', col: '#5ef0c8', dur: 15 },
+  magnet: { name: 'Magnet', col: '#ffc23d', dur: 25 },
+  rapid: { name: 'Rapid fire', col: '#ff7eb6', dur: 12 },
+};
+const POWER_IDS = Object.keys(POWERS);
+const hasPw = (p, id) => !!p.pw && p.pw.id === id;
+// one twist per match, chosen from the seed so everyone online gets the same one
+const MODS = [
+  { id: 'frenzy', name: 'Loot Frenzy', desc: 'Twice the chests, and far more of them golden' },
+  { id: 'speed', name: 'Speed Demons', desc: 'Everyone runs faster and dashes twice as often' },
+  { id: 'glass', name: 'Glass Cannons', desc: 'Every hit does 60% more damage' },
+  { id: 'hungry', name: 'Restless Hole', desc: 'The black hole is five times as likely to go supernova', need: M => !M.only },
+  { id: 'storm', name: 'Supply Storm', desc: 'Supply drops fall three times as often', need: M => !!M.drop },
+  { id: 'surge', name: 'Power Surge', desc: 'Every chest holds a power-up, and they last longer' },
+  { id: 'heavy', name: 'Heavyweights', desc: 'Everyone starts with double mass' },
+  { id: 'rain', name: 'Mass Rain', desc: 'Mass falls from the sky all match' },
+];
+function pickMod(M, seed) { const list = MODS.filter(m => !m.need || m.need(M)); return list[S.rng((seed ^ 0x5bd1e995) >>> 0).int(0, list.length - 1)]; }
+const modIs = id => !!G.mod && G.mod.id === id;
+const CHEST_VAL = { chest: 1.6, gold: 3.2, supply: 6 };
 const SKILL = [ { err: 0.32, react: 0.65, lead: 0.3, dodge: 0 }, { err: 0.16, react: 0.35, lead: 0.7, dodge: 0.15 }, { err: 0.06, react: 0.16, lead: 1, dodge: 0.45 } ];
 const $ = id => document.getElementById(id);
 
@@ -191,7 +223,7 @@ function buildRoster(cfg) {
 function resetPlayer(p, x, z) {
   const M = G.M;
   Object.assign(p, {
-    x, z, y: 0, vx: 0, vz: 0, ex: 0, ez: 0, dvx: 0, dvz: 0, mass: M.mass, r: radiusOf(M.mass), aim: rand(0, TAU), alive: true,
+    x, z, y: 0, vy: 0, rock: null, climbT: 0, pw: null, vx: 0, vz: 0, ex: 0, ez: 0, dvx: 0, dvz: 0, mass: M.mass * (modIs('heavy') ? 2 : 1), r: radiusOf(M.mass * (modIs('heavy') ? 2 : 1)), aim: rand(0, TAU), alive: true,
     guns: [{ id: M.only || 'pebbler', r: 0 }, null, null], cur: 0, cd: 0, charge: 0, charging: false, dashCd: 0, dashT: 0, flash: 0, inv: 0,
     beam: null, lastHit: null, lastHitT: -99, lastHow: '', squash: 0, aimDist: 300, hurtT: 0, zoneT: 0,
   });
@@ -213,10 +245,12 @@ function start(cfg) {
     grid: new Map(), hole: { x: 0, z: 0, r: M.h0 }, zone: null, zoneStart: 0, zoneTotal: 1, over: false, ending: 0, paused: false, teamScore: [0, 0], skill: SKILL[clamp(cfg.skill == null ? 1 : cfg.skill, 0, 2)],
     teamPlace: {}, aliveTeams: 0, comet: null, startTime: performance.now(), rainAcc: 0, holeEaten: 0, lootSpots: [] };
   G.seed = G.net === 'client' ? (cfg.seed >>> 0) : ((Math.random() * 4294967295) >>> 0);
+  G.mod = cfg.mod === false ? null : cfg.mod && MODS.find(m => m.id === cfg.mod) || pickMod(M, G.seed);
   G.players = buildRoster(cfg);
   if (G.net === 'client' && !G.players.some(p => p.human === 0)) { G = null; setTimeout(() => S.switchTo('lobby'), 0); return; }
   for (const p of G.players) { p.kills = 0; p.dmg = 0; p.peak = M.mass; p.shot = 0; p.place = 0; p.alive = true; p.survive = 0; resetPlayer(p, 0, 0); }
   buildMap();
+  G.lootCap = Math.max(400, G.loot.length * 1.3);
   if (G.net === 'client') G.shards = [];
   // spawn
   if (M.drop) {
@@ -233,6 +267,8 @@ function start(cfg) {
   }
   buildScene();
   layout();
+  if (G.mod) G.banner = { t1: G.mod.name, t2: G.mod.desc, until: 5.2, col: S.COL.ally };
+  G.supplyAt = M.drop ? M.orbit * (M.big ? 1.6 : 1.2) + 20 : 50;
   S.resetEdges();
   G.prevTouch = [new Set(), new Set()];
   G.botPrev = new Map();
@@ -315,13 +351,21 @@ function buildMapFrom(rng) {
       }
     }
   }
-  // loot
+  // loot: mostly chests, golden ones mostly at landmarks, and a few guns lying in the open
+  const frenzy = modIs('frenzy');
+  const drop = (s, poi) => {
+    const r = rng.next(), gold = (poi ? 0.25 : 0.07) * (frenzy ? 2.6 : 1);
+    if (r < 0.74) addLoot(s.x, s.z, rng.next() < gold ? 'gold' : 'chest', 0);
+    else addLoot(s.x, s.z, pickGun(rng.next), pickRarity(poi ? 0.12 : M.only ? 0.15 : 0));
+    G.lootSpots.push(s);
+  };
   for (const poi of G.pois) {
-    const k = rng.int(3, 5);
-    for (let j = 0; j < k; j++) { const s = freeSpot(0, 40, poi.x, poi.z, poi.r * 0.7); addLoot(s.x, s.z, pickGun(rng.next), pickRarity(0.12)); G.lootSpots.push(s); }
+    const k = rng.int(3, 5) + (frenzy ? 2 : 0);
+    for (let j = 0; j < k; j++) drop(freeSpot(0, 40, poi.x, poi.z, poi.r * 0.7), true);
   }
-  while (G.loot.length < M.loot) { const s = freeSpot((M.moving ? M.h0 : M.h1) + 120); addLoot(s.x, s.z, pickGun(rng.next), pickRarity(M.only ? 0.15 : 0)); G.lootSpots.push(s); }
-  for (const l of G.loot) if (M.only) l.r = Math.max(1, l.r);
+  const want = M.loot * (frenzy ? 2 : 1);
+  while (G.loot.length < want) drop(freeSpot((M.moving ? M.h0 : M.h1) + 120), false);
+  for (const l of G.loot) if (M.only && !isChest(l)) l.r = Math.max(1, l.r);
   // starting food
   const food = M.food || M.mapR * M.mapR / 9000;
   for (let i = 0; i < food; i++) { const s = freeSpot(M.h0 + 100, 10); addShard(s.x, s.z, rand(1, 3), null, 0, 0, null); }
@@ -330,9 +374,52 @@ function buildMapFrom(rng) {
 function addLoot(x, z, id, r, fly = null) {
   const l = { x, z, id, r, t: rand(0, 9), alive: true, mesh: null, lid: G.lootN++, fly }; G.loot.push(l);
   if (r === MYTH) (G.mythLoots || (G.mythLoots = [])).push(l);
+  if (id === 'supply') (G.supplies || (G.supplies = [])).push(l);
   lootIndex(l);
-  if (G.net === 'host' && G.live) G.lootq.push(['a', l.lid, r0(x), r0(z), id, r, fly ? [r0(fly.sx), r0(fly.sz), r2(fly.T)] : 0]);
+  if (G.net === 'host' && G.live) G.lootq.push(['a', l.lid, r0(x), r0(z), id, r, fly ? [r0(fly.sx), r0(fly.sz), r2(fly.T), fly.h == null ? -1 : r0(fly.h)] : 0]);
   return l;
+}
+// a chest pops open: guns fly out, mass spills, and maybe a power-up
+function openChest(p, l) {
+  const C = CHESTS[l.id];
+  l.alive = false; if (l.mesh) { R.scene.remove(l.mesh); l.mesh = null; }
+  if (G.net === 'host') G.lootq.push(['d', l.lid]);
+  const n = C.guns, a0 = rand(0, TAU);
+  for (let i = 0; i < n; i++) {
+    let id, r;
+    if (C.myth && !G.M.only && i === 0 && Math.random() < C.myth) { id = pickMythic(); r = MYTH; }
+    else { id = pickGun(); r = clamp(Math.max(C.min + (i > 0 ? -1 : 0), pickRarity(C.boost)), 0, 3); }
+    const a = a0 + i / n * TAU + rand(-0.4, 0.4), s = freeSpot(0, 20, l.x + Math.cos(a) * 70, l.z + Math.sin(a) * 70, 30);
+    addLoot(s.x, s.z, id, r, { sx: l.x, sz: l.z, t0: G.t, T: 0.55, h: 70 });
+    if (r === MYTH) feed(`${p.name} found a Mythic ${S.GUNS[id].name} in a ${C.name.toLowerCase()}!`, S.RARITY[MYTH].col);
+  }
+  burstShards(l.x, l.z, C.mass, C.col, null, 260);
+  const pw = modIs('surge') ? 1 : C.power;
+  if (Math.random() < pw) givePower(p, POWER_IDS[Math.floor(Math.random() * POWER_IDS.length)]);
+  puff(l.x, 30, l.z, C.col, l.id === 'chest' ? 18 : 34, 380, 0.7, 18); puff(l.x, 40, l.z, C.trim, 10, 220, 0.6, 12);
+  snd('chest', l.x, l.z, l.id === 'chest' ? 0 : 1);
+  if (l.id === 'supply') feed(`${p.name} cracked open the supply drop`, C.col);
+  if (G.M.lootRespawn) G.lootQueue = (G.lootQueue || []).concat([{ t: G.t + G.M.lootRespawn }]);
+}
+function givePower(p, id) {
+  const P = POWERS[id], k = modIs('surge') ? 1.5 : 1;
+  p.pw = { id, until: G.t + P.dur * k, hp: P.hp || 0 };
+  floatText(p.x, p.z, P.name, P.col, true);
+  mine(p, 'power');
+}
+// supply drops fall from the sky with a beam showing where they will land
+function supplyDrop() {
+  const M = G.M, z = G.zone;
+  const live = G.players.filter(q => alive(q) && q.state === 'ground'); if (!live.length) return;
+  // near somebody (a person more often than not), so the fight comes to it
+  const people = live.filter(q => q.human >= 0 || q.netId != null), who = people.length && Math.random() < 0.8 ? people[Math.floor(Math.random() * people.length)] : live[Math.floor(Math.random() * live.length)];
+  let c;
+  if (M.big || !z || z.state === 'pre') { const a = rand(0, TAU), d = rand(500, M.big ? 1400 : Math.min(800, M.mapR * 0.4)); c = freeSpot(G.hole.r + 300, 40, who.x + Math.cos(a) * d, who.z + Math.sin(a) * d, 200); }
+  else { const w = z.state === 'wait'; c = freeSpot(G.hole.r + 200, 40, w ? z.nx : z.x, w ? z.nz : z.z, Math.max(120, (w ? z.nr : z.r) * 0.7)); }
+  addLoot(c.x, c.z, 'supply', 3, { sx: c.x, sz: c.z, t0: G.t, T: 7, h: -2 });
+  let poi = null, pd = 3000; for (const q of G.pois) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < pd) { pd = d; poi = q; } }
+  feed(`Supply drop incoming${poi ? ' near ' + poi.name : ''}`, CHESTS.supply.col);
+  snd('warn', c.x, c.z);
 }
 const flying = l => l.fly && G.t < l.fly.t0 + l.fly.T;
 // loot lives in a coarse grid too: the big map holds over ten thousand guns
@@ -402,7 +489,7 @@ function gravity(x, z, k = 1) {
 // the black hole goes supernova once a match and throws out the Mythic
 function rollNova(dt) {
   if (G.novaT != null || G.over || G.M.only || G.t < 1) return;
-  if (Math.random() < 1 - Math.pow(1 - NOVA_RATE, dt)) supernova();
+  if (Math.random() < 1 - Math.pow(1 - NOVA_RATE * (modIs('hungry') ? 5 : 1), dt)) supernova();
 }
 function supernova() {
   const M = G.M, h = G.hole, hx = h.x, hz = h.z, hr = h.r;
@@ -482,6 +569,13 @@ function sfxGain(x, z) {
 // ----------------------------------------------------------------------
 function hurt(v, amount, by, how, o = {}) {
   if (!v.alive || v.state !== 'ground' || v.inv > 0 || amount <= 0 || G.over) return 0;
+  const env = how === 'zone' || how === 'hole';
+  if (!env && modIs('glass')) amount *= 1.6;
+  if (!env && hasPw(v, 'shield')) {
+    const soak = Math.min(amount, v.pw.hp); v.pw.hp -= soak; amount -= soak; v.flash = 0.1;
+    if (v.pw.hp <= 0) { v.pw = null; puff(v.x, v.r, v.z, POWERS.shield.col, 20, 320, 0.5, 16); floatText(v.x, v.z, 'Shield broke', POWERS.shield.col, false); }
+    if (amount <= 0.01) return 0;
+  }
   amount = Math.min(amount, v.mass);
   v.mass -= amount; v.flash = 0.22; v.hurtT = 0.4;
   if (by && by !== v) { by.dmg += amount; v.lastHit = by; v.lastHitT = G.t; v.lastHow = how; }
@@ -539,14 +633,15 @@ function checkTeams(team) {
 function pay(p, c) { if (p.mass - c < MIN_MASS + 1) { mine(p, 'dry'); return false; } p.mass -= c; p.shot += c; return true; }
 function addBullet(p, ang, m, speed, gun, mul, kind, extra = {}) {
   const r = bulletR(m), cos = Math.cos(ang), sin = Math.sin(ang);
-  const b = Object.assign({ x: p.x + cos * (p.r + r + 2), z: p.z + sin * (p.r + r + 2), y: 22, vx: cos * speed + p.vx * 0.25, vz: sin * speed + p.vz * 0.25,
-    m, r, owner: p, team: p.team, dmg: gun.dmg * mul, life: (gun.range || 500) / speed * (gun.drag ? 1.8 : 1.15), drag: gun.drag || 0, kind, gun: gun.name, gid: p.guns[p.cur].id,
+  const high = (p.y || 0) > 25;
+  const b = Object.assign({ x: p.x + cos * (p.r + r + 2), z: p.z + sin * (p.r + r + 2), y: 22 + (p.y || 0), hy: high, vx: cos * speed + p.vx * 0.25, vz: sin * speed + p.vz * 0.25,
+    m, r, owner: p, team: p.team, dmg: gun.dmg * mul * (high ? 1.15 : 1), life: (gun.range || 500) / speed * (gun.drag ? 1.8 : 1.15), drag: gun.drag || 0, kind, gun: gun.name, gid: p.guns[p.cur].id,
     col: S.skin(p.skin).base, age: 0, hit: null }, extra);
-  if (kind !== 'myth' && insideObs(b.x, b.z, b.r)) { addShard(b.x - cos * r * 2, b.z - sin * r * 2, m * 0.7, b.col); return null; }
+  if (kind !== 'myth' && !high && insideObs(b.x, b.z, b.r)) { addShard(b.x - cos * r * 2, b.z - sin * r * 2, m * 0.7, b.col); return null; }
   G.bullets.push(b); return b;
 }
 function shoot(p, inp, dt) {
-  p.cd -= dt;
+  p.cd -= dt * (hasPw(p, 'rapid') ? 1.8 : 1);
   const slot = p.guns[p.cur]; if (!slot) { p.cur = 0; return; }
   const gun = S.GUNS[slot.id], rar = S.RARITY[slot.r], cm = rar.cost * (G.M.costMul || 1), mul = rar.mul;
   const ang = p.aim, g = sfxGain(p.x, p.z);
@@ -739,16 +834,18 @@ function updatePlayer(p, inp, dt) {
   }
   if (p.state !== 'ground') return;
   p.inv = Math.max(0, p.inv - dt);
+  if (p.pw && G.t > p.pw.until) p.pw = null;
   if (inp.aim != null) p.aim = inp.aim;
   if (inp.aimDist != null) p.aimDist = inp.aimDist;
-  const sp = speedOf(p.mass) * (M.speedMul || 1) * (p.charging ? 0.82 : 1) * (p.beam ? 0.75 : 1);
+  const fast = (modIs('speed') ? 1.3 : 1) * (hasPw(p, 'haste') ? 1.35 : 1), dashK = (modIs('speed') ? 0.5 : 1) * (hasPw(p, 'haste') ? 0.6 : 1);
+  const sp = speedOf(p.mass) * (M.speedMul || 1) * fast * (p.charging ? 0.82 : 1) * (p.beam ? 0.75 : 1);
   const k = 1 - Math.exp(-9 * dt);
   p.vx += (inp.mx * sp - p.vx) * k; p.vz += (inp.mz * sp - p.vz) * k;
   // dash
   p.dashCd -= dt; p.dashT -= dt;
   if (inp.dashP && p.dashCd <= 0 && p.mass > MIN_MASS + 4) {
     const ml = Math.hypot(inp.mx, inp.mz), a = ml > 0.2 ? Math.atan2(inp.mz, inp.mx) : p.aim;
-    p.dvx = Math.cos(a) * 980; p.dvz = Math.sin(a) * 980; p.mass -= 2.5; p.dashCd = 1.1 * (M.dashMul || 1); p.dashT = 0.24; p.rammed = null;
+    p.dvx = Math.cos(a) * 980; p.dvz = Math.sin(a) * 980; p.mass -= 2.5; p.dashCd = 1.1 * (M.dashMul || 1) * dashK; p.dashT = 0.24; p.rammed = null;
     snd('dash', p.x, p.z); puff(p.x, 10, p.z, S.skin(p.skin).base, 10, 200, 0.4, 12);
   }
   const dd = Math.exp(-7 * dt); p.dvx *= dd; p.dvz *= dd;
@@ -760,7 +857,7 @@ function updatePlayer(p, inp, dt) {
   // world edge
   const d = Math.hypot(p.x, p.z), lim = M.mapR - p.r;
   if (d > lim) { p.x *= lim / d; p.z *= lim / d; const nx = p.x / d, nz = p.z / d, en = p.ex * nx + p.ez * nz; if (en > 0) { p.ex -= en * nx; p.ez -= en * nz; } }
-  pushOut(p, p.r);
+  climb(p, inp, dt);
   // horizon
   if (gv.d < G.hole.r * 0.95 + p.r * 0.25) { kill(p, null, 'hole'); return; }
   // zone
@@ -769,20 +866,52 @@ function updatePlayer(p, inp, dt) {
   const dAt = M.decayAt || 160; if (p.mass > dAt) p.mass -= (p.mass - dAt) * 0.02 * dt;
   slingCheck(p);
   if (p.state !== 'ground') return;
-  // swap / pick up
-  if (inp.swapP) { const l = nearLoot(p); if (l && !(l.cool > G.t && l.coolFor === p)) pickup(p, l); else cycle(p); }
+  // swap / pick up / open
+  if (inp.swapP) { const l = (p.y || 0) < 20 ? nearLoot(p) : null; if (l && !(l.cool > G.t && l.coolFor === p)) { if (isChest(l)) openChest(p, l); else pickup(p, l); } else cycle(p); }
   if (inp.prevP) cycle(p, -1); if (inp.nextP) cycle(p, 1);
   if (inp.slot != null && p.guns[inp.slot] && inp.slot !== p.cur) select(p, inp.slot);
   shoot(p, inp, dt);
   p.r = radiusOf(p.mass); p.peak = Math.max(p.peak, p.mass);
   p.flash = Math.max(0, p.flash - dt); p.squash = Math.max(0, p.squash - dt * 2.5); p.hurtT = Math.max(0, p.hurtT - dt);
 }
+// rocks can be climbed: push into one for a moment and you hop on top. Walk off the edge to drop down.
+const rockTop = (o, d) => o.r * (0.3 + 0.72 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.min(d, o.r * 0.95) / o.r, 2))));
+function climb(p, inp, dt) {
+  if (p.rock) {
+    const o = p.rock, d = Math.hypot(p.x - o.x, p.z - o.z);
+    o.top = G.t;
+    if (d > o.r * 0.86) {
+      // off the edge: a little hop outward
+      p.rock = null; p.vy = 160; const a = Math.atan2(p.z - o.z, p.x - o.x); p.ex += Math.cos(a) * 260; p.ez += Math.sin(a) * 260;
+    } else { const h = rockTop(o, d); p.y += (h - p.y) * Math.min(1, dt * 14); return; }
+  }
+  if (p.y > 0) {
+    p.vy -= 1500 * dt; p.y += p.vy * dt;
+    if (p.y <= 0) { p.y = 0; p.vy = 0; p.squash = Math.max(p.squash, 0.5); }
+    if (p.y > 12) return;
+  }
+  // pushing into a rock that is big enough to stand on
+  let hit = null;
+  nearObs(p.x, p.z, p.r + 4, o => { if (o.type === 'rock' && o.r >= p.r * 0.75 && Math.hypot(p.x - o.x, p.z - o.z) < o.r + p.r + 3) { hit = o; return true; } return false; });
+  const ml = Math.hypot(inp.mx, inp.mz);
+  if (hit && ml > 0.4 && p.y === 0) {
+    const dx = hit.x - p.x, dz = hit.z - p.z, d = Math.hypot(dx, dz) || 1;
+    if ((inp.mx * dx + inp.mz * dz) / (ml * d) > 0.55) p.climbT += dt; else p.climbT = 0;
+    if (p.climbT > 0.16) {
+      p.climbT = 0; p.rock = hit; hit.top = G.t;
+      p.x = hit.x - dx / d * hit.r * 0.55; p.z = hit.z - dz / d * hit.r * 0.55; p.ex *= 0.3; p.ez *= 0.3; p.dvx = p.dvz = 0;
+      p.squash = 0.6; puff(p.x, 10, p.z, '#8f83b8', 8, 160, 0.4, 12); mine(p, 'dash');
+      return;
+    }
+  } else p.climbT = 0;
+  pushOut(p, p.r);
+}
 function interact(dt) {
   const ps = G.players;
   for (let i = 0; i < ps.length; i++) {
     const a = ps[i]; if (!alive(a) || a.state !== 'ground') continue;
     for (let j = i + 1; j < ps.length; j++) {
-      const b = ps[j]; if (!alive(b) || b.state !== 'ground') continue;
+      const b = ps[j]; if (!alive(b) || b.state !== 'ground' || Math.abs((a.y || 0) - (b.y || 0)) > 30) continue;
       const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, rr = a.r + b.r;
       if (d > rr + 10) continue;
       const nx = dx / d, nz = dz / d;
@@ -827,7 +956,8 @@ function updateBullets(dt) {
     if (gv.d < G.hole.r) { if (!b.free) G.holeEaten += b.m; continue; }
     const sp = Math.hypot(b.vx, b.vz);
     if (b.life <= 0 || (b.drag && sp < 140) || Math.hypot(b.x, b.z) > G.M.mapR + 40) { if (!b.free && b.m >= 0.5 && Math.hypot(b.x, b.z) < G.M.mapR) addShard(b.x, b.z, b.m, b.col, b.vx * 0.15, b.vz * 0.15); continue; }
-    const ob = b.kind === 'myth' ? null : nearObs(b.x, b.z, b.r, o => Math.hypot(b.x - o.x, b.z - o.z) < o.r + b.r);
+    // shots from high ground sail over rocks and crystals; a rock with someone on top lets shots through to them
+    const ob = b.kind === 'myth' ? null : nearObs(b.x, b.z, b.r, o => Math.hypot(b.x - o.x, b.z - o.z) < o.r + b.r && !(b.hy && (o.type === 'rock' || o.type === 'crystal')) && !(o.type === 'rock' && G.t - (o.top || -9) < 0.15));
     if (ob) {
       const a = Math.atan2(b.z - ob.z, b.x - ob.x);
       addShard(ob.x + Math.cos(a) * (ob.r + 8), ob.z + Math.sin(a) * (ob.r + 8), b.m * 0.8, b.col, Math.cos(a) * 60, Math.sin(a) * 60);
@@ -908,12 +1038,13 @@ function updateShards(dt) {
   G.shards = keep;
   buildShardGrid();
   for (const p of G.players) {
-    if (!alive(p) || p.state !== 'ground') continue;
-    nearShards(p.x, p.z, p.r + 60, s => {
+    if (!alive(p) || p.state !== 'ground' || (p.y || 0) > 20) continue;
+    const mag = hasPw(p, 'magnet'), reach = mag ? 300 : 46;
+    nearShards(p.x, p.z, p.r + reach + 14, s => {
       if (s.y > 1 || s.t <= 0.25 || (s.noPick === p && s.t < 1.2)) return;
       const dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz);
       if (d < p.r + s.r) { p.mass += s.m; s.m = 0; if (p.human >= 0 || p.netId != null) mine(p, 'pickup', p.pickN = ((p.pickN || 0) + 1) % 24); }
-      else if (d < p.r + 46) { s.vx += dx / d * 780 * dt; s.vz += dz / d * 780 * dt; }
+      else if (d < p.r + reach) { const k = mag ? 1500 : 780; s.vx += dx / d * k * dt; s.vz += dz / d * k * dt; }
     });
   }
 }
@@ -921,13 +1052,14 @@ function updateShards(dt) {
 function feedTheWorld(dt) {
   const M = G.M; if (!M.feed) return;
   const live = G.players.filter(p => alive(p) && p.state === 'ground'); if (!live.length) return;
-  G.feedAcc = (G.feedAcc || 0) + dt * M.feed;
+  G.feedAcc = (G.feedAcc || 0) + dt * M.feed * (modIs('rain') ? 3 : 1);
   while (G.feedAcc >= 1) {
     G.feedAcc--;
     const p = live[Math.floor(Math.random() * live.length)];
     const a = rand(0, TAU), d = rand(500, 1700), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
     if (Math.hypot(x, z) > M.mapR - 60 || Math.hypot(x - G.hole.x, z - G.hole.z) < G.hole.r + 120 || insideObs(x, z, 12)) continue;
-    addShard(x, z, rand(1, 3), null);
+    if (modIs('rain')) addShard(x, z, rand(1.5, 4), S.SKINS[Math.floor(Math.random() * S.SKINS.length)].accent, 0, 0, null, rand(300, 600), -200);
+    else addShard(x, z, rand(1, 3), null);
   }
 }
 
@@ -990,12 +1122,19 @@ function botInput(p, dt) {
       for (const l of G.mythLoots) { if (!l.alive || (l.fly && G.t < l.fly.t0 + l.fly.T - 1.5)) continue; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < md) { md = d; ml = l; } }
       if (ml) goal = { x: ml.x, z: ml.z, mode: 'loot', loot: ml };
     }
+    // supply drops pull in everyone nearby once they are about to land
+    if (!goal && G.supplies && G.supplies.length) {
+      G.supplies = G.supplies.filter(l => l.alive);
+      let sl = null, sd = 1800;
+      for (const l of G.supplies) { if (l.fly && G.t < l.fly.t0 + l.fly.T - 2) continue; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < sd) { sd = d; sl = l; } }
+      if (sl) goal = { x: sl.x, z: sl.z, mode: 'loot', loot: sl };
+    }
     if (!goal) {
       B.target = null;
       let bl = null, bv = 0;
       const val = s => s ? GUN_SCORE[s.id] + s.r * 0.9 : -1;
       const worst = Math.min(val(p.guns[1]), val(p.guns[2]));
-      lootNear(p.x, p.z, 650, l => { if (flying(l) || (l.cool > G.t && l.coolFor === p)) return; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d > 650) return; const v = GUN_SCORE[l.id] + l.r * 0.9 - worst - d / 600; if (v > bv && (G.M.only ? l.r > p.guns[0].r : true)) { bv = v; bl = l; } });
+      lootNear(p.x, p.z, 650, l => { if (flying(l) || (l.cool > G.t && l.coolFor === p)) return; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d > 650) return; const ch = isChest(l), v = (ch ? CHEST_VAL[l.id] : GUN_SCORE[l.id] + l.r * 0.9 - worst) - d / 600; if (v > bv && (ch || !G.M.only || l.r > p.guns[0].r)) { bv = v; bl = l; } });
       if (bl) goal = { x: bl.x, z: bl.z, mode: 'loot', loot: bl };
     }
     if (!goal) {
@@ -1104,7 +1243,7 @@ function autoTarget(p, base, cone, range) {
   }
   return best;
 }
-function humanInput(p, vw) {
+function humanInput(p, vw, dt = 0.016) {
   const i = p.human;
   const kp = S.readKP(i);
   const tp = touch && S.touchOn ? touch.read(i) : null;
@@ -1114,12 +1253,15 @@ function humanInput(p, vw) {
   const tb = tp ? tp.btn : new Set();
   const prev = G.prevTouch[i] || new Set();
   const mouseOK = i === 0 && !S.touchOn && S.mouseActive() && inView(vw, S.mouse.x, S.mouse.y);
-  const inp = { mx, mz: my, fire: kp.fire || tb.has('fire') || (mouseOK && S.mouse.l), dash: kp.dash || tb.has('dash') || (mouseOK && S.mouse.r), swap: kp.swap || tb.has('swap'),
-    prev: kp.prev, next: kp.next, map: kp.map || tb.has('map'), s1: kp.s1, s2: kp.s2, s3: kp.s3, zin: kp.zin || tb.has('zin'), zout: kp.zout || tb.has('zout'), aim: null, aimDist: null };
+  const locked = i === 0 && S.mouse.locked && views.length === 1;
+  const inp = { mx, mz: my, fire: kp.fire || tb.has('fire') || ((mouseOK || locked) && S.mouse.l), dash: kp.dash || tb.has('dash') || ((mouseOK || locked) && S.mouse.r), swap: kp.swap || tb.has('swap'),
+    prev: kp.prev, next: kp.next, map: kp.map || tb.has('map'), s1: kp.s1, s2: kp.s2, s3: kp.s3, zin: kp.zin || tb.has('zin'), zout: kp.zout || tb.has('zout'), view: kp.view, aim: null, aimDist: null };
   if (tb.has('pause') && !prev.has('pause')) pause(true);
   G.prevTouch[i] = new Set(tb);
   S.edges(i, inp);
   inp.slot = inp.s1P ? 0 : inp.s2P ? 1 : inp.s3P ? 2 : null;
+  // first person: a key (V by default) switches the camera into the blob's eyes
+  if (inp.viewP && !S.touchOn) setFP(vw, !vw.fp);
   // the map: toggle it, zoom it with the wheel, keys, d-pad or its touch buttons
   if (inp.mapP) { vw.map = !vw.map; vw.mapZ = 1; if (touch && S.touchOn) layoutTouch(); mine(vw.p, 'click'); }
   const wheel = i === 0 && !S.touchOn && inView(vw, S.mouse.x, S.mouse.y) ? S.mouse.wheel : 0;
@@ -1128,7 +1270,22 @@ function humanInput(p, vw) {
     const z = (inp.zinP ? 1 : 0) - (inp.zoutP ? 1 : 0) - Math.sign(wheel);
     if (z) vw.mapZ = clamp((vw.mapZ || 1) * (z > 0 ? 2 : 0.5), 1, 16);
   } else if (wheel) { if (wheel > 0) inp.nextP = true; else inp.prevP = true; }
-  if (p.state !== 'ground') return inp;
+  if (p.state !== 'ground') { if (i === 0) { S.mouse.lockDX = 0; S.mouse.lockDY = 0; } return inp; }
+  if (vw.fp && !S.touchOn) {
+    // move relative to where you look; the mouse (once captured) or the right stick turns you
+    let fwd = -kp.my, str = 0, turn = 0;
+    if (kp.pad) { const ax0 = S.pads[i] ? (Math.abs(S.pads[i].axes[0] || 0) > 0.22 ? S.pads[i].axes[0] : 0) : 0; str = ax0; turn = kp.ax * 1.2 + (kp.mx - ax0); vw.pitch = clamp((vw.pitch || 0) - kp.ay * dt * 1.4, -0.5, 0.35); }
+    else if (locked) str = kp.mx; else turn = kp.mx;
+    if (locked) { vw.yaw += S.mouse.lockDX * 0.0024; vw.pitch = clamp((vw.pitch || 0) - S.mouse.lockDY * 0.0018, -0.5, 0.35); }
+    if (i === 0) { S.mouse.lockDX = 0; S.mouse.lockDY = 0; }
+    vw.yaw += turn * 2.7 * dt;
+    const a = vw.yaw, c = Math.cos(a), sn = Math.sin(a);
+    let wx = c * fwd - sn * str, wz = sn * fwd + c * str; const wl = Math.hypot(wx, wz); if (wl > 1) { wx /= wl; wz /= wl; }
+    inp.mx = wx; inp.mz = wz; inp.aim = a; inp.aimDist = 420;
+    // without a mouse, a little help: shots bend onto an enemy right in front of you
+    if (!locked) { const tg = autoTarget(p, a, 0.13, 620); if (tg) inp.aim = Math.atan2(tg.z - p.z, tg.x - p.x); }
+    return inp;
+  }
   if (tp && tp.aim) inp.aim = Math.atan2(tp.aim.y, tp.aim.x);
   else if (kp.pad && Math.hypot(kp.ax, kp.ay) > 0.3) inp.aim = Math.atan2(kp.ay, kp.ax);
   else if (mouseOK) { const w = mouseWorld(vw); if (w) { inp.aim = Math.atan2(w.z - p.z, w.x - p.x); inp.aimDist = Math.hypot(w.x - p.x, w.z - p.z); } }
@@ -1141,6 +1298,14 @@ function humanInput(p, vw) {
   }
   return inp;
 }
+
+function setFP(vw, on) {
+  vw.fp = !!on; vw.yaw = vw.p.aim || 0; vw.pitch = 0;
+  const fp = Array.isArray(S.profile.fp) ? S.profile.fp.slice(0, 2) : [false, false]; fp[vw.i] = vw.fp; S.profile.fp = fp; S.saveProfile();
+  if (!vw.fp && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
+  mine(vw.p, 'click');
+}
+function wantLock() { return !!G && !G.paused && !G.over && views.length === 1 && views[0].fp && !S.touchOn && !S.resultsCard.open; }
 
 // ----------------------------------------------------------------------
 //  step
@@ -1158,7 +1323,7 @@ function step(dt) {
       continue;
     }
     const vw = p.human >= 0 ? views.find(v => v.p === p) : null;
-    const inp = vw ? humanInput(p, vw) : G.net === 'host' && p.netId != null && netLive(p.netId) ? netInput(p) : botInput(p, dt);
+    const inp = vw ? humanInput(p, vw, dt) : G.net === 'host' && p.netId != null && netLive(p.netId) ? netInput(p) : botInput(p, dt);
     updatePlayer(p, inp, dt);
   }
   // humans who are dead still read edges so a held key does not fire on respawn
@@ -1168,8 +1333,9 @@ function step(dt) {
   updateOrbs(dt);
   updateShards(dt);
   feedTheWorld(dt);
-  if (M.rain) { G.rainAcc += dt * 26; while (G.rainAcc >= 1) { G.rainAcc--; const s = freeSpot(M.h0 + 60, 6); const big = Math.random() < 0.05; addShard(s.x, s.z, big ? rand(6, 10) : rand(1, 3.2), S.SKINS[Math.floor(Math.random() * S.SKINS.length)].accent, 0, 0, null, rand(300, 600), -200); } }
-  if (G.lootQueue) { G.lootQueue = G.lootQueue.filter(q => { if (G.t < q.t) return true; const s = G.lootSpots[Math.floor(Math.random() * G.lootSpots.length)] || freeSpot(M.h0 + 200); addLoot(s.x, s.z, pickGun(), pickRarity(G.mode === 'rumble' ? 0.05 : 0)); return false; }); }
+  if (M.rain || (modIs('rain') && !M.feed)) { G.rainAcc += dt * (M.rain ? 26 : 12); while (G.rainAcc >= 1) { G.rainAcc--; const s = freeSpot(M.h0 + 60, 6); const big = Math.random() < 0.05; addShard(s.x, s.z, big ? rand(6, 10) : rand(1, 3.2), S.SKINS[Math.floor(Math.random() * S.SKINS.length)].accent, 0, 0, null, rand(300, 600), -200); } }
+  if (G.lootQueue) { G.lootQueue = G.lootQueue.filter(q => { if (G.t < q.t) return true; const s = G.lootSpots[Math.floor(Math.random() * G.lootSpots.length)] || freeSpot(M.h0 + 200); if (Math.random() < 0.55) addLoot(s.x, s.z, Math.random() < 0.12 ? 'gold' : 'chest', 0); else addLoot(s.x, s.z, pickGun(), pickRarity(G.mode === 'rumble' ? 0.05 : 0)); return false; }); }
+  if (!G.over && G.t >= G.supplyAt && !M.only) { G.supplyAt = G.t + (M.big ? 55 : 45) / (modIs('storm') ? 3 : 1); if (G.players.some(q => alive(q) && q.state === 'ground')) supplyDrop(); }
   for (const pt of G.parts) { pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt; pt.vy -= 300 * dt; pt.vx *= 0.97; pt.vz *= 0.97; }
   G.parts = G.parts.filter(pt => pt.life > 0);
   for (const f of G.floats) f.t += dt;
@@ -1184,6 +1350,7 @@ function step(dt) {
 }
 function finish(delay) { if (G.over) return; G.over = true; G.endAt = G.t + delay; }
 function showResults() {
+  if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
   G.shown = true;
   const hs = G.players.filter(p => p.human >= 0).sort((a, b) => a.human - b.human);
   const m = S.mode(G.mode);
@@ -1232,6 +1399,7 @@ function pause(on) {
     S.keys.clear(); return;
   }
   G.paused = on;
+  if (on && document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
   if (on) S.pauseCard.show({ onResume: () => pause(false), onRestart: () => { S.pauseCard.hide(); start(G.cfg); } });
   else S.pauseCard.hide();
   S.keys.clear();
@@ -1251,10 +1419,52 @@ function textSprite(text, size = 64) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, depthTest: false, fog: false }));
   sp.scale.set(w * 1.6, c.height * 1.6, 1); sp.renderOrder = 5; return sp;
 }
+function chestMesh(l) {
+  const T = THREE, C = CHESTS[l.id], k = l.id === 'chest' ? 1 : l.id === 'gold' ? 1.15 : 1.4;
+  if (!R.chestRes) R.chestRes = {};
+  if (!R.chestGeo) R.chestGeo = { box: new T.BoxGeometry(1, 1, 1), chute: new T.SphereGeometry(1, 20, 10, 0, TAU, 0, Math.PI / 2), line: new T.CylinderGeometry(0.6, 0.6, 1, 4) };
+  let m = R.chestRes[l.id];
+  if (!m) {
+    const fancy = l.id !== 'chest';
+    m = R.chestRes[l.id] = {
+      body: new T.MeshStandardMaterial({ color: C.col, roughness: fancy ? 0.3 : 0.7, metalness: fancy ? 0.55 : 0.05, emissive: C.col, emissiveIntensity: fancy ? 0.3 : 0.08 }),
+      trim: new T.MeshStandardMaterial({ color: l.id === 'chest' ? '#5a3418' : C.trim, roughness: 0.35, metalness: 0.7, emissive: C.trim, emissiveIntensity: fancy ? 0.35 : 0.05 }),
+      lock: new T.MeshBasicMaterial({ color: C.trim }),
+      seam: new T.MeshBasicMaterial({ color: C.trim, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false }),
+      beam: new T.MeshBasicMaterial({ color: C.col, transparent: true, opacity: l.id === 'supply' ? 0.26 : 0.12, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
+      ring: new T.MeshBasicMaterial({ color: C.col, transparent: true, opacity: 0.75 }),
+      chute: new T.MeshStandardMaterial({ color: '#e8fbff', emissive: C.col, emissiveIntensity: 0.25, side: T.DoubleSide, roughness: 0.6 }),
+    };
+  }
+  const geo = R.chestGeo, g = new T.Group(), c = new T.Group(); c.scale.setScalar(k); g.add(c);
+  const box = (mat, w, h, d, x, y, z, par = c) => { const b = new T.Mesh(geo.box, mat); b.scale.set(w, h, d); b.position.set(x, y, z); par.add(b); return b; };
+  box(m.body, 44, 22, 28, 0, 11, 0);
+  box(m.trim, 46, 3, 30, 0, 2, 0);
+  for (const sx of [-1, 1]) box(m.trim, 4, 23, 30, sx * 15, 11.5, 0);
+  const seam = box(m.seam, 43, 1.6, 27, 0, 22.4, 0);
+  const lid = new T.Group(); lid.position.set(0, 22.5, -14); c.add(lid);
+  box(m.body, 44, 9, 28, 0, 4.5, 14, lid); box(m.trim, 46, 2, 30, 0, 9, 14, lid);
+  for (const sx of [-1, 1]) box(m.trim, 4, 9.4, 30, sx * 15, 4.6, 14, lid);
+  box(m.lock, 6, 7, 2, 0, 1, 29.2, lid);
+  c.rotation.y = l.t; // each chest faces its own way
+  let beam = null;
+  if (l.id === 'supply') { beam = new T.Mesh(R.lootGeo.myth, m.beam); beam.position.y = 3500; beam.renderOrder = 2; g.add(beam); }
+  else if (l.id === 'gold') { beam = new T.Mesh(R.lootGeo.beam, m.beam); beam.scale.set(2.2, 1.3, 2.2); beam.position.y = 100; g.add(beam); }
+  const ring = new T.Mesh(R.lootGeo.ring, m.ring); ring.rotation.x = -Math.PI / 2; ring.position.y = 1; ring.scale.setScalar(k * (l.id === 'supply' ? 1.8 : 1.15)); g.add(ring);
+  let chute = null;
+  if (l.id === 'supply') {
+    chute = new T.Group(); const dome = new T.Mesh(geo.chute, m.chute); dome.scale.set(46, 30, 46); dome.position.y = 95; chute.add(dome);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.78, ln = new T.Mesh(geo.line, m.trim); ln.scale.set(1, 70, 1); ln.position.set(Math.cos(a) * 22, 62, Math.sin(a) * 22); ln.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3); chute.add(ln); }
+    c.add(chute);
+  }
+  g.position.set(l.x, 0, l.z); g.userData = { chest: true, lid, seam, beam, ring, chute, c };
+  R.scene.add(g); l.mesh = g;
+}
 function lootMesh(l) {
   const T = THREE;
   if (!R.lootRes) R.lootRes = S.RARITY.map(r => ({ beam: new T.MeshBasicMaterial({ color: r.col, transparent: true, opacity: 0.13, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }), ring: new T.MeshBasicMaterial({ color: r.col, transparent: true, opacity: 0.8 }) }));
   if (!R.lootGeo) R.lootGeo = { beam: new T.CylinderGeometry(3, 8, 150, 10, 1, true), ring: new T.RingGeometry(24, 29, 32), myth: new T.CylinderGeometry(22, 80, 7000, 16, 1, true) };
+  if (isChest(l)) return chestMesh(l);
   const g = new T.Group(), myth = l.r === MYTH;
   const gun = gunClone(l.id, l.r); gun.scale.setScalar(myth ? 64 : 40); gun.position.y = 32; g.add(gun);
   // the Mythic's beam reaches the sky so it can be seen from across the map
@@ -1431,7 +1641,8 @@ function layout() {
   else { views.push({ x: 0, y: 0, w: v.w / 2, h: v.h, rot: false }); views.push({ x: v.w / 2, y: 0, w: v.w / 2, h: v.h, rot: false }); }
   views.forEach((vw, i) => {
     const o = old[i] && old[i].p === hs[i] ? old[i] : null;
-    Object.assign(vw, { p: hs[i], i: hs[i].human, cam: o ? o.cam : new THREE.PerspectiveCamera(46, 1, 5, 24000), cx: o ? o.cx : 0, cz: o ? o.cz : 0, D: o ? o.D : G.M.mapR * 2, shake: 0, hurt: 0, map: o ? o.map : false, mapZ: o ? o.mapZ : 1 });
+    Object.assign(vw, { p: hs[i], i: hs[i].human, cam: o ? o.cam : new THREE.PerspectiveCamera(46, 1, 5, 24000), cx: o ? o.cx : 0, cz: o ? o.cz : 0, D: o ? o.D : G.M.mapR * 2, shake: 0, hurt: 0, map: o ? o.map : false, mapZ: o ? o.mapZ : 1,
+      fp: o ? o.fp : !!(Array.isArray(S.profile.fp) && S.profile.fp[hs[i].human]), yaw: o ? o.yaw : 0, pitch: o ? o.pitch : 0 });
     vw.li = localInsets(vw);
   });
   G.touchState = S.touchOn;
@@ -1503,12 +1714,20 @@ function updateMeshes(dt) {
     if (p.gunObj) p.gunObj.visible = p.state === 'ground';
     p.blob.pose({ x: p.x, y: p.y, z: p.z, r: p.r, aim: p.aim, look: p.aim, vx: p.vx + p.dvx, vz: p.vz + p.dvz, t: t + p.id, dt, charge: p.charge, squash: p.squash, flash: p.flash,
       opacity: p.inv > 0 && p.state === 'ground' ? 0.55 + 0.3 * Math.sin(t * 22) : 1, dash: p.dashT > 0, nervous: p.mass < 15 ? 1 : 0 });
-    p.ring.position.set(p.x, 1.2, p.z); p.ring.scale.setScalar(p.r);
+    const gy = p.state === 'ground' ? (p.y || 0) : 0;
+    p.ring.position.set(p.x, gy + 1.2, p.z); p.ring.scale.setScalar(p.r);
     const hs = p.state === 'glide' ? 1 + p.y / 500 : 1;
-    p.shadow.position.set(p.x, 0.9, p.z); p.shadow.scale.setScalar(p.r * 1.02 * hs); p.shadow.material.opacity = 0.33;
+    p.shadow.position.set(p.x, gy + 0.9, p.z); p.shadow.scale.setScalar(p.r * 1.02 * hs); p.shadow.material.opacity = 0.33;
     const bc = S.color(S.skin(p.skin).base);
     if (p.state === 'glide') for (let i = 0; i < 6; i++) glow.add(p.x - p.vx * i * 0.02, p.y + p.r + i * 18, p.z - p.vz * i * 0.02, bc, 0.4 * (1 - i / 6), p.r * 1.4);
     if (isMyth(gs)) { const mc = S.color(S.RARITY[MYTH].col); for (let i = 0; i < 10; i++) { const a = t * 2.4 + i / 10 * TAU; glow.add(p.x + Math.cos(a) * p.r * 1.7, p.r * (0.6 + 0.5 * Math.sin(t * 3 + i)), p.z + Math.sin(a) * p.r * 1.7, mc, 0.55, p.r * 0.7); } }
+    if (p.pw && p.state === 'ground') {
+      const P = POWERS[p.pw.id], pc = S.color(P.col), y0 = p.y || 0, left = p.pw.until - G.t, blink = left < 3 ? 0.5 + 0.5 * Math.sin(t * 16) : 1;
+      if (p.pw.id === 'shield') for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + t * 1.3; glow.add(p.x + Math.cos(a) * p.r * 1.3, y0 + p.r * (0.95 + 0.4 * Math.sin(t * 2.5 + i * 1.7)), p.z + Math.sin(a) * p.r * 1.3, pc, 0.4 * blink, p.r * 0.6); }
+      else if (p.pw.id === 'haste') for (let i = 1; i < 7; i++) glow.add(p.x - (p.vx + p.dvx) * i * 0.025, y0 + p.r * 0.6, p.z - (p.vz + p.dvz) * i * 0.025, pc, 0.4 * (1 - i / 7) * blink, p.r * 1.1);
+      else if (p.pw.id === 'magnet') for (let i = 0; i < 8; i++) { const ph = (t * 0.8 + i / 8) % 1, a = i * 2.4 + t * 2, rr = p.r * (1.2 + 3 * (1 - ph)); glow.add(p.x + Math.cos(a) * rr, y0 + 12, p.z + Math.sin(a) * rr, pc, 0.5 * ph * blink, 12); }
+      else for (let i = 0; i < 6; i++) { const a = p.aim + (i - 2.5) * 0.25, rr = p.r * 1.25; glow.add(p.x + Math.cos(a) * rr, y0 + p.r * (0.7 + 0.2 * Math.sin(t * 20 + i)), p.z + Math.sin(a) * rr, pc, 0.45 * blink, 10); }
+    }
     if (p.dashT > 0) for (let i = 0; i < 5; i++) glow.add(p.x - p.dvx * i * 0.012, p.r * 0.8, p.z - p.dvz * i * 0.012, bc, 0.35 * (1 - i / 5), p.r * 1.3);
     if (p.beam) {
       const ray = gs && S.GUNS[gs.id].kind === 'ray', n = ray ? 60 : 24, cc = S.color(ray ? S.RARITY[MYTH].col : p.beam.hit ? '#9dff7a' : '#c9ffb0'), wc = S.color('#ffffff');
@@ -1561,14 +1780,29 @@ function updateMeshes(dt) {
     if (near && !l.mesh) lootMesh(l);
     else if (!near && l.mesh) { R.scene.remove(l.mesh); l.mesh = null; }
     if (!l.mesh) continue;
-    const u = l.mesh.userData; u.gun.rotation.y = t * 1.4 + l.t; u.gun.position.y = 32 + Math.sin(t * 2 + l.t) * 6;
+    const u = l.mesh.userData;
+    if (u.chest) {
+      // golden chests and supply drops breathe light through the seam
+      const fancy = l.id !== 'chest', pu = 0.5 + 0.5 * Math.sin(t * 3 + l.t);
+      u.lid.rotation.x = fancy ? -0.05 - 0.07 * pu : 0; u.seam.material.opacity = fancy ? 0.5 + 0.5 * pu : 0.35;
+      if (fancy && nearView(l.x, l.z, 0, 3000)) glow.add(l.x, 30, l.z, S.color(CHESTS[l.id].col), 0.18 + 0.12 * pu, 90);
+    } else { u.gun.rotation.y = t * 1.4 + l.t; u.gun.position.y = 32 + Math.sin(t * 2 + l.t) * 6; }
     if (l.fly) {
-      // the Mythic arcs out of the hole and lands with a thump
       const f = l.fly, k = clamp((t - f.t0) / f.T, 0, 1), air = k < 1;
-      const x = lerp(f.sx, l.x, k), z = lerp(f.sz, l.z, k), y = air ? 4 * (500 + f.T * 260) * k * (1 - k) : 0;
-      l.mesh.position.set(x, y, z); u.beam.visible = !air; u.ring.visible = !air;
-      if (air) { const mc = S.color(S.RARITY[MYTH].col); for (let i = 0; i < 6; i++) glow.add(x, y + 40 + i * 30, z, mc, 0.6 - i * 0.08, 90 - i * 10); }
-      else if (!f.landed) { f.landed = true; puff(l.x, 20, l.z, S.RARITY[MYTH].col, 40, 700, 0.9, 30, true); S.sfx.land(); }
+      if (f.h === -2) {
+        // a supply drop floats down under its chute; the beam marks where it lands
+        const y = air ? 1600 * (1 - k) : 0;
+        l.mesh.position.set(l.x, y, l.z); if (u.beam) u.beam.position.y = 3500 - y; if (u.chute) u.chute.visible = air;
+        u.c.rotation.z = air ? Math.sin(t * 1.7) * 0.08 : 0;
+        if (!air && !f.landed) { f.landed = true; puff(l.x, 20, l.z, CHESTS.supply.col, 30, 600, 0.8, 26, true); if (nearView(l.x, l.z, 0, 3000)) S.sfx.land(); }
+      } else {
+        // the Mythic arcs out of the hole and lands with a thump; guns hop out of chests
+        const myth = l.r === MYTH, H = f.h > 0 ? f.h : 500 + f.T * 260;
+        const x = lerp(f.sx, l.x, k), z = lerp(f.sz, l.z, k), y = air ? 4 * H * k * (1 - k) : 0;
+        l.mesh.position.set(x, y, z); u.beam.visible = !air; u.ring.visible = !air;
+        if (air && myth) { const mc = S.color(S.RARITY[MYTH].col); for (let i = 0; i < 6; i++) glow.add(x, y + 40 + i * 30, z, mc, 0.6 - i * 0.08, 90 - i * 10); }
+        else if (!air && !f.landed) { f.landed = true; if (myth) { puff(l.x, 20, l.z, S.RARITY[MYTH].col, 40, 700, 0.9, 30, true); S.sfx.land(); } else puff(l.x, 10, l.z, S.RARITY[l.r].col, 8, 180, 0.4, 12, true); }
+      }
     }
     if (l.r === MYTH) u.ring.rotation.z = t * 2;
   }
@@ -1595,7 +1829,7 @@ function updateMeshes(dt) {
     R.boom.position.set(bf.x, 6, bf.z); R.boom.scale.setScalar(Math.max(1, bf.W * e)); R.boom.material.opacity = (1 - k) * 0.9;
     R.boomFlash.position.set(bf.x, bf.hr * 0.6, bf.z); R.boomFlash.scale.setScalar(bf.hr * (4 + 10 * e)); R.boomFlash.material.opacity = Math.max(0, 1 - k * 1.6);
   }
-  if (G.loot.length > Math.max(400, M.loot * 1.3)) { G.loot = G.loot.filter(l => l.alive); if (G.lgrid) { G.lgrid = new Map(); for (const l of G.loot) lootIndex(l); } }
+  if (G.loot.length > (G.lootCap || Math.max(400, M.loot * 1.3))) { G.loot = G.loot.filter(l => l.alive); if (G.lgrid) { G.lgrid = new Map(); for (const l of G.loot) lootIndex(l); } }
   // particles
   for (const pt of G.parts) if (nearView(pt.x, pt.z, 100, 20000)) glow.add(pt.x, pt.y, pt.z, pt.c, pt.life / pt.max * 0.8, pt.s);
   glow.flush();
@@ -1605,20 +1839,39 @@ function render(dt) {
   updateMeshes(dt);
   rd.setScissorTest(true);
   for (const vw of views) {
+    const fpOn = vw.fp && !S.touchOn && alive(vw.p) && vw.p.state === 'ground';
     const tg = viewTarget(vw);
     const k = 1 - Math.exp(-7 * dt), kd = 1 - Math.exp(-2.6 * dt);
-    vw.cx += (tg.x - vw.cx) * (vw.p.state === 'orbit' ? kd : k); vw.cz += (tg.z - vw.cz) * (vw.p.state === 'orbit' ? kd : k); vw.D += (tg.D - vw.D) * kd;
+    if (fpOn) { vw.cx = vw.p.x; vw.cz = vw.p.z; vw.D += (1500 - vw.D) * Math.min(1, dt * 6); }
+    else { vw.cx += (tg.x - vw.cx) * (vw.p.state === 'orbit' ? kd : k); vw.cz += (tg.z - vw.cz) * (vw.p.state === 'orbit' ? kd : k); vw.D += (tg.D - vw.D) * kd; }
     vw.shake *= Math.exp(-8 * dt); vw.hurt = Math.max(0, vw.hurt - dt * 2.2);
     const sx = (Math.random() - 0.5) * vw.shake, sz = (Math.random() - 0.5) * vw.shake;
     const cam = vw.cam;
-    cam.aspect = vw.w / vw.h; cam.near = clamp(vw.D * 0.01, 5, 400); cam.far = vw.D * 4 + 12000; cam.updateProjectionMatrix();
-    cam.position.set(vw.cx + sx, vw.D * 0.88, vw.cz + vw.D * 0.48 + sz); cam.up.set(0, 1, 0); cam.lookAt(vw.cx + sx, 0, vw.cz - 10 + sz);
+    cam.aspect = vw.w / vw.h;
+    const me = vw.p;
+    if (fpOn) {
+      // first person: eyes at the top of the blob, looking where it aims
+      const yaw = G.net === 'client' || me.human >= 0 ? vw.yaw : me.aim, c = Math.cos(yaw), sn = Math.sin(yaw), eye = (me.y || 0) + me.r * 1.5 + 8, pit = vw.pitch || 0;
+      cam.fov = 74; cam.near = 2; cam.far = 16000; cam.updateProjectionMatrix();
+      cam.position.set(me.x - c * me.r * 0.35 + sx * 0.3, eye + sz * 0.3, me.z - sn * me.r * 0.35); cam.up.set(0, 1, 0);
+      cam.lookAt(me.x + c * 500, eye - 70 + Math.tan(pit) * 500, me.z + sn * 500);
+      // the gun you hold, in the corner of your eye
+      const gs = me.guns[me.cur], key = gs ? gs.id + gs.r : '';
+      if (vw.vmKey !== key) { if (vw.vm) cam.remove(vw.vm); vw.vm = null; if (gs) { vw.vm = gunClone(gs.id, gs.r); vw.vm.scale.setScalar(8); vw.vm.rotation.set(0, Math.PI / 2 + 0.08, 0); cam.add(vw.vm); } vw.vmKey = key; }
+      if (cam.parent !== R.scene) R.scene.add(cam);
+      if (vw.vm) { const bob = Math.hypot(me.vx, me.vz) / 300; vw.vm.position.set(8 + Math.sin(G.t * 9) * bob * 0.6, -8 + Math.abs(Math.cos(G.t * 9)) * bob * 0.8 - me.charge * 1.5, -22 + (me.cd > 0 ? Math.min(me.cd, 0.15) * 20 : 0)); }
+    } else {
+      cam.fov = 46; cam.near = clamp(vw.D * 0.01, 5, 400); cam.far = vw.D * 4 + 12000; cam.updateProjectionMatrix();
+      cam.position.set(vw.cx + sx, vw.D * 0.88, vw.cz + vw.D * 0.48 + sz); cam.up.set(0, 1, 0); cam.lookAt(vw.cx + sx, 0, vw.cz - 10 + sz);
+    }
+    for (const w of views) if (w.vm) w.vm.visible = w === vw && fpOn;
+    const hideMe = fpOn && me.blob && me.blob.root.visible; if (hideMe) { me.blob.root.visible = false; me.ring.visible = false; me.shadow.visible = false; }
     R.sky.position.copy(cam.position); R.sky.scale.setScalar(cam.far * 0.85 / 10000);
     // from high up (comet, early glide) obstacles are smaller than a pixel, so skip them
     const reach = vw.D > 14000 ? -1 : vw.D * 3.2 + 2600; for (const tl of R.tiles) { const on = Math.hypot(tl.x - vw.cx, tl.z - vw.cz) < reach; for (const m of tl.meshes) m.visible = on; }
     R.gu.uGridFade.value = clamp(1 - (vw.D - 2500) / 5000, 0, 1);
     if (vw.rot) cam.rotateZ(Math.PI);
-    R.scene.fog.near = vw.D * 0.9; R.scene.fog.far = vw.D * 2.8 + 1000;
+    R.scene.fog.near = fpOn ? 1400 : vw.D * 0.9; R.scene.fog.far = fpOn ? 5200 : vw.D * 2.8 + 1000;
     R.sun.position.set(vw.cx + 350, 1100, vw.cz + 500); R.sun.target.position.set(vw.cx, 0, vw.cz); R.sun.target.updateMatrixWorld();
     const sc = R.sun.shadow.camera, ext = clamp(vw.D * 0.85, 500, 1600); if (sc.right !== ext) { sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.updateProjectionMatrix(); }
     R.sun.castShadow = !S.lowPower && vw.D < 2200;
@@ -1626,6 +1879,7 @@ function render(dt) {
     R.glow.scale(vw.h * v.pr, cam.fov);
     rd.setViewport(vw.x, v.h - vw.y - vw.h, vw.w, vw.h); rd.setScissor(vw.x, v.h - vw.y - vw.h, vw.w, vw.h);
     rd.render(R.scene, cam);
+    if (hideMe) { me.blob.root.visible = true; me.ring.visible = true; me.shadow.visible = true; }
   }
   rd.setScissorTest(false);
   drawHUD();
@@ -1639,7 +1893,7 @@ function pill(g, x, y, w, h, fill, stroke) { g.beginPath(); if (g.roundRect) g.r
 function box(g, x, y, w, h, r, fill, stroke) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } }
 function keyName(i, what) {
   if (S.touchOn) return { fire: 'SHOOT', swap: 'SWAP', dash: 'DASH', drop: 'DROP', map: 'Tap the minimap', prev: 'SWAP', next: 'SWAP' }[what];
-  if (S.pads[i]) return { fire: 'RT', swap: 'Y', dash: 'LB', drop: 'RT', map: 'Back', prev: 'D-pad ←', next: 'D-pad →' }[what];
+  if (S.pads[i]) return { fire: 'RT', swap: 'Y', dash: 'LB', drop: 'RT', map: 'Back', prev: 'D-pad ←', next: 'D-pad →', view: 'R3' }[what];
   return S.bindLabel(i, what === 'drop' ? 'fire' : what) || '—';
 }
 function drawHUD() {
@@ -1701,7 +1955,8 @@ function hudView(g, vw, li) {
   g.textAlign = 'right'; g.textBaseline = 'top';
   let ty = my + mr + 10;
   const line = (txt, col, font) => { g.font = font || F(800, small ? 10 : 11.5); g.fillStyle = col || S.COL.text; g.fillText(txt, W - li.r - 14, ty); ty += small ? 15 : 18; };
-  if (!S.touchOn && !vw.map) line(`${keyName(p.human, 'map')} · Map`, S.COL.muted, FB(700, small ? 9.5 : 10.5));
+  if (!S.touchOn && !vw.map) line(`${keyName(p.human, 'map')} · Map   ${keyName(p.human, 'view')} · ${vw.fp ? 'Top view' : 'First person'}`, S.COL.muted, FB(700, small ? 9.5 : 10.5));
+  if (G.mod) line(G.mod.name, S.COL.ally, FB(800, small ? 10 : 11.5));
   if (z) {
     if (z.state === 'pre') line(`Zone appears in ${S.fmtTime(z.timer)}`, S.COL.muted);
     else if (z.state === 'wait') line(`Zone closes in ${S.fmtTime(z.timer)}`);
@@ -1756,9 +2011,10 @@ function hudView(g, vw, li) {
     if (p.charging) { g.fillStyle = S.COL.grid; g.fillRect(fx - 30, fy + 5, 60, 4); g.fillStyle = me; g.fillRect(fx - 30, fy + 5, 60 * p.charge, 4); }
     const others = p.guns.filter((x, i) => x && i !== p.cur).map(x => S.GUNS[x.id].name).join(' · ');
     if (others) { const su = clamp(Math.min(W, H) * 0.1, 30, 58) * 0.7; g.font = FB(700, 9.5); g.fillStyle = S.COL.muted; g.strokeText(others, 0.9 * W - 10, 0.5 * H - su - 8); g.fillText(others, 0.9 * W - 10, 0.5 * H - su - 8); }
-    const l = nearLoot(p);
+    const l = (p.y || 0) < 20 ? nearLoot(p) : null;
     g.textBaseline = 'middle';
-    if (l) { const txt = `Tap SWAP · ${S.RARITY[l.r].name} ${S.GUNS[l.id].name}`; g.font = F(800, small ? 11 : 13); const tw = g.measureText(txt).width; pill(g, W / 2 - tw / 2 - 14, H * 0.62 - 14, tw + 28, 28, S.rgba('#120f1d', 0.85), S.RARITY[l.r].col); g.fillStyle = S.COL.text; g.fillText(txt, W / 2, H * 0.62 + 0.5); }
+    if (l) { const txt = `Tap SWAP · ${isChest(l) ? 'Open ' : ''}${lootName(l)}`; g.font = F(800, small ? 11 : 13); const tw = g.measureText(txt).width; pill(g, W / 2 - tw / 2 - 14, H * 0.62 - 14, tw + 28, 28, S.rgba('#120f1d', 0.85), lootCol(l)); g.fillStyle = S.COL.text; g.fillText(txt, W / 2, H * 0.62 + 0.5); }
+    if (p.pw) powerPill(g, p, W / 2, li.t + 62, small);
     if (p.mass < 14) { g.font = F(800, small ? 10 : 12); g.fillStyle = S.COL.danger; g.fillText('Low mass. Eat shards first', W / 2, H * 0.62 - 30); }
   } else if (alive(p) && p.state === 'ground') {
     const sw = small ? 64 : 92, sh = small ? 38 : 48, gap = 6, dw = small ? 48 : 64, pad = !!S.pads[p.human];
@@ -1794,8 +2050,9 @@ function hudView(g, vw, li) {
       g.font = FM(small ? 8 : 9.5); g.fillStyle = S.COL.muted; g.fillText(keyName(p.human, 'dash'), x + dw / 2, by + sh * 0.7);
     }
     // prompts
-    const l = nearLoot(p);
+    const l = (p.y || 0) < 20 ? nearLoot(p) : null;
     let py = S.touchOn ? H * 0.6 : by - 22;
+    if (p.pw) { powerPill(g, p, W / 2, py, small); py -= 32; }
     if (p.guns.filter(Boolean).length > 1 && !p.switchedOnce) {
       if (vw.gunHintT == null) vw.gunHintT = G.t;
       if (G.t - vw.gunHintT < 9) {
@@ -1805,9 +2062,9 @@ function hudView(g, vw, li) {
       }
     }
     if (l) {
-      const txt = `${keyName(p.human, 'swap')}  ·  Pick up ${S.RARITY[l.r].name} ${S.GUNS[l.id].name}`;
+      const txt = `${keyName(p.human, 'swap')}  ·  ${isChest(l) ? 'Open' : 'Pick up'} ${lootName(l)}`;
       g.font = F(800, small ? 11 : 13); const tw = g.measureText(txt).width;
-      pill(g, W / 2 - tw / 2 - 14, py - 14, tw + 28, 28, S.rgba('#120f1d', 0.85), S.RARITY[l.r].col); g.fillStyle = S.COL.text; g.fillText(txt, W / 2, py + 0.5);
+      pill(g, W / 2 - tw / 2 - 14, py - 14, tw + 28, 28, S.rgba('#120f1d', 0.85), lootCol(l)); g.fillStyle = S.COL.text; g.fillText(txt, W / 2, py + 0.5);
       py -= 34;
     }
     if (p.mass < 14) { g.font = F(800, small ? 10 : 12); g.fillStyle = S.COL.danger; g.fillText('Low mass. Eat shards before you shoot', W / 2, py); }
@@ -1832,7 +2089,7 @@ function hudView(g, vw, li) {
   if (bn && G.t < bn.until) {
     const a = clamp(Math.min((G.t - (bn.until - 4.5)) * 4, bn.until - G.t), 0, 1), y = H * 0.17;
     g.globalAlpha = a; g.lineWidth = 7; g.strokeStyle = 'rgba(10,6,20,0.8)';
-    g.font = F(900, small ? 26 : 44); g.strokeText(bn.t1.toUpperCase(), W / 2, y); g.fillStyle = mc; g.fillText(bn.t1.toUpperCase(), W / 2, y);
+    g.font = F(900, small ? 26 : 44); g.strokeText(bn.t1.toUpperCase(), W / 2, y); g.fillStyle = bn.col || mc; g.fillText(bn.t1.toUpperCase(), W / 2, y);
     g.font = FB(800, small ? 12 : 16); g.lineWidth = 5; g.strokeText(bn.t2, W / 2, y + (small ? 26 : 40)); g.fillStyle = S.COL.text; g.fillText(bn.t2, W / 2, y + (small ? 26 : 40));
     g.globalAlpha = 1;
   }
@@ -1853,7 +2110,24 @@ function hudView(g, vw, li) {
       pill(g, lxx - tw / 2 - 8, lyy - 10, tw + 16, 20, S.rgba('#120f1d', 0.8), mc); g.fillStyle = S.COL.text; g.fillText(label, lxx, lyy + 0.5);
     }
   }
+  // first person: a crosshair where shots go, and a hint to capture the mouse
+  if (vw.fp && !S.touchOn && alive(p) && p.state === 'ground' && !vw.map) {
+    const s = proj(vw, p.x + Math.cos(p.aim) * 380, 22 + (p.y || 0), p.z + Math.sin(p.aim) * 380) || { x: W / 2, y: H / 2 };
+    g.strokeStyle = 'rgba(10,6,20,0.7)'; g.lineWidth = 4;
+    const cross = () => { g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(s.x + a * 5, s.y + b * 5); g.lineTo(s.x + a * 13, s.y + b * 13); } g.stroke(); };
+    cross(); g.strokeStyle = me; g.lineWidth = 2; cross();
+    g.fillStyle = me; g.beginPath(); g.arc(s.x, s.y, 1.8, 0, TAU); g.fill();
+    if (p.human === 0 && views.length === 1 && !S.mouse.locked && !S.pads[0]) { g.font = FB(700, small ? 10.5 : 12); g.textAlign = 'center'; g.fillStyle = S.COL.muted; g.fillText('Click to aim with the mouse · A and D turn until then', W / 2, s.y + 34); }
+  }
   if (vw.map) drawFullMap(g, vw, W, H, li, { p, fp, me, mall, small, mm: { mr, mx, my } });
+}
+function powerPill(g, p, x, y, small) {
+  const P = POWERS[p.pw.id], left = Math.max(0, p.pw.until - G.t), txt = `${P.name.toUpperCase()}  ${Math.ceil(left)}s${p.pw.id === 'shield' ? '  ·  ' + Math.ceil(p.pw.hp) : ''}`;
+  g.font = F(800, small ? 10 : 12); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const tw = g.measureText(txt).width, w = tw + 30, full = P.dur * (modIs('surge') ? 1.5 : 1);
+  pill(g, x - w / 2, y - 12, w, 24, S.rgba('#120f1d', 0.85), P.col);
+  g.fillStyle = S.rgba(P.col, 0.35); g.fillRect(x - w / 2 + 12, y + 7, (w - 24) * clamp(left / full, 0, 1), 2);
+  g.fillStyle = P.col; g.fillText(txt, x, y);
 }
 
 // ----------------------------------------------------------------------
@@ -1928,6 +2202,13 @@ function drawMap(g, o) {
     g.strokeStyle = S.rgba(mc, 0.9 - pu * 0.6); g.lineWidth = 2; g.beginPath(); g.arc(qx, qz, 5 + pu * 7, 0, TAU); g.stroke();
     g.fillStyle = mc; g.beginPath(); g.moveTo(qx, qz - 5.5); g.lineTo(qx + 4.5, qz); g.lineTo(qx, qz + 5.5); g.lineTo(qx - 4.5, qz); g.closePath(); g.fill();
   }
+  // supply drops: falling or landed
+  for (const l of G.supplies || []) {
+    if (!l.alive) continue;
+    const [qx, qz] = pin(l.x, l.z), pu = 0.5 + 0.5 * Math.sin(G.t * 5), sc = CHESTS.supply.col;
+    g.strokeStyle = S.rgba(sc, 0.9 - pu * 0.6); g.lineWidth = 2; g.beginPath(); g.arc(qx, qz, 5 + pu * 6, 0, TAU); g.stroke();
+    g.fillStyle = sc; g.fillRect(qx - 3.5, qz - 3.5, 7, 7);
+  }
   if (fp) { const [sx, sy] = pin(fp.x, fp.z), k = full ? 1.4 : 1; g.save(); g.translate(sx, sy); g.rotate(fp.aim); g.scale(k, k); g.fillStyle = fp === p ? o.me : S.COL.ally; g.strokeStyle = '#0b0816'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(7, 0); g.lineTo(-4, 4.5); g.lineTo(-2, 0); g.lineTo(-4, -4.5); g.closePath(); g.stroke(); g.fill(); g.restore(); }
   g.restore();
 }
@@ -1995,7 +2276,8 @@ function netInput(p) {
 function encPlayer(p) {
   const fl = (p.alive ? 1 : 0) | (p.inv > 0 ? 2 : 0) | (p.charging ? 4 : 0) | (p.dashT > 0 ? 8 : 0) | (p.beam ? 16 : 0) | (p.beam && p.beam.hit ? 32 : 0);
   return [p.id, r0(p.x), r0(p.z), r0(p.y || 0), r2(p.aim), r1(p.mass), Math.max(0, STATES.indexOf(p.state)), fl, r0(p.vx + p.dvx + p.ex), r0(p.vz + p.dvz + p.ez),
-    p.guns.map(g => (g ? g.id + ':' + g.r : '')).join(','), p.cur, r2(p.charge || 0), r2(p.flash || 0), r2(p.squash || 0), p.beam ? r0(p.beam.x) : 0, p.beam ? r0(p.beam.z) : 0, r1(p.glide || 0)];
+    p.guns.map(g => (g ? g.id + ':' + g.r : '')).join(','), p.cur, r2(p.charge || 0), r2(p.flash || 0), r2(p.squash || 0), p.beam ? r0(p.beam.x) : 0, p.beam ? r0(p.beam.z) : 0, r1(p.glide || 0),
+    p.pw ? POWER_IDS.indexOf(p.pw.id) + 1 : 0, p.pw ? r1(p.pw.until - G.t) : 0, p.pw ? r0(p.pw.hp) : 0];
 }
 function snapshotFor(id) {
   const me = G.players.find(p => p.netId === id); if (!me) return null;
@@ -2062,10 +2344,11 @@ function clientMsg(m) {
   else if (m.t === 'fd' && Array.isArray(m.l)) { for (const [t, col] of m.l) feed(text(t, 80), text(col, 9)); }
   else if (m.t === 'lt' && Array.isArray(m.l)) {
     for (const e of m.l) {
-      if (e[0] === 'a' && S.GUNS[e[4]]) {
+      if (e[0] === 'a' && (S.GUNS[e[4]] || CHESTS[e[4]])) {
         if (G.loot.some(l => l.lid === e[1])) continue;
-        const f = Array.isArray(e[6]) ? { sx: num(e[6][0]), sz: num(e[6][1]), t0: G.t, T: clamp(num(e[6][2]), 0.1, 6) } : null;
+        const f = Array.isArray(e[6]) ? { sx: num(e[6][0]), sz: num(e[6][1]), t0: G.t, T: clamp(num(e[6][2]), 0.1, 8), h: e[6][3] === -2 ? -2 : num(e[6][3]) > 0 ? num(e[6][3]) : null } : null;
         const l = { x: num(e[2]), z: num(e[3]), id: e[4], r: clamp(e[5] | 0, 0, MYTH), t: rand(0, 9), alive: true, mesh: null, lid: e[1], fly: f }; G.loot.push(l); lootIndex(l);
+        if (l.id === 'supply') (G.supplies || (G.supplies = [])).push(l);
       }
       else if (e[0] === 'd') { const l = G.loot.find(q => q.lid === e[1]); if (l) { l.alive = false; if (l.mesh) { R.scene.remove(l.mesh); l.mesh = null; } } }
     }
@@ -2124,6 +2407,7 @@ function applyPlayer(p, a) {
   }
   p.cur = p.guns[a[11]] ? a[11] : 0;
   p.charge = num(a[12]); p.flash = Math.max(p.flash || 0, num(a[13])); p.squash = Math.max(p.squash || 0, num(a[14])); p.glide = num(a[17]);
+  const pi = num(a[18]) | 0; p.pw = pi > 0 && POWER_IDS[pi - 1] ? { id: POWER_IDS[pi - 1], until: G.t + num(a[19]), hp: num(a[20]) } : null;
 }
 function playFx(e) {
   if (!Array.isArray(e)) return;
@@ -2138,7 +2422,7 @@ function playFx(e) {
   else if (k === 'x') { if (G.boomFx && G.t - G.boomFx.t0 < 3) return; novaFx(num(e[1]), num(e[2]), Math.max(1, num(e[3])), Math.max(1, num(e[4])), String(e[5])); }
   else if (k === 'h') { const vw = views[0]; if (vw) { vw.shake = Math.min(18, vw.shake + num(e[2]) * 0.6); vw.hurt = 1; } }
 }
-const SNDS = new Set(['shoot', 'spray', 'scatter', 'lance', 'lob', 'orb', 'explode', 'pop', 'hit', 'dash', 'engulf', 'pickup', 'gun', 'click', 'dry', 'whoosh', 'land', 'beep', 'warn', 'horizon']);
+const SNDS = new Set(['chest', 'power', 'shoot', 'spray', 'scatter', 'lance', 'lob', 'orb', 'explode', 'pop', 'hit', 'dash', 'engulf', 'pickup', 'gun', 'click', 'dry', 'whoosh', 'land', 'beep', 'warn', 'horizon']);
 function clientStep(dt) {
   G.t += dt;
   const target = G.snapT + (performance.now() - G.snapAt) / 1000;
@@ -2161,7 +2445,7 @@ function clientStep(dt) {
   G.floats = G.floats.filter(f => f.t < 0.9);
   // read this device's controls and send them to the host
   const vw = views[0]; if (!vw) return;
-  const p = vw.p, inp = humanInput(p, vw);
+  const p = vw.p, inp = humanInput(p, vw, dt);
   if (p.state === 'ground' && inp.aim != null) { p.aim = inp.aim; if (inp.aimDist != null) p.aimDist = inp.aimDist; G.localAim = inp.aim; } else G.localAim = null;
   if (inp.fireP) G.cn.fn++; if (inp.dashP) G.cn.dn++; if (inp.swapP) G.cn.wn++;
   if (inp.prevP) G.cn.pn++; if (inp.nextP) G.cn.nn++; if (inp.slot != null) { G.cn.sn++; G.cn.s = inp.slot; }
@@ -2181,12 +2465,19 @@ function clientStep(dt) {
 //  app
 // ----------------------------------------------------------------------
 S.apps.royale = {
-  enter(cfg) { if (!touch) touch = new S.TouchPad($('ui')); start(cfg); S.resize(); },
+  enter(cfg) {
+    if (!touch) {
+      touch = new S.TouchPad($('ui'));
+      $('ui').addEventListener('click', () => { if (S.current === 'royale' && wantLock() && !document.pointerLockElement) { try { const r = $('ui').requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } });
+    }
+    start(cfg); S.resize();
+  },
   exit() {
     if (G && G.net === 'host' && S.net) S.net.broadcast({ t: 'back' });
     if (S.net) S.net.game = null;
     S.keepAlive(false);
-    if (touch) touch.setZones([]); disposeScene(); G = null; views = [];
+    if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) {} }
+    if (touch) touch.setZones([]); for (const v of views) if (v.cam.parent) v.cam.parent.remove(v.cam); disposeScene(); G = null; views = [];
   },
   onResize() { if (G) layout(); },
   // runs while the tab is hidden: only an online host needs to keep going
@@ -2212,5 +2503,5 @@ S.apps.royale = {
     if (G) render(dt);
   },
 };
-window.__royale = { get G() { return G; }, get views() { return views; }, step: dt => step(dt), MODE, bigMode, nova: () => supernova(), pick: () => pickMythic(), shoot: (p, inp, dt) => shoot(p, inp, dt) };
+window.__royale = { get G() { return G; }, get views() { return views; }, step: dt => step(dt), MODE, bigMode, nova: () => supernova(), pick: () => pickMythic(), shoot: (p, inp, dt) => shoot(p, inp, dt), supply: () => supplyDrop(), give: (p, id) => givePower(p, id), hurt: (v, a, by, how) => hurt(v, a, by, how), CHESTS, MODS };
 })();
