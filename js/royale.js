@@ -1386,9 +1386,9 @@ function showResults() {
   if (hs.length > 1) rows.push(['', hs.map(h => h.name).join(' · ')]);
   rows.push(['Pops', both(h => h.kills)], ['Damage dealt', both(h => Math.round(h.dmg))], ['Peak mass', both(h => Math.round(h.peak))], ['Mass fired', both(h => Math.round(h.shot))], ['Time alive', both(h => S.fmtTime(h.survive))]);
   const again = G.net === 'client' ? () => { $('resTitle').textContent = 'Waiting for the host to start the next match'; } : () => { S.resultsCard.hide(); start(G.cfg); };
-  S.resultsCard.show({ eyebrow: m.name + (G.net ? ' · online' : ''), place, title, color, rows, onAgain: again, reward: G.reward });
+  S.resultsCard.show({ eyebrow: m.name + (G.net ? ' · online' : ''), place, title, color, rows, onAgain: again, reward: G.reward, win });
   if (G.net === 'host') netEnd();
-  if (win) S.sfx.victory(); else S.sfx.defeat();
+  if (win) S.victoryFx.play({ sub: title }); else S.sfx.defeat();
 }
 function pause(on) {
   if (!G || G.over && on) return;

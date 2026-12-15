@@ -1546,7 +1546,10 @@ function updateHud() {
 }
 
 const overlays = { title: $('title'), pause: $('pause'), over: $('over') };
-function showOverlay(name) { for (const k in overlays) overlays[k].hidden = k !== name; }
+function showOverlay(name) {
+  for (const k in overlays) overlays[k].hidden = k !== name;
+  if (name !== 'over' && window.SHED.victoryFx) window.SHED.victoryFx.stop();
+}
 function setReady(i, v) {
   ready[i] = v;
   const el = $('r' + i); el.classList.toggle('on', v);
@@ -1578,6 +1581,9 @@ function endMatch() {
   if (rw && $('overReward')) $('overReward').innerHTML = window.SHED.rewardHTML(rw);
   ready[0] = ready[1] = false;
   showOverlay('over');
+  overlays.over.querySelector('.card').classList.add('win');
+  const V = window.SHED.victoryFx;
+  if (V) { window.SHED.unlockAudio && window.SHED.unlockAudio(); V.play({ sub: `${w ? 'NOX' : 'SOL'} wins ${Math.max(scores[0], scores[1])} : ${Math.min(scores[0], scores[1])}` }); }
 }
 function onMenuKey(code) {
   if (code === 'KeyM') return toggleMute();

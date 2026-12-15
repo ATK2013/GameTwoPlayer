@@ -124,6 +124,13 @@ S.sfx = {
   land() { noise(0.3, { freq: 600, to: 100, vol: 0.25 }); tone(90, 0.25, { vol: 0.2, to: 45 }); },
   warn() { for (let i = 0; i < 3; i++) tone(240 + i * 80, 0.18, { type: 'square', vol: 0.05, delay: i * 0.3 }); },
   victory() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.09, delay: i * 0.12 })); },
+  fanfare() {
+    noise(0.35, { type: 'highpass', freq: 1800, vol: 0.22 }); tone(110, 0.3, { vol: 0.22, to: 50 });
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, { type: 'square', vol: 0.045, delay: 0.12 + i * 0.09 }));
+    [523, 659, 784, 1047].forEach(f => { tone(f, 1.4, { type: 'triangle', vol: 0.07, delay: 0.5 }); tone(f * 2, 1.2, { type: 'sine', vol: 0.025, delay: 0.5 }); });
+    for (let i = 0; i < 10; i++) tone(1800 + Math.random() * 2200, 0.09, { type: 'sine', vol: 0.03, delay: 0.55 + i * 0.07 });
+  },
+  confetti() { noise(0.3, { type: 'highpass', freq: 2200, vol: 0.18 }); noise(0.3, { type: 'highpass', freq: 2600, vol: 0.14, delay: 0.05 }); },
   defeat() { [392, 330, 262].forEach((f, i) => tone(f, 0.35, { type: 'triangle', vol: 0.08, delay: i * 0.16 })); },
   heartbeat(k) { tone(60, 0.12, { vol: 0.2 * k }); tone(55, 0.12, { vol: 0.16 * k, delay: 0.16 }); },
   pulse() { tone(200, 0.8, { type: 'sine', vol: 0.12, to: 900 }); noise(0.6, { type: 'bandpass', freq: 400, to: 4000, vol: 0.1 }); },
@@ -1034,11 +1041,104 @@ S.resultsCard = {
     const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     $('resBody').innerHTML = (r.rows || []).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
     const rw = $('resReward'); if (rw) { rw.innerHTML = r.reward && S.rewardHTML ? S.rewardHTML(r.reward) : ''; rw.hidden = !r.reward; }
+    $('mResults').querySelector('.ov-card').classList.toggle('win', !!r.win);
     $('mResults').hidden = false;
   },
-  hide() { $('mResults').hidden = true; },
+  hide() { $('mResults').hidden = true; $('mResults').querySelector('.ov-card').classList.remove('win'); S.victoryFx.stop(); },
   get open() { return !$('mResults').hidden; },
 };
+// BLOB VICTORY: gold flash, rays, slammed title and a confetti storm over the results
+S.victoryFx = (() => {
+  const GOLD = ['#ffd34d', '#ffbf1f', '#fff1a8', '#e0a400', '#ffe27a', '#ffcf3a'];
+  const POP = ['#ff5c8a', '#3dd6ff', '#7dff6a', '#b05cff', '#ffffff', '#ff9a3d'];
+  let root = null, stage = null, raf = 0, timers = [], fade = null;
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const onKey = () => fade && fade();
+  function stop() {
+    cancelAnimationFrame(raf); raf = 0; timers.forEach(clearTimeout); timers = []; fade = null;
+    removeEventListener('keydown', onKey, true);
+    if (root) { root.remove(); root = stage = null; }
+  }
+  function play(o = {}) {
+    stop();
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    root = document.createElement('div'); root.className = 'vfx' + (reduce ? ' calm' : '');
+    root.innerHTML = '<div class="vfx-stage"><div class="vfx-flash"></div><div class="vfx-rays"></div><div class="vfx-ring"></div><div class="vfx-ring r2"></div>'
+      + '<h2 class="vfx-word"><span class="vfx-l1"></span><span class="vfx-l2"></span></h2><p class="vfx-sub"></p><p class="vfx-skip">Tap to continue</p></div><canvas class="vfx-conf"></canvas>';
+    stage = root.querySelector('.vfx-stage');
+    root.querySelector('.vfx-l1').textContent = o.top || 'Blob';
+    root.querySelector('.vfx-l2').textContent = o.word || 'Victory';
+    root.querySelector('.vfx-sub').textContent = o.sub || '';
+    root.querySelector('.vfx-skip').textContent = S.touchOn ? 'Tap to continue' : 'Click or press any key';
+    document.body.appendChild(root);
+    // the title card fades after a few seconds, or at once on a tap or key
+    fade = () => {
+      if (!stage || stage.classList.contains('out')) return;
+      stage.classList.add('out'); const st = stage; later(() => { st.remove(); if (!cv.isConnected) stop(); }, 600);
+      removeEventListener('keydown', onKey, true);
+    };
+    stage.addEventListener('pointerdown', fade);
+    later(() => addEventListener('keydown', onKey, true), 350);
+    later(fade, o.hold || 3200);
+    // confetti
+    const cv = root.querySelector('.vfx-conf'), g = cv.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let W = 0, H = 0;
+    const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; };
+    size();
+    const unit = Math.max(6, Math.min(W, H) / 85);
+    const parts = [];
+    const add = (x, y, vx, vy) => {
+      const r = Math.random(), gold = Math.random() < 0.7;
+      parts.push({ x, y, vx, vy, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 14, tilt: Math.random() * 6.3, vt: 5 + Math.random() * 9,
+        wob: Math.random() * 6.3, ws: 2 + Math.random() * 3, col: (gold ? GOLD : POP)[Math.random() * 6 | 0], gold,
+        shape: r < 0.14 ? 1 : r < 0.24 ? 2 : r < 0.32 ? 3 : 0, s: unit * (0.7 + Math.random() * 0.7) });
+    };
+    const cannon = (left, n) => {
+      for (let i = 0; i < n; i++) {
+        const a = (left ? -62 : -118) * Math.PI / 180 + (Math.random() - 0.5) * 0.5, sp = H * (1.15 + Math.random() * 1.1);
+        add(left ? -10 : W + 10, H + 10, Math.cos(a) * sp, Math.sin(a) * sp);
+      }
+    };
+    const rain = n => { for (let i = 0; i < n; i++) add(Math.random() * W, -20 - Math.random() * H * 0.9, (Math.random() - 0.5) * 60, 60 + Math.random() * 160); };
+    if (reduce) rain(70);
+    else {
+      later(() => { cannon(true, 95); cannon(false, 95); }, 70);
+      later(() => { cannon(true, 65); cannon(false, 65); S.sfx.confetti && S.sfx.confetti(); }, 760);
+      rain(140);
+    }
+    let last = performance.now(), t0 = last;
+    const star = (s) => { g.beginPath(); for (let k = 0; k < 8; k++) { const rr = k % 2 ? s * 0.28 : s; const a = k * Math.PI / 4; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); };
+    const frame = now => {
+      if (!root) return;
+      const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      if (innerWidth !== W || innerHeight !== H) size();
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      const drag = Math.exp(-1.9 * dt);
+      let live = 0;
+      for (const p of parts) {
+        p.vy += 760 * dt; p.vx *= drag; p.vy *= drag;
+        p.x += (p.vx + Math.sin(p.wob) * 40) * dt; p.y += p.vy * dt;
+        p.wob += p.ws * dt; p.rot += p.vr * dt; p.tilt += p.vt * dt;
+        if (p.y > H + 40) continue;
+        live++;
+        const c = Math.cos(p.tilt);
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot);
+        g.fillStyle = p.gold && Math.abs(c) > 0.92 ? '#fffbe6' : p.col;
+        if (p.shape === 1) { g.beginPath(); g.arc(0, 0, p.s * 0.38, 0, 6.29); g.fill(); }
+        else if (p.shape === 2) { g.scale(1, c); g.fillRect(-p.s * 0.14, -p.s * 1.1, p.s * 0.28, p.s * 2.2); }
+        else if (p.shape === 3) { g.scale(0.6 + 0.4 * Math.abs(c), 0.6 + 0.4 * Math.abs(c)); star(p.s * 0.75); }
+        else { g.scale(1, c); g.fillRect(-p.s * 0.5, -p.s * 0.3, p.s, p.s * 0.6); }
+        g.restore();
+      }
+      if (live || now - t0 < 1000) raf = requestAnimationFrame(frame);
+      else { cv.remove(); if (!stage || !stage.isConnected) stop(); }
+    };
+    raf = requestAnimationFrame(frame);
+    S.sfx.fanfare ? S.sfx.fanfare() : S.sfx.victory();
+  }
+  return { play, stop };
+})();
 // boot once every script has run
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => S.boot());
 else setTimeout(() => S.boot(), 0);
