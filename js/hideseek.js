@@ -456,8 +456,8 @@ function showResults() {
   rows.push(['Result', both(h => h.seeker ? `Caught ${h.catches} of ${total}` : h.caught ? `Caught at ${S.fmtTime(h.caughtT - BLIND)}` : 'Never found')]);
   rows.push(['Decoys dropped', both(h => h.decoys)], ['Shots fired', both(h => h.shots)]);
   if (!H.reward && S.award) H.reward = S.award({ place: meWin ? 1 : 2, of: 2, win: meWin, kills: hs.reduce((n, h) => n + (h.catches || 0), 0), survive: Math.min(ROUND, H.t - BLIND) });
-  S.resultsCard.show({ eyebrow: 'Hide & Seek', place: H.winner === 'seeker' ? 'Seeker wins' : 'Hiders win', color: meWin ? S.COL.sol : S.COL.text, title, rows, reward: H.reward, onAgain: () => { S.resultsCard.hide(); start(H.cfg); } });
-  if (meWin) S.sfx.victory(); else S.sfx.defeat();
+  S.resultsCard.show({ eyebrow: 'Hide & Seek', place: H.winner === 'seeker' ? 'Seeker wins' : 'Hiders win', color: meWin ? S.COL.sol : S.COL.text, title, rows, reward: H.reward, win: meWin, onAgain: () => { S.resultsCard.hide(); start(H.cfg); } });
+  if (meWin) S.victoryFx.play({ sub: H.winner === 'seeker' ? 'Seeker wins' : 'Hiders win' }); else S.sfx.defeat();
 }
 function pause(on) {
   if (!H || (H.over && on)) return;

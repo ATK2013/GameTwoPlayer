@@ -301,6 +301,52 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
 .res-place { margin: 0; font: 900 clamp(56px, 12vw, 104px) var(--f-display); line-height: .95; }
 .res-title { margin: 0; font: 900 clamp(22px, 4vw, 32px) var(--f-display); text-wrap: balance; }
 .ov .stats td { font-family: var(--f-mono); }
+/* BLOB VICTORY flash */
+.vfx { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; }
+.vfx-conf { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; }
+.vfx-stage { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: clamp(8px, 2vh, 18px); pointer-events: auto; cursor: pointer;
+  background: radial-gradient(ellipse at 50% 48%, rgba(64, 40, 0, .86) 0%, rgba(10, 6, 0, .93) 70%); transition: opacity .55s ease; animation: vfx-shake .42s linear .05s; }
+.vfx-stage.out { opacity: 0; pointer-events: none; }
+.vfx-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 48%, #fffbe6 0%, #ffe27a 40%, rgba(255, 200, 40, 0) 75%); animation: vfx-flash .6s ease-out forwards; }
+.vfx-rays { position: absolute; left: 50%; top: 48%; width: 260vmax; height: 260vmax; margin: -130vmax 0 0 -130vmax; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 77, .30) 0deg 6deg, rgba(255, 214, 77, 0) 6deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0%, rgba(0, 0, 0, .55) 18%, transparent 42%); mask: radial-gradient(circle, #000 0%, rgba(0, 0, 0, .55) 18%, transparent 42%);
+  animation: vfx-rays-in .5s ease-out .1s forwards, vfx-spin 14s linear infinite; }
+.vfx-ring { position: absolute; left: 50%; top: 48%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 6px solid #ffd34d;
+  box-shadow: 0 0 30px #ffbf1f, inset 0 0 20px #ffbf1f; opacity: 0; animation: vfx-ring .9s cubic-bezier(.15, .7, .3, 1) .05s forwards; }
+.vfx-ring.r2 { border-color: #fff1a8; border-width: 3px; animation-delay: .22s; }
+.vfx-word { position: relative; display: grid; justify-items: center; line-height: .86; text-align: center; margin: 0;
+  font-family: var(--f-display); font-weight: 900; text-transform: uppercase; letter-spacing: -.01em;
+  filter: drop-shadow(0 4px 0 #7a4a00) drop-shadow(0 0 22px rgba(255, 196, 30, .75)) drop-shadow(0 0 60px rgba(255, 170, 0, .45));
+  animation: vfx-slam .62s cubic-bezier(.2, 1.4, .4, 1) both, vfx-breathe 1.8s ease-in-out .7s infinite; }
+.vfx-word span { display: block; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .95) 50%, transparent 60%), linear-gradient(180deg, #fffbe0 0%, #ffe066 28%, #ffbf1f 50%, #c98400 58%, #ffe58a 74%, #b06d00 100%);
+  background-size: 260% 100%, 100% 100%; background-repeat: no-repeat; background-position: 160% 0, 0 0; animation: vfx-shine 1.7s ease-in-out .55s infinite; }
+.vfx-l1 { font-size: clamp(30px, 8vw, 84px); letter-spacing: .32em; margin-right: -.32em; }
+.vfx-l2 { font-size: clamp(50px, 15.5vw, 172px); }
+.vfx-sub { position: relative; margin: 0; padding: 7px 20px; border-radius: 999px; max-width: calc(100vw - 32px); text-align: center; text-wrap: balance;
+  font: 800 clamp(14px, 2.6vw, 22px) var(--f-display); color: #2a1a00; background: linear-gradient(180deg, #fff1a8, #ffbf1f); box-shadow: 0 0 0 2px #fffbe6, 0 6px 24px rgba(255, 170, 0, .55);
+  animation: vfx-up .5s cubic-bezier(.2, 1.3, .4, 1) .45s both; }
+.vfx-sub:empty { display: none; }
+.vfx-skip { position: absolute; bottom: calc(var(--safe-b) + 18px); left: 0; right: 0; margin: 0; text-align: center; font: 600 12px var(--f-body); color: rgba(255, 241, 168, .7); animation: vfx-up .4s ease 1.4s both; }
+@keyframes vfx-flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes vfx-rays-in { to { opacity: 1; } }
+@keyframes vfx-spin { to { transform: rotate(360deg); } }
+@keyframes vfx-ring { 0% { opacity: 1; transform: scale(.2); } 70% { opacity: .8; } 100% { opacity: 0; transform: scale(28); } }
+@keyframes vfx-slam { 0% { opacity: 0; transform: scale(2.8) rotate(-4deg); } 60% { opacity: 1; transform: scale(.92) rotate(1deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes vfx-breathe { 50% { transform: scale(1.035); } }
+@keyframes vfx-shine { 0% { background-position: 160% 0, 0 0; } 55%, 100% { background-position: -60% 0, 0 0; } }
+@keyframes vfx-up { from { opacity: 0; transform: translateY(18px) scale(.9); } }
+@keyframes vfx-shake { 0%, 100% { transform: none; } 15% { transform: translate(-9px, 5px); } 30% { transform: translate(8px, -6px); } 45% { transform: translate(-6px, -3px); } 60% { transform: translate(5px, 4px); } 80% { transform: translate(-2px, 1px); } }
+.vfx.calm .vfx-stage, .vfx.calm .vfx-word, .vfx.calm .vfx-word span, .vfx.calm .vfx-rays { animation: none; }
+.vfx.calm .vfx-rays { opacity: .6; }
+.vfx.calm .vfx-ring { display: none; }
+/* gold results card after a win */
+.ov-card.win, .card.win { border: 2px solid #ffbf1f; box-shadow: 0 0 0 1px #fff1a8 inset, 0 0 40px rgba(255, 191, 31, .35), 0 18px 60px rgba(0, 0, 0, .35);
+  background: linear-gradient(180deg, color-mix(in srgb, #ffbf1f 14%, var(--panel-solid)) 0%, var(--panel-solid) 38%); }
+.ov-card.win .res-place { color: transparent !important; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(180deg, #fff1a8 0%, #ffd34d 40%, #c98400 62%, #ffe58a 100%); filter: drop-shadow(0 3px 0 rgba(122, 74, 0, .55)); }
+.ov-card.win .eyebrow::before, .card.win #overSub::before { content: "★ "; color: #ffbf1f; }
 @media (prefers-reduced-motion: reduce) { .mm-ring { animation-duration: 3s; } }
 
 /* phones and narrow windows: stage on top, panel below, Play spans the width */
