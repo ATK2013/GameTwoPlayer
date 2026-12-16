@@ -8,28 +8,28 @@ const $ = id => document.getElementById(id);
 //  modes
 // ----------------------------------------------------------------------
 S.MODES = [
-  { id: 'royale', app: 'royale', family: 'Battle royale', name: 'Battle Royale', party: true, players: 250,
+  { id: 'royale', goo: 1, app: 'royale', family: 'Battle royale', name: 'Battle Royale', party: true, players: 250,
     tag: 'Two hundred and fifty blobs ride the comet over a colossal map with a supermassive black hole at its heart. Drop anywhere, slingshot between landmarks, loot guns and be the last party standing.',
     meta: ['250 players', 'Solo to squads of 7', '15 to 18 min'] },
-  { id: 'bullet', app: 'royale', family: 'Battle royale', name: 'Bullet Royale', party: true, players: 15,
+  { id: 'bullet', goo: 0.5, app: 'royale', family: 'Battle royale', name: 'Bullet Royale', party: true, players: 15,
     tag: 'Royale on fast forward. Smaller map, quicker zone, everyone lands with an Epic gun.',
     meta: ['15 players', 'Epic start', '2 to 3 min'] },
-  { id: 'lance', app: 'royale', family: 'Battle royale', name: 'Lance Only', party: true, players: 15,
+  { id: 'lance', goo: 0.6, app: 'royale', family: 'Battle royale', name: 'Lance Only', party: true, players: 15,
     tag: 'Railguns and nothing else. Everyone starts light, so every shot you land nearly ends someone.',
     meta: ['15 players', 'Railguns only', '4 min'] },
-  { id: 'wander', app: 'royale', family: 'Battle royale', name: 'Wandering Hole', party: true, players: 15,
+  { id: 'wander', goo: 0.7, app: 'royale', family: 'Battle royale', name: 'Wandering Hole', party: true, players: 15,
     tag: 'The black hole will not sit still. It drifts across the map eating everything in its way, and Singularity guns are everywhere.',
     meta: ['15 players', 'Moving hole', '6 min'] },
-  { id: 'rumble', app: 'royale', family: 'Team battle', name: 'Horizon Rumble', party: false, fixedParty: 7, players: 14,
+  { id: 'rumble', goo: 0.4, app: 'royale', family: 'Team battle', name: 'Horizon Rumble', party: false, fixedParty: 7, players: 14,
     tag: 'Seven against seven around a hungry black hole. Respawn in four seconds. First team to 30 pops wins.',
     meta: ['7 v 7', 'Respawns', 'First to 30'] },
-  { id: 'gorge', app: 'royale', family: 'Free for all', name: 'Gorge', party: false, players: 12,
+  { id: 'gorge', goo: 0.35, app: 'royale', family: 'Free for all', name: 'Gorge', party: false, players: 12,
     tag: 'Mass rains from the sky for three minutes. Eat, shoot, engulf. Whoever is biggest when time runs out wins.',
     meta: ['12 players', 'Respawns', '3 min'] },
-  { id: 'hide', app: 'hide', family: 'First person', name: 'Hide & Seek', party: false, players: 6,
+  { id: 'hide', goo: 0.3, app: 'hide', family: 'First person', name: 'Hide & Seek', party: false, players: 6,
     tag: 'A dark maze under a black hole sky. One seeker has the only gun. Everyone else runs, hides and drops decoys until the timer ends.',
     meta: ['4 to 8 players', 'First person', '2.5 min rounds'] },
-  { id: 'duel', app: 'duel', family: 'Classic', name: 'Classic Duel', party: false, players: 2,
+  { id: 'duel', goo: 0.2, app: 'duel', family: 'Classic', name: 'Classic Duel', party: false, players: 2,
     tag: 'The original one-screen 1v1 for two people on one keyboard, gamepad or phone. First to three rounds.',
     meta: ['2 players', 'Local', 'Best of 5'] },
 ];
@@ -567,7 +567,7 @@ function openModes() {
   for (const m of S.MODES) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mcard' + (m.id === P.mode ? ' on' : '');
     const cv = document.createElement('canvas'); b.appendChild(cv);
-    b.insertAdjacentHTML('beforeend', `<b>${m.name}</b><span>${m.tag}</span><em>${m.meta.join(' · ')}</em>`);
+    b.insertAdjacentHTML('beforeend', `<b>${m.name}</b><span>${m.tag}</span><em>${m.meta.join(' · ')}</em><em class="goo-rate"><i class="goo-ico"></i>Goo ×${m.goo}${m.goo === 1 ? ' · full pay' : ''}</em>`);
     b.addEventListener('click', () => { P.mode = m.id; S.saveProfile(); S.sfx.select(); $('modeSelect').hidden = true; refresh(); });
     grid.appendChild(b);
   }

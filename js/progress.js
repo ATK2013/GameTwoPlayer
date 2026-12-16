@@ -64,12 +64,12 @@ const F = (goo) => ({ goo }), SK = (skin) => ({ skin }), TI = (title) => ({ titl
 S.MOLT = {
   name: 'The Molt', season: 'Season 1 · Event Horizon', tierXP: 500, plusCost: 9500,
   tiers: [
-    [F(50), SK('hatchling')], [TI('Fresh Molt'), F(100)], [F(75), TI('Comet Surfer')], [null, F(100)], [F(100), TI('Mass Effect')],
-    [SK('static'), F(100)], [F(75), TI('Slingshot Savant')], [null, F(150)], [TI('Hole Hopper'), F(100)], [F(100), SK('gravity')],
-    [F(75), F(100)], [null, TI('Gravity Bender')], [F(100), F(150)], [TI('Orb Hoarder'), F(100)], [SK('nebpup'), F(150)],
-    [F(100), TI('Mythic Hunter')], [null, F(150)], [F(100), F(100)], [TI('Shed Head'), F(150)], [F(150), SK('molten')],
-    [F(100), F(150)], [null, TI('Void Walker')], [F(100), F(150)], [TI('Horizon Chaser'), F(150)], [SK('comet'), SK('voidknight')],
-    [F(150), F(200)], [null, TI('Supermassive')], [F(150), F(200)], [TI('Last Blob Standing'), TI('Event Horizon')], [F(250), SK('singular')],
+    [F(25), SK('hatchling')], [TI('Fresh Molt'), F(50)], [F(40), TI('Comet Surfer')], [null, F(50)], [F(50), TI('Mass Effect')],
+    [SK('static'), F(50)], [F(40), TI('Slingshot Savant')], [null, F(75)], [TI('Hole Hopper'), F(50)], [F(50), SK('gravity')],
+    [F(40), F(50)], [null, TI('Gravity Bender')], [F(50), F(75)], [TI('Orb Hoarder'), F(50)], [SK('nebpup'), F(75)],
+    [F(50), TI('Mythic Hunter')], [null, F(75)], [F(50), F(50)], [TI('Shed Head'), F(75)], [F(75), SK('molten')],
+    [F(50), F(75)], [null, TI('Void Walker')], [F(50), F(75)], [TI('Horizon Chaser'), F(75)], [SK('comet'), SK('voidknight')],
+    [F(75), F(100)], [null, TI('Supermassive')], [F(75), F(100)], [TI('Last Blob Standing'), TI('Event Horizon')], [F(125), SK('singular')],
   ],
 };
 S.MOLT.max = S.MOLT.tiers.length;
@@ -104,27 +104,32 @@ grantReached(null); S.saveProfile();
 // ----------------------------------------------------------------------
 //  match rewards
 // ----------------------------------------------------------------------
-// o: { place, of, kills, win, survive } or { flat } for the classic duel
+// o: { mode, place, of, kills, win, survive } or { mode, flat } for the classic duel.
+// The performance score sets Molt XP. Goo is only a small share of it, scaled by how hard the mode is.
+S.GOO_SHARE = 0.35;
+S.gooRate = id => { const m = S.mode && S.mode(id); return m && m.id === id && m.goo != null ? m.goo : 0.3; };
 S.award = o => {
-  let goo;
-  if (o.flat) goo = o.flat;
+  let perf;
+  if (o.flat) perf = o.flat;
   else {
     const of = Math.max(1, o.of || 1), place = clamp(o.place || of, 1, of), frac = of > 1 ? (place - 1) / (of - 1) : 0;
-    goo = 15 + Math.round(150 * (1 - frac) * (1 - frac)) + (o.win ? 100 : 0) + 10 * (o.kills || 0) + Math.min(40, Math.floor((o.survive || 0) / 15));
+    perf = 15 + Math.round(150 * (1 - frac) * (1 - frac)) + (o.win ? 100 : 0) + 10 * (o.kills || 0) + Math.min(40, Math.floor((o.survive || 0) / 15));
   }
-  goo = clamp(Math.round(goo), 10, 600);
-  const xp = 150 + goo * 3;
+  perf = clamp(Math.round(perf), 10, 600);
+  const rate = S.gooRate(o.mode);
+  const goo = Math.max(1, Math.round(perf * S.GOO_SHARE * rate));
+  const xp = 150 + perf * 3;
   const tierFrom = S.moltTier();
   P.goo += goo; P.molt.xp += xp;
   const unlocked = []; grantReached(unlocked);
   S.saveProfile(); S.emitWallet();
-  return { goo, xp, tierFrom, tierTo: S.moltTier(), unlocked, total: P.goo };
+  return { goo, xp, rate, tierFrom, tierTo: S.moltTier(), unlocked, total: P.goo };
 };
 // the line of reward chips under a results card
 S.rewardHTML = rw => {
   if (!rw) return '';
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const chips = [`<span class="rw-chip goo"><i class="goo-ico"></i>+${S.fmtGoo(rw.goo)} Goo</span>`, `<span class="rw-chip">+${S.fmtGoo(rw.xp)} Molt XP</span>`];
+  const chips = [`<span class="rw-chip goo"><i class="goo-ico"></i>+${S.fmtGoo(rw.goo)} Goo${rw.rate != null && rw.rate !== 1 ? ` · ×${rw.rate}` : ''}</span>`, `<span class="rw-chip">+${S.fmtGoo(rw.xp)} Molt XP</span>`];
   chips.push(rw.tierTo > rw.tierFrom ? `<span class="rw-chip up">Molt tier ${rw.tierFrom} → ${rw.tierTo}</span>` : `<span class="rw-chip">Molt tier ${rw.tierTo}</span>`);
   for (const u of rw.unlocked.filter(u => !u.goo)) chips.push(`<span class="rw-chip new">Unlocked: ${esc(S.rewardLabel(u))}</span>`);
   const extra = rw.unlocked.filter(u => u.goo).reduce((a, u) => a + u.goo, 0);
