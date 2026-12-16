@@ -31,7 +31,20 @@ Every skin is a glossy jelly with a coloured rim light, its own painted pattern 
 
 ## Goo and The Molt
 
-**Goo** is the in-game currency, shown at the top of the lobby. Every finished match pays Goo: more for a better placement, a win, each pop and time alive. The classic duel pays a flat amount. New players start with 500.
+**Goo** is the in-game currency, shown at the top of the lobby, and it's meant to be hard to come by. Every finished match pays a little: more for a better placement, a win, each pop and time alive. Each mode pays a different share, shown on its card in the mode picker, so the hard modes pay best:
+
+| Mode | Goo pay |
+|---|---|
+| Battle Royale | ×1 (full pay) |
+| Wandering Hole | ×0.7 |
+| Lance Only | ×0.6 |
+| Bullet Royale | ×0.5 |
+| Horizon Rumble | ×0.4 |
+| Gorge | ×0.35 |
+| Hide & Seek | ×0.3 |
+| Classic Duel | ×0.2 |
+
+A Battle Royale win with a handful of pops pays around 135 Goo, a Bullet Royale win around 65, and an early knockout only a few. New players start with 500.
 
 | Rarity | Price |
 |---|---|
@@ -40,7 +53,7 @@ Every skin is a glossy jelly with a coloured rim light, its own painted pattern 
 | Epic | 800 |
 | Legendary | 1,400 |
 
-**The Molt** (season 1: Event Horizon) is a 30-tier reward track. Every match also earns Molt XP (500 XP per tier, so a tier takes about one or two matches). The free track pays Goo, titles and three skins. **Molt+** costs 9,500 Goo, never money, and adds a second track: five exclusive skins ending with the Mythic Singularity at tier 30, eight titles and 2,300 Goo. Buying it pays out every Molt+ reward for tiers you've already reached.
+**The Molt** (season 1: Event Horizon) is a 30-tier reward track. Every match also earns Molt XP (500 XP per tier, so a tier takes about one or two matches). The free track pays some Goo (845 over the season), titles and three skins. **Molt+** costs 9,500 Goo, never money, and adds a second track: five exclusive skins ending with the Mythic Singularity at tier 30, eight titles and 1,150 Goo. Buying it pays out every Molt+ reward for tiers you've already reached.
 
 Goo, skins and Molt progress are saved in the browser on this device.
 - `Enter` starts matchmaking. Your choices are remembered.

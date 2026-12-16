@@ -1381,7 +1381,7 @@ function showResults() {
     if (G.mode === 'rumble') { pl = win ? 1 : 2; }
     else if (G.mode === 'gorge') { pl = parseInt(place.slice(1), 10) || G.players.length; of = G.players.length; }
     else { pl = parseInt(place.slice(1), 10) || G.teamCount; of = G.teamCount; }
-    G.reward = S.award({ place: pl, of, kills, win, survive });
+    G.reward = S.award({ mode: G.mode, place: pl, of, kills, win, survive });
   }
   if (hs.length > 1) rows.push(['', hs.map(h => h.name).join(' · ')]);
   rows.push(['Pops', both(h => h.kills)], ['Damage dealt', both(h => Math.round(h.dmg))], ['Peak mass', both(h => Math.round(h.peak))], ['Mass fired', both(h => Math.round(h.shot))], ['Time alive', both(h => S.fmtTime(h.survive))]);
