@@ -20,12 +20,24 @@ S.MODES = [
   { id: 'wander', goo: 0.7, app: 'royale', family: 'Battle royale', name: 'Wandering Hole', party: true, players: 15,
     tag: 'The black hole will not sit still. It drifts across the map eating everything in its way, and Singularity guns are everywhere.',
     meta: ['15 players', 'Moving hole', '6 min'] },
+  { id: 'rage', goo: 0.55, app: 'royale', family: 'Battle royale', name: 'Rage Royale', party: true, players: 20,
+    tag: 'Royale with the limiter off. The rage meter fills three times as fast, rage lasts longer, and every pop you land while raging keeps it burning. Meteor showers and launch pads everywhere.',
+    meta: ['20 players', 'Triple rage', '3 to 4 min'] },
   { id: 'rumble', goo: 0.4, app: 'royale', family: 'Team battle', name: 'Horizon Rumble', party: false, fixedParty: 7, players: 14,
     tag: 'Seven against seven around a hungry black hole. Respawn in four seconds. First team to 30 pops wins.',
     meta: ['7 v 7', 'Respawns', 'First to 30'] },
   { id: 'gorge', goo: 0.35, app: 'royale', family: 'Free for all', name: 'Gorge', party: false, players: 12,
     tag: 'Mass rains from the sky for three minutes. Eat, shoot, engulf. Whoever is biggest when time runs out wins.',
     meta: ['12 players', 'Respawns', '3 min'] },
+  { id: 'bomb', goo: 0.4, app: 'royale', family: 'Party chaos', name: 'Blob Bomb', party: false, players: 12,
+    tag: 'Hot potato with guns. One blob carries a bomb on a burning fuse. Touch or shoot someone to hand it over, and never straight back. When the fuse runs out, the carrier goes up with everyone near it.',
+    meta: ['12 players', 'Pass the bomb', 'Last one standing'] },
+  { id: 'crown', goo: 0.4, app: 'royale', family: 'Party chaos', name: 'Crown Rush', party: false, players: 12,
+    tag: 'One crown, twelve blobs. Grab it and every second you hold it scores, but it slows you down and everyone can see where you are. Pop the king and the crown hits the floor.',
+    meta: ['12 players', 'Respawns', 'First to 45 seconds'] },
+  { id: 'meteor', goo: 0.45, app: 'royale', family: 'Party chaos', name: 'Meteor Mayhem', party: false, players: 16,
+    tag: 'The sky is falling and it is speeding up. Red circles show where each rock lands. Every meteor drops mass, so the brave get big. Last blob standing wins.',
+    meta: ['16 players', 'Dodge and fight', '4 min'] },
   { id: 'hide', goo: 0.3, app: 'hide', family: 'First person', name: 'Hide & Seek', party: false, players: 6,
     tag: 'A dark maze under a black hole sky. One seeker has the only gun. Everyone else runs, hides and drops decoys until the timer ends.',
     meta: ['4 to 8 players', 'First person', '2.5 min rounds'] },
@@ -72,8 +84,8 @@ function drawArt(cv, id) {
     if (face && R > 5) for (const s of [-1, 1]) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x + s * R * 0.32, y - R * 0.12, R * 0.22, 0, 6.283); g.fill(); g.fillStyle = '#140e1f'; g.beginPath(); g.arc(x + s * R * 0.32 + R * 0.04, y - R * 0.1, R * 0.11, 0, 6.283); g.fill(); }
   };
   const skins = S.SKINS.map(s => s.base).filter(c => c !== '#0b0820' && c !== '#22330d' && c !== '#3b100b');
-  if (id === 'royale' || id === 'bullet' || id === 'lance' || id === 'wander') {
-    const hot = id === 'bullet' ? '#ff8a3d' : C.danger;
+  if (id === 'royale' || id === 'bullet' || id === 'lance' || id === 'wander' || id === 'rage') {
+    const hot = id === 'bullet' ? '#ff8a3d' : id === 'rage' ? '#ff3d3d' : C.danger;
     g.fillStyle = S.rgba(hot, 0.12); g.fillRect(0, 0, w, h);
     g.save(); g.beginPath(); g.ellipse(w * 0.52, h * 0.55, w * 0.42, h * 0.36, 0, 0, 6.283); g.fillStyle = '#1e1832'; g.fill(); g.clip();
     g.strokeStyle = 'rgba(255,255,255,0.06)'; for (let x = 0; x < w; x += 14) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.restore();
@@ -83,6 +95,14 @@ function drawArt(cv, id) {
     else hole(w * 0.52, h * 0.55, h * 0.12);
     for (let i = 0; i < 12; i++) blob(r.range(w * 0.15, w * 0.88), r.range(h * 0.28, h * 0.85), r.range(3, 6), r.pick(skins), false);
     if (id === 'lance') for (let i = 0; i < 3; i++) { const y = r.range(h * 0.25, h * 0.8); g.strokeStyle = S.rgba('#bfe4ff', 0.9); g.lineWidth = 2; g.shadowColor = '#4da3ff'; g.shadowBlur = 8; g.beginPath(); g.moveTo(r.range(0, w * 0.3), y); g.lineTo(r.range(w * 0.6, w), y + r.range(-20, 20)); g.stroke(); g.shadowBlur = 0; }
+    if (id === 'rage') {
+      // a raging blob, on fire
+      const bx = w * 0.36, by = h * 0.62, R = h * 0.15;
+      const fl = g.createRadialGradient(bx, by - R * 0.6, R * 0.2, bx, by - R * 0.4, R * 2.6); fl.addColorStop(0, 'rgba(255,230,140,0.9)'); fl.addColorStop(0.35, 'rgba(255,120,40,0.6)'); fl.addColorStop(1, 'rgba(255,40,40,0)');
+      g.fillStyle = fl; g.beginPath(); g.moveTo(bx - R * 1.4, by); for (let i = 0; i <= 8; i++) { const x = bx - R * 1.4 + i * R * 0.35, y = by - R * (1.6 + (i % 2 ? 1.1 : 0.3) * r.range(0.8, 1.3)); g.lineTo(x, y); } g.lineTo(bx + R * 1.4, by); g.closePath(); g.fill();
+      blob(bx, by, R, '#ff3d3d');
+      g.font = `900 ${Math.round(h * 0.17)}px Unbounded, sans-serif`; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = 'rgba(10,6,20,0.85)'; g.strokeText('RAGE', w * 0.7, h * 0.3); g.fillStyle = '#ff3d3d'; g.fillText('RAGE', w * 0.7, h * 0.3);
+    }
     if (id === 'bullet') { g.strokeStyle = 'rgba(255,220,160,0.35)'; g.lineWidth = 1.5; for (let i = 0; i < 16; i++) { const y = r.range(0, h), x = r.range(0, w); g.beginPath(); g.moveTo(x, y); g.lineTo(x - r.range(20, 50), y); g.stroke(); } }
     // comet
     const cx = w * 0.18, cy = h * 0.2; const tg = g.createLinearGradient(cx - 60, cy - 20, cx, cy); tg.addColorStop(0, 'rgba(255,255,255,0)'); tg.addColorStop(1, 'rgba(255,240,210,0.9)');
@@ -95,6 +115,37 @@ function drawArt(cv, id) {
     for (let i = 0; i < 60; i++) { const x = r.range(0, w), y = r.range(0, h); g.strokeStyle = S.rgba(r.pick(skins), 0.6); g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x, y); g.stroke(); g.fillStyle = r.pick(skins); g.beginPath(); g.arc(x, y, 2, 0, 6.283); g.fill(); }
     hole(w * 0.82, h * 0.3, h * 0.07);
     blob(w * 0.42, h * 0.6, h * 0.26, '#ff7eb6'); blob(w * 0.72, h * 0.72, h * 0.1, '#4fd8a5'); blob(w * 0.16, h * 0.72, h * 0.08, '#7cc8ff');
+  } else if (id === 'bomb') {
+    // blobs scatter from the one holding the bomb
+    g.fillStyle = 'rgba(255,90,61,0.1)'; g.fillRect(0, 0, w, h);
+    const bx = w * 0.5, by = h * 0.62, R = h * 0.13;
+    for (let i = 0; i < 3; i++) { g.strokeStyle = `rgba(255,90,61,${0.5 - i * 0.14})`; g.lineWidth = 2; g.beginPath(); g.ellipse(bx, by + R * 0.6, R * (1.8 + i * 0.9), R * (0.6 + i * 0.3), 0, 0, 6.283); g.stroke(); }
+    blob(bx, by, R, r.pick(skins));
+    const oy = by - R * 2.1; g.fillStyle = '#1a1424'; g.beginPath(); g.arc(bx, oy, R * 0.75, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,255,255,0.4)'; g.beginPath(); g.arc(bx - R * 0.25, oy - R * 0.25, R * 0.18, 0, 6.283); g.fill();
+    g.strokeStyle = '#d9b27a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(bx + R * 0.2, oy - R * 0.7); g.quadraticCurveTo(bx + R * 0.6, oy - R * 1.2, bx + R * 0.4, oy - R * 1.4); g.stroke();
+    const sp = g.createRadialGradient(bx + R * 0.4, oy - R * 1.4, 0, bx + R * 0.4, oy - R * 1.4, R * 0.6); sp.addColorStop(0, '#fff3c0'); sp.addColorStop(0.4, 'rgba(255,160,60,0.8)'); sp.addColorStop(1, 'rgba(255,90,61,0)'); g.fillStyle = sp; g.beginPath(); g.arc(bx + R * 0.4, oy - R * 1.4, R * 0.6, 0, 6.283); g.fill();
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.3, d = R * r.range(2.6, 3.6); const x = bx + Math.cos(a) * d * 1.6, y = by + Math.sin(a) * d * 0.55; blob(x, y, R * 0.5, r.pick(skins)); g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - Math.cos(a) * R * 0.7, y - Math.sin(a) * R * 0.3); g.lineTo(x - Math.cos(a) * R * 1.4, y - Math.sin(a) * R * 0.6); g.stroke(); }
+    g.font = `900 ${Math.round(h * 0.12)}px Unbounded, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#ff5a3d'; g.fillText('0:03', w * 0.84, h * 0.22);
+  } else if (id === 'crown') {
+    const bx = w * 0.5, by = h * 0.66, R = h * 0.16;
+    const beam = g.createLinearGradient(0, 0, 0, by); beam.addColorStop(0, 'rgba(255,194,61,0)'); beam.addColorStop(1, 'rgba(255,194,61,0.28)'); g.fillStyle = beam; g.fillRect(bx - R * 0.9, 0, R * 1.8, by);
+    blob(bx, by, R, r.pick(skins));
+    const cy = by - R * 1.55, cw = R * 1.1; g.fillStyle = '#ffc23d'; g.beginPath(); g.moveTo(bx - cw, cy + R * 0.35); g.lineTo(bx - cw, cy - R * 0.25); g.lineTo(bx - cw * 0.5, cy + R * 0.05); g.lineTo(bx, cy - R * 0.45); g.lineTo(bx + cw * 0.5, cy + R * 0.05); g.lineTo(bx + cw, cy - R * 0.25); g.lineTo(bx + cw, cy + R * 0.35); g.closePath(); g.fill();
+    g.fillStyle = '#ff3d6e'; g.beginPath(); g.arc(bx, cy + R * 0.12, R * 0.12, 0, 6.283); g.fill();
+    for (let i = 0; i < 7; i++) { const a = r.range(0, 6.283), d = r.range(R * 2.4, w * 0.45); blob(bx + Math.cos(a) * d, by + Math.sin(a) * d * 0.35, r.range(4, 8), r.pick(skins), false); }
+    g.font = `900 ${Math.round(h * 0.12)}px Unbounded, sans-serif`; g.textAlign = 'left'; g.fillStyle = '#ffc23d'; g.fillText('47 / 60', w * 0.06, h * 0.2);
+  } else if (id === 'meteor') {
+    g.fillStyle = 'rgba(255,122,47,0.08)'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5; i++) {
+      const tx = r.range(w * 0.1, w * 0.9), ty = r.range(h * 0.55, h * 0.9), rr = r.range(h * 0.06, h * 0.11), k = r.range(0.2, 0.95);
+      g.strokeStyle = 'rgba(255,61,61,0.85)'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(tx, ty, rr * 1.6, rr * 0.55, 0, 0, 6.283); g.stroke();
+      g.fillStyle = 'rgba(255,122,47,0.25)'; g.beginPath(); g.ellipse(tx, ty, rr * 1.6 * k, rr * 0.55 * k, 0, 0, 6.283); g.fill();
+      const mx = tx + (1 - k) * h * 0.5, my = ty - (1 - k) * h * 0.9;
+      const tr = g.createLinearGradient(mx, my, mx + h * 0.35, my - h * 0.6); tr.addColorStop(0, 'rgba(255,200,120,0.9)'); tr.addColorStop(1, 'rgba(255,90,40,0)');
+      g.strokeStyle = tr; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + h * 0.35, my - h * 0.6); g.stroke();
+      g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(mx, my, 4.5, 0, 6.283); g.fill();
+    }
+    for (let i = 0; i < 6; i++) blob(r.range(w * 0.1, w * 0.9), r.range(h * 0.5, h * 0.92), r.range(4, 7), r.pick(skins), false);
   } else if (id === 'hide') {
     const N = 9, cs = Math.min(w / (N + 4), h / N); const ox = w * 0.5 - cs * N / 2, oy = h * 0.5 - cs * N / 2;
     const mz = S.rng(7); g.strokeStyle = '#5b4f86'; g.lineWidth = 3; g.lineCap = 'round';
