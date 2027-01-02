@@ -1,6 +1,6 @@
 # SHED
 
-A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and twelve modes, including a 250-player battle royale on a colossal map around a supermassive black hole that can explode, Rage Royale, three party modes (Blob Bomb, Crown Rush and Meteor Mayhem) and a first-person hide and seek. Every arena mode has **RAGE MODE**, kill streaks, launch pads and meteor showers.
+A couch shooter where **every shot is a piece of you**. It began as a 1v1 duel and now has a lobby, skins, parties and **nineteen modes**: a 250-player battle royale on a colossal map around a supermassive black hole that can explode, three more royales, two team modes (Horizon Rumble and the 4 v 4 Blob Ball), five free-for-alls (Gorge, Juggernaut, King of the Hill, Gun Game, Bounty Hunt), six party modes (Blob Bomb, Crown Rush, Meteor Mayhem, Infection, Horizon Sumo, One Shot), a first-person hide and seek and the original duel. Every arena mode has kill streaks, launch pads and meteor showers, and three new daily challenges wait in the lobby every day.
 
 Open `index.html` in any modern browser. There's no build step and nothing to install. The scripts live in `js/`:
 
@@ -24,6 +24,8 @@ Everything is rendered with WebGL ([three.js](https://threejs.org) r128 from cdn
 - **Player 2 joins** by pressing `.`, pressing `A` on a second gamepad, or tapping the Join card. Names are editable on the party cards.
 - **Locker:** 45 skins in five rarities (Common, Rare, Epic, Legendary, Mythic). You start with three; the rest are bought with Goo or earned in The Molt. Click any skin to try it on before you buy. Three skins are on sale each day (30 to 40% off, new deals at midnight UTC). Player 1 and Player 2 each pick their own skin and title.
 - **Molt:** the season's reward track (see below).
+- **Daily:** three challenges a day (new at midnight UTC), such as "Pop 25 blobs", "Win a match of Gun Game" or "Play 3 different modes". Each pays 30 to 90 Goo and 600 Molt XP the moment it's done. Below them are your **career stats**: matches, wins, win rate, pops, best match, best streak, time alive, modes tried and a bar chart of your most-played modes. A dot on the tab means today's challenges are new.
+- **Mode picker:** modes are grouped by family, new ones carry a NEW badge, each card shows how many times you've played it, and **Surprise me** picks a random mode for you.
 
 ## Skins
 
@@ -38,9 +40,16 @@ Every skin is a glossy jelly with a coloured rim light, its own painted pattern 
 | Battle Royale | ×1 (full pay) |
 | Wandering Hole | ×0.7 |
 | Lance Only | ×0.6 |
-| Rage Royale | ×0.55 |
 | Bullet Royale | ×0.5 |
 | Meteor Mayhem | ×0.45 |
+| Infection | ×0.45 |
+| Gun Game | ×0.45 |
+| One Shot | ×0.45 |
+| Juggernaut | ×0.4 |
+| King of the Hill | ×0.4 |
+| Bounty Hunt | ×0.4 |
+| Blob Ball | ×0.4 |
+| Horizon Sumo | ×0.4 |
 | Horizon Rumble | ×0.4 |
 | Blob Bomb | ×0.4 |
 | Crown Rush | ×0.4 |
@@ -80,12 +89,19 @@ Open the **Online** tab. One person hosts and everyone else joins, up to 8 peopl
 | **Bullet Royale** | 15 | The fast one: a smaller map, a zone that runs about 2.4× faster, more starting mass, and everyone lands with an Epic gun. Two to three minutes. |
 | **Lance Only** | 15 | Railguns only. Everyone starts light, so a couple of hits pop anyone. |
 | **Wandering Hole** | 15 | The black hole drifts across the map. Singularity guns are common. |
-| **Rage Royale** | 20 | Royale with the limiter off. The rage meter fills three times as fast, rage lasts 10 seconds instead of 7, and every pop while raging adds 2.5 seconds. Everyone lands with a Rare gun, and there are extra launch pads and meteor showers. Three to four minutes. |
 | **Horizon Rumble** | 7 v 7 | Team deathmatch around a fixed black hole. Respawn in 4 seconds. First team to 30 pops. |
 | **Gorge** | 12 | Free for all. Mass rains from the sky for three minutes and the biggest blob at the end wins. Respawns on. |
 | **Blob Bomb** | 12 | Hot potato with guns. After a few seconds one blob gets a bomb on a fuse (20 seconds, a little shorter every round). Touch or shoot someone to hand it over, never straight back to whoever gave it to you. The carrier runs 20% faster. When the fuse runs out the carrier is out and everyone close by is blasted. Popping the carrier hands you the bomb. Guns do a quarter of their usual damage and nobody can swallow anybody, so the bomb decides it. Last blob standing wins. |
 | **Crown Rush** | 12 | One crown. Grab it by touching it and every second you hold it scores. The holder is 10% slower and everyone gets an arrow pointing at them. Pop the holder and the crown drops. First to 45 seconds, or the most crown time after four minutes, wins. Respawns on. |
 | **Meteor Mayhem** | 16 | Meteors fall the whole match, faster and faster. A red circle shows where each one lands and fills in as it comes down. A hit does up to 34 damage and knocks you flying, and every meteor leaves mass behind. Last blob standing wins; if several are left after four minutes, the biggest wins. |
+| **Blob Ball** | 4 v 4 | A pitch with a goal at each end and one giant ball. Shove it by running into it, boot it with a dash, or shoot it: every shot pushes the ball. Guns do 30% damage, so the ball decides it. After a goal the ball resets to the centre. You attack the goal on the right if you start on the left. First to 5 goals, or the most after five minutes. |
+| **Juggernaut** | 12 | A few seconds in, one blob becomes the Juggernaut: huge, regenerating, 12% faster, takes 30% less damage and deals 25% more. Only the Juggernaut scores, a point per pop. Pop the Juggernaut and you become it (and score a point). Everyone gets an arrow to it. First to 12. |
+| **King of the Hill** | 12 | A glowing ring with a light beam scores a point every second for whoever stands in it. Alone, you score at full speed; if it's crowded, only the heaviest blob inside scores, at half speed. The hill jumps somewhere new every 35 seconds, with a warning five seconds before. First to 45 seconds. |
+| **Gun Game** | 12 | No loot. Everyone holds the same gun from an eight-gun ladder: Pebbler, Spray, Scatter, Leech, Lobber, Lance, Singularity, then the Mythic Event Horizon. Every pop moves you up a gun. Pop someone with a dash ram or a ground pound and they drop a gun. Pop someone with the last gun to win. |
+| **Bounty Hunt** | 14 | Everyone is handed a secret target, shown with an orange reticle and an arrow. Popping your target is worth 3 and gets you a new one; any other pop is worth 1. First to 30. |
+| **Infection** | 16 | Everyone starts as a survivor. Seven seconds in, a couple of blobs turn into zombies: green, 12% faster and gunless. Touching a survivor drains them, and anyone popped joins the horde. Zombies can be popped, but they come back. Survivors win if anyone's left after 2½ minutes; the first zombies win if the horde gets everyone. |
+| **Horizon Sumo** | 10 | A small platform over the void with a black hole growing in the middle. Guns do 35% damage, but every hit raises your damage %, and the higher it is the further hits throw you. Dash rams and ground pounds shove hard. Walk or get knocked off the edge and you lose one of your three lives. Last blob with a life left wins. |
+| **One Shot** | 10 | Everyone holds a railgun that costs almost nothing, and any hit pops. So does any dash ram. Three lives each, no loot and nobody can swallow anybody. Last blob with a life left wins. |
 | **Hide & Seek** | 4–8 | First person in a maze under a black hole sky. See below. |
 | **Classic Duel** | 2 | The original one-screen 1v1, described below. |
 
@@ -107,11 +123,9 @@ About a third of the loot is in **chests**; the rest is guns lying in the open. 
 
 **First person.** Press `V` (Player 2: `\`, gamepad: `R3`) to look out of your blob's eyes. `W`/`S` move forward and back and `A`/`D` turn; when playing alone, click the view to aim with the mouse and `A`/`D` strafe instead. The crosshair shows where shots go. Your choice is remembered. Touch screens keep the top-down view.
 
-### RAGE MODE, streaks, launch pads and meteor showers
+### Streaks, launch pads and meteor showers
 
-**RAGE MODE.** Every arena mode has a rage meter, shown as the RAGE card next to DASH (a RAGE button on touch screens). Dealing damage fills it fastest, taking damage fills it too, and every pop adds a quarter. When it's full, press `Space` (or `C`; Player 2: `Right Shift` or `Num 0`; gamepad `LT`) to let it out. For 7 seconds you do 50% more damage, take 25% less, fire 60% faster, charge faster, run 25% faster, dash twice as often and every shot costs half the mass. You burn with flames, the screen runs hot and your shots turn red. Each pop while raging adds 1.5 seconds. Bots rage too.
-
-**Streaks and multi-pops.** Pops close together are called out big in the middle of your screen: DOUBLE POP, TRIPLE POP, QUADRA POP, PENTA POP, POPOCALYPSE. Pops without dying count up a streak: ON A ROLL (3), RAMPAGE (5), UNSTOPPABLE (7), GOOLIKE (10), LEGENDARY BLOB (15), ABSOLUTE UNIT (20). A blob on a streak of 3 or more shows a ★ count on its name tag, and from 5 its tag turns gold. Popping a blob on a streak of 5 or more is a **SHUTDOWN**: it spills extra mass and tops up your rage. The results card shows your best streak, and a white marker flashes at your aim every time a shot lands.
+**Streaks and multi-pops.** Pops close together are called out big in the middle of your screen: DOUBLE POP, TRIPLE POP, QUADRA POP, PENTA POP, POPOCALYPSE. Pops without dying count up a streak: ON A ROLL (3), RAMPAGE (5), UNSTOPPABLE (7), GOOLIKE (10), LEGENDARY BLOB (15), ABSOLUTE UNIT (20). A blob on a streak of 3 or more shows a ★ count on its name tag, and from 5 its tag turns gold. Popping a blob on a streak of 5 or more is a **SHUTDOWN**: it spills extra mass. The results card shows your best streak, and a white marker flashes at your aim every time a shot lands.
 
 **Launch pads.** Orange pads with a spinning arrow throw you high into the air in the direction you're moving. While you're up there you fly over rocks and your shots get the high-ground bonus. Come down near enemies and you **ground pound** them for damage and knockback. Every small map has 6 to 14 pads, and the big map has about 500, three around each landmark.
 
@@ -173,7 +187,6 @@ One player is the seeker and carries the only gun. A bolt hits instantly and cat
 | Jump to gun slot 1, 2 or 3 | `1` `2` `3` | not set |
 | Open the map | `Tab` | `Enter` |
 | First-person view (royale modes) | `V` | `\` |
-| RAGE MODE, once the meter is full | `Space` or `C` | `Right Shift` or `Num 0` |
 | Aim | Mouse, or the way you move, with aim assist | The way you move, with aim assist |
 
 **Change any key** in the lobby under How to play: click a key, then press the new one (`Esc` cancels, `Backspace` clears it). A key belongs to one action, so taking one moves it off whatever used it. The keys are saved on that device and work in every mode, Classic Duel included. Reset keys puts the defaults back.
@@ -182,7 +195,7 @@ One player is the seeker and carries the only gun. A bolt hits instantly and cat
 
 **The map.** On the big Battle Royale map the minimap shows the area around you with landmark names, slingshot pads and an arrow toward the safe zone. Open the full map to see the whole disc with every landmark's name, the zone, your party and any Mythics. Zoom it with the mouse wheel or `+` / `-`, the gamepad d-pad or the on-screen `+` / `−` buttons.
 
-In Hide & Seek, up/down moves and left/right turns. When playing alone, click the view to use the mouse to look, then `A`/`D` strafe. `Esc` pauses and `M` toggles sound. **Gamepad:** the left stick moves, the right stick aims (or looks), `RT` shoots, `LB` dashes, `LT` (or `L3`) lets the rage out, `Y` picks up, the d-pad's left and right switch guns, `Back` opens the map and `Start` pauses. **Touch:** drag on the left side to move and use the on-screen buttons (the RAGE button fills up as the meter does), and tap the minimap for the full map. In Hide & Seek, drag the right side to look. Two players on one phone get a split screen: lay it flat and each person gets the half nearest them, facing them.
+In Hide & Seek, up/down moves and left/right turns. When playing alone, click the view to use the mouse to look, then `A`/`D` strafe. `Esc` pauses and `M` toggles sound. **Gamepad:** the left stick moves, the right stick aims (or looks), `RT` shoots, `LB` dashes, `Y` picks up, the d-pad's left and right switch guns, `Back` opens the map and `Start` pauses. **Touch:** drag on the left side to move and use the on-screen buttons, and tap the minimap for the full map. In Hide & Seek, drag the right side to look. Two players on one phone get a split screen: lay it flat and each person gets the half nearest them, facing them.
 
 # Classic Duel
 

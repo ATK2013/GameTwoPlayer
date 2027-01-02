@@ -1,5 +1,5 @@
 // SHED royale engine. One engine with settings per mode:
-// Battle Royale, Bullet Royale, Lance Only, Wandering Hole, Rage Royale, Horizon Rumble, Gorge,
+// Battle Royale, Bullet Royale, Lance Only, Wandering Hole, Horizon Rumble, Gorge,
 // Blob Bomb, Crown Rush and Meteor Mayhem.
 (() => {
 'use strict';
@@ -29,8 +29,6 @@ const MODE = {
   bullet: { mapR: 1400, drop: true, zone: true, mass: 80, h0: 110, h1: 360, tm: 0.42, orbit: 13, loot: 55, pois: 5, startRarity: 2, dashMul: 0.5, speedMul: 1.12, pads: 8, showers: true },
   lance: { mapR: 1600, drop: true, zone: true, mass: 34, h0: 120, h1: 420, tm: 0.62, orbit: 18, loot: 45, pois: 6, only: 'lance', costMul: 0.6, pads: 8, showers: true },
   wander: { mapR: 2100, drop: true, zone: true, mass: 60, h0: 190, h1: 330, tm: 0.85, orbit: 24, loot: 95, pois: 8, moving: true, sing: 5, pads: 12, showers: true },
-  // everyone fills the rage meter three times as fast, and every pop in a rage keeps it going
-  rage: { mapR: 1700, drop: true, zone: true, mass: 70, h0: 140, h1: 400, tm: 0.55, orbit: 15, loot: 70, pois: 6, startRarity: 1, speedMul: 1.06, rageK: 3, rageDur: 10, pads: 14, showers: true },
   rumble: { mapR: 1500, drop: false, zone: false, mass: 60, h0: 230, h1: 230, loot: 50, pois: 0, respawn: 4, scoreTo: 30, limit: 420, lootRespawn: 14, pads: 8 },
   gorge: { mapR: 1300, drop: false, zone: false, mass: 40, h0: 170, h1: 170, loot: 36, pois: 0, respawn: 3, limit: 180, rain: true, ffa: true, lootRespawn: 12, decayAt: 400, pads: 6 },
   // hot potato: one blob carries a bomb on a fuse, and touching or shooting someone hands it over
@@ -39,6 +37,22 @@ const MODE = {
   crown: { mapR: 1400, drop: false, zone: false, mass: 50, h0: 150, h1: 150, loot: 44, pois: 0, ffa: true, respawn: 3, crown: true, scoreTo: 45, limit: 240, lootRespawn: 12, pads: 10 },
   // the sky falls, faster and faster
   meteor: { mapR: 1500, drop: false, zone: false, mass: 55, h0: 130, h1: 130, loot: 46, pois: 3, ffa: true, meteor: true, limit: 240, lootRespawn: 12, pads: 10 },
+  // a couple of blobs turn into zombies; every survivor they touch joins them
+  infect: { mapR: 1350, drop: false, zone: false, mass: 60, h0: 120, h1: 120, loot: 50, pois: 3, infect: true, respawn: 5, limit: 150, lootRespawn: 10, pads: 8, noEngulf: true, noNova: true },
+  // one enormous blob; pop it to become it, and only the Juggernaut scores
+  jugg: { mapR: 1350, drop: false, zone: false, mass: 50, h0: 140, h1: 140, loot: 46, pois: 0, ffa: true, respawn: 3, jugg: true, pts: true, scoreTo: 12, limit: 240, lootRespawn: 12, pads: 10, noEngulf: true, decayAt: 300 },
+  // stand alone in the ring to score; it moves every 35 seconds
+  hill: { mapR: 1400, drop: false, zone: false, mass: 55, h0: 140, h1: 140, loot: 46, pois: 0, ffa: true, respawn: 3, hill: true, pts: true, scoreTo: 45, limit: 240, lootRespawn: 12, pads: 10 },
+  // every pop hands you the next gun on the ladder
+  gungame: { mapR: 1350, drop: false, zone: false, mass: 90, h0: 120, h1: 120, loot: 0, pois: 2, ffa: true, respawn: 2, gungame: true, pts: true, scoreTo: 8, limit: 300, pads: 8, noSupply: true, noNova: true, food: 260 },
+  // a small platform over the void: damage makes you fly further, and the edge is a long way down
+  sumo: { mapR: 950, drop: false, zone: false, mass: 45, h0: 80, h1: 210, holeGrow: 150, loot: 22, pois: 0, ffa: true, respawn: 2, lives: 3, sumo: true, ringOut: true, knock: 2.2, gunMul: 0.35, lootRespawn: 10, pads: 6, obsK: 0.55, noEngulf: true, noNova: true },
+  // four a side, one ball, two goals. Shots and dashes move the ball
+  ball: { mapR: 1150, drop: false, zone: false, mass: 55, h0: 240, h1: 240, holePos: { x: 0, z: -3200 }, loot: 24, pois: 0, respawn: 3, ball: true, teamN: 4, scoreTo: 5, limit: 300, gunMul: 0.3, lootRespawn: 14, pads: 4, obsK: 0.12, noNova: true, noSupply: true },
+  // railguns, one hit pops, three lives each
+  oneshot: { mapR: 1050, drop: false, zone: false, mass: 30, h0: 100, h1: 100, loot: 0, pois: 3, ffa: true, respawn: 2, lives: 3, limit: 240, oneShot: true, only: 'lance', costMul: 0.02, pads: 8, noEngulf: true, food: 200 },
+  // everyone gets a target: popping yours is worth three, anyone else one
+  bounty: { mapR: 1450, drop: false, zone: false, mass: 55, h0: 140, h1: 140, loot: 48, pois: 3, ffa: true, respawn: 3, bounty: true, pts: true, scoreTo: 30, limit: 240, lootRespawn: 12, pads: 10 },
 };
 const POI_NAMES = ['Gloopy Gulch', 'Wobble Woods', 'Crystal Crater', 'Splat Station', 'Ooze Oasis', 'Jelly Junction', 'Drip Docks', 'Squish Spires', 'Puddle Plaza', 'Mochi Mesa'];
 const POI_A = ['Gloopy', 'Wobble', 'Crystal', 'Splat', 'Ooze', 'Jelly', 'Drip', 'Squish', 'Puddle', 'Mochi', 'Fizzy', 'Sticky', 'Gooey', 'Bouncy', 'Murky', 'Sparkle', 'Slushy', 'Wiggly', 'Syrup', 'Custard'];
@@ -79,11 +93,9 @@ const POWERS = {
   rapid: { name: 'Rapid fire', col: '#ff7eb6', dur: 12 },
 };
 const POWER_IDS = Object.keys(POWERS);
+const modeIntro = M => ({ rumble: `First team to ${M.scoreTo} pops`, gorge: 'Biggest blob in three minutes wins', bomb: 'Touch or shoot someone to pass the bomb. Last blob standing wins', crown: `Grab the crown and hold it for ${M.scoreTo} seconds`, meteor: 'The sky is falling. Last blob standing wins', infect: 'Survive the outbreak until time runs out', jugg: `Pop the Juggernaut to become it. First to ${M.scoreTo} points`, hill: `Stand alone in the ring to score. First to ${M.scoreTo} seconds`, gungame: 'Every pop hands you the next gun. Finish the ladder to win', sumo: 'Knock them off the edge. Damage makes blobs fly further', ball: `Push, dash or shoot the ball into their goal. First to ${M.scoreTo}`, oneshot: 'Railguns. One hit pops. Three lives each', bounty: `Pop your target for 3, anyone else for 1. First to ${M.scoreTo}` })[G.mode] || '';
 const hasPw = (p, id) => !!p.pw && p.pw.id === id;
-// RAGE: dealing and taking damage fills a meter. Let it out and you hit harder, shoot faster,
-// run faster, take less damage and pay half price for every shot, for a few seconds.
-const RAGE_DUR = 7, RAGE_COL = '#ff3d3d', PAD_COL = '#ff9b3d', MET_COL = '#ff7a2f', BOMB_COL = '#ff5a3d', CROWN_COL = '#ffc23d';
-const raging = p => (p.rageT || 0) > G.t;
+const PAD_COL = '#ff9b3d', MET_COL = '#ff7a2f', BOMB_COL = '#ff5a3d', CROWN_COL = '#ffc23d';
 const MULTI = [null, null, 'DOUBLE POP', 'TRIPLE POP', 'QUADRA POP', 'PENTA POP', 'POPOCALYPSE'];
 const STREAK = { 3: 'ON A ROLL', 5: 'RAMPAGE', 7: 'UNSTOPPABLE', 10: 'GOOLIKE', 15: 'LEGENDARY BLOB', 20: 'ABSOLUTE UNIT' };
 const STREAK_COL = ['#ffffff', '#ffffff', '#5ef0c8', '#4da3ff', '#b06bff', '#ff7eb6', '#ffc23d'];
@@ -147,6 +159,7 @@ function pushOut(e, r) {
 // ----------------------------------------------------------------------
 function holeR() {
   const M = G.M;
+  if (M.holeGrow) return lerp(M.h0, M.h1, clamp(G.t / M.holeGrow, 0, 1));
   if (!M.zone) return M.h0;
   return lerp(M.h0, M.h1, clamp((G.t - G.zoneStart) / G.zoneTotal, 0, 1));
 }
@@ -158,6 +171,7 @@ function holeK() {
 }
 function holeAt(t) {
   const M = G.M;
+  if (M.holePos) return M.holePos;
   if (!M.moving) return { x: 0, z: 0 };
   const A = M.mapR * 0.45, w = TAU / 95;
   return { x: A * Math.sin(w * t), z: A * Math.sin(w * 1.3 * t + 1) };
@@ -215,11 +229,17 @@ function buildRoster(cfg) {
     people.forEach((h, i) => mk(Object.assign({ team: i }, h)));
     while (players.length < total) bot(players.length);
     G.teamCount = players.length;
-  } else if (G.mode === 'rumble') {
-    people.forEach((h, i) => mk(Object.assign({ team: i < 7 ? 0 : 1 }, h)));
+  } else if (M.infect) {
+    // everyone starts as a survivor; the outbreak picks the first zombies
+    people.forEach(h => mk(Object.assign({ team: 0 }, h)));
+    while (players.length < total) bot(0);
+    G.teamCount = 2;
+  } else if (G.mode === 'rumble' || M.teamN) {
+    const tn = M.teamN || 7;
+    people.forEach((h, i) => mk(Object.assign({ team: i < tn ? 0 : 1 }, h)));
     const pb = (cfg.partyBots || []).slice();
-    while (players.filter(p => p.team === 0).length < 7) { const b = pb.shift(); bot(0, b && b.name, b && b.skin); }
-    while (players.filter(p => p.team === 1).length < 7) bot(1);
+    while (players.filter(p => p.team === 0).length < tn) { const b = pb.shift(); bot(0, b && b.name, b && b.skin); }
+    while (players.filter(p => p.team === 1).length < tn) bot(1);
     G.teamCount = 2;
   } else {
     const ts = clamp(cfg.teamSize || 1, Math.max(1, locals), 7);
@@ -232,7 +252,7 @@ function buildRoster(cfg) {
     }
     G.teamCount = new Set(players.map(p => p.team)).size;
   }
-  G.teamSize = Math.max(...Array.from({ length: G.teamCount }, (_, t) => players.filter(p => p.team === t).length));
+  G.teamSize = M.infect ? 1 : Math.max(...Array.from({ length: G.teamCount }, (_, t) => players.filter(p => p.team === t).length));
   return players;
 }
 
@@ -241,7 +261,7 @@ function resetPlayer(p, x, z) {
   Object.assign(p, {
     x, z, y: 0, vy: 0, rock: null, climbT: 0, pw: null, vx: 0, vz: 0, ex: 0, ez: 0, dvx: 0, dvz: 0, mass: M.mass * (modIs('heavy') ? 2 : 1), r: radiusOf(M.mass * (modIs('heavy') ? 2 : 1)), aim: rand(0, TAU), alive: true,
     guns: [{ id: M.only || 'pebbler', r: 0 }, null, null], cur: 0, cd: 0, charge: 0, charging: false, dashCd: 0, dashT: 0, flash: 0, inv: 0,
-    beam: null, lastHit: null, lastHitT: -99, lastHow: '', squash: 0, aimDist: 300, hurtT: 0, zoneT: 0, rage: 0, rageT: 0, streak: 0, multi: 0, padAir: false,
+    beam: null, lastHit: null, lastHitT: -99, lastHow: '', squash: 0, aimDist: 300, hurtT: 0, zoneT: 0, streak: 0, multi: 0, padAir: false, pct: 0,
   });
   if (M.startRarity != null) { p.guns[1] = { id: pickGun(), r: M.startRarity }; p.cur = 1; }
   if (M.respawn) { p.guns[1] = { id: pickGun(), r: 0 }; p.cur = 1; }
@@ -250,6 +270,7 @@ function resetPlayer(p, x, z) {
     p.guns[slot] = { id, r: MYTH, gift: true }; p.cur = slot;
     feed(`${p.name} spawned with the Mythic ${S.GUNS[id].name}`, S.RARITY[MYTH].col);
   }
+  modeGear(p);
 }
 
 function start(cfg) {
@@ -261,11 +282,12 @@ function start(cfg) {
     grid: new Map(), hole: { x: 0, z: 0, r: M.h0 }, zone: null, zoneStart: 0, zoneTotal: 1, over: false, ending: 0, paused: false, teamScore: [0, 0], skill: SKILL[clamp(cfg.skill == null ? 1 : cfg.skill, 0, 2)],
     teamPlace: {}, aliveTeams: 0, comet: null, startTime: performance.now(), rainAcc: 0, holeEaten: 0, lootSpots: [], meteors: [], metAcc: 0,
     bomb: M.bomb ? { holder: null, next: 6, round: 0, left: 0, total: 1 } : null, crown: null };
+  initModes(M);
   G.seed = G.net === 'client' ? (cfg.seed >>> 0) : ((Math.random() * 4294967295) >>> 0);
   G.mod = cfg.mod === false ? null : cfg.mod && MODS.find(m => m.id === cfg.mod) || pickMod(M, G.seed);
   G.players = buildRoster(cfg);
   if (G.net === 'client' && !G.players.some(p => p.human === 0)) { G = null; setTimeout(() => S.switchTo('lobby'), 0); return; }
-  for (const p of G.players) { p.kills = 0; p.dmg = 0; p.peak = M.mass; p.shot = 0; p.place = 0; p.alive = true; p.survive = 0; p.bestStreak = 0; p.crownS = 0; resetPlayer(p, 0, 0); }
+  for (const p of G.players) { p.kills = 0; p.dmg = 0; p.peak = M.mass; p.shot = 0; p.place = 0; p.alive = true; p.survive = 0; p.bestStreak = 0; p.crownS = 0; p.pts = 0; p.lives = M.lives || 0; p.zombie = false; p.target = null; resetPlayer(p, 0, 0); }
   buildMap();
   G.lootCap = Math.max(400, G.loot.length * 1.3);
   if (G.net === 'client') G.shards = [];
@@ -297,11 +319,11 @@ function start(cfg) {
 function spawnGround(p, first) {
   const M = G.M;
   let s;
-  if (G.mode === 'rumble') {
-    const bx = (p.team === 0 ? -1 : 1) * M.mapR * 0.78;
-    s = freeSpot(M.h0 + 200, 80, bx, 0, 220);
+  if (G.mode === 'rumble' || M.ball) {
+    const bx = (p.team === 0 ? -1 : 1) * M.mapR * (M.ball ? 0.42 : 0.78);
+    s = freeSpot(M.h0 + 200, 80, bx, 0, M.ball ? 300 : 220);
   } else s = freeSpot(M.h0 + 480);
-  if (!first) { const k = p.kills, d = p.dmg, pk = p.peak, sh = p.shot, bs = p.bestStreak, cs = p.crownS; resetPlayer(p, s.x, s.z); Object.assign(p, { kills: k, dmg: d, peak: pk, shot: sh, bestStreak: bs, crownS: cs }); }
+  if (!first) { const k = p.kills, d = p.dmg, pk = p.peak, sh = p.shot, bs = p.bestStreak, cs = p.crownS, pt = p.pts, lv = p.lives, tg = p.target; resetPlayer(p, s.x, s.z); Object.assign(p, { kills: k, dmg: d, peak: pk, shot: sh, bestStreak: bs, crownS: cs, pts: pt, lives: lv, target: tg }); modeGear(p); }
   else { p.x = s.x; p.z = s.z; }
   p.state = 'ground'; p.alive = true; p.inv = 2;
   if (p.blob) p.blob.root.visible = true;
@@ -342,12 +364,13 @@ function buildMapFrom(rng) {
   // rumble bases get cover
   if (G.mode === 'rumble') for (const s of [-1, 1]) for (let j = 0; j < 6; j++) { const b = j / 6 * TAU; add(s * M.mapR * 0.78 + Math.cos(b) * 300, Math.sin(b) * 300, 34, 'pillar', 170); }
   // scatter
-  const n = Math.round(M.mapR * M.mapR / 36000);
+  const n = Math.round(M.mapR * M.mapR / 36000 * (M.obsK == null ? 1 : M.obsK));
   for (let i = 0; i < n; i++) {
     const a = rng.range(0, TAU), d = Math.sqrt(rng.next()) * (M.mapR - 80);
     const x = Math.cos(a) * d, z = Math.sin(a) * d;
     const minHole = (M.moving ? 0 : M.h1) + 160;
     if (Math.hypot(x, z) < minHole) continue;
+    if (M.ball && (Math.abs(x) > M.mapR - 460 || Math.hypot(x, z) < 320)) continue;
     if (G.pois.some(p => Math.hypot(x - p.x, z - p.z) < p.r * 0.7)) continue;
     const roll = rng.next();
     const type = roll < 0.45 ? 'rock' : roll < 0.65 ? 'crystal' : roll < 0.85 ? 'tree' : 'pillar';
@@ -513,7 +536,7 @@ function gravity(x, z, k = 1) {
 
 // the black hole goes supernova once a match and throws out the Mythic
 function rollNova(dt) {
-  if (G.novaT != null || G.over || G.M.only || G.t < 1) return;
+  if (G.novaT != null || G.over || G.M.only || G.M.noNova || G.t < 1) return;
   if (Math.random() < 1 - Math.pow(1 - NOVA_RATE * (modIs('hungry') ? 5 : 1), dt)) supernova();
 }
 function supernova() {
@@ -594,7 +617,7 @@ function bannerAll(t1, t2, col, dur = 4) {
   G.banner = { t1, t2, until: G.t + dur, col };
   if (G.net === 'host') G.fxq.push(['b', t1, t2, col, dur]);
 }
-// big centre-screen callouts for one player: multi-pops, streaks, rage, the bomb, the crown
+// big centre-screen callouts for one player: multi-pops, streaks, the bomb, the crown
 function announce(p, t1, t2, col) {
   if (p.human >= 0) { const vw = views.find(w => w.p === p); if (vw) vw.ann = { t1, t2, col, t0: G.t }; }
   else if (G.net === 'host' && p.netId != null) G.fxq.push(['a', p.netId, t1, t2 || '', col]);
@@ -603,31 +626,17 @@ function hitMark(p) {
   if (p.human >= 0) { const vw = views.find(w => w.p === p); if (vw) vw.hitT = G.t; S.sfx.hitmark(); }
   else if (G.net === 'host' && p.netId != null && G.t - (p.hmAt || -9) > 0.08) { p.hmAt = G.t; G.fxq.push(['k', p.netId]); }
 }
-function addRage(p, n) {
-  if (!p || !p.alive || raging(p) || p.rage >= 100 || n <= 0) return;
-  p.rage = Math.min(100, (p.rage || 0) + n * (G.M.rageK || 1));
-  if (p.rage >= 100 && (p.human >= 0 || p.netId != null)) { floatText(p.x, p.z, 'RAGE READY', RAGE_COL, true); mine(p, 'beep', true); }
-}
-function startRage(p) {
-  p.rage = 0; p.rageT = G.t + (G.M.rageDur || RAGE_DUR);
-  snd('rage', p.x, p.z); puff(p.x, p.r, p.z, RAGE_COL, 40, 520, 0.7, 24); puff(p.x, p.r, p.z, '#ffd23d', 16, 300, 0.5, 18);
-  announce(p, 'RAGE MODE', 'More damage · faster fire · half price shots', RAGE_COL);
-  if (p.human >= 0 || p.netId != null) feed(`${p.name} went into RAGE MODE`, RAGE_COL);
-  for (const v of views) if (v.p === p) v.shake = Math.min(22, v.shake + 14);
-}
 // a pop: count the streak and call it out
 function popStreak(by, v, vs) {
   by.streak = (by.streak || 0) + 1; by.bestStreak = Math.max(by.bestStreak || 0, by.streak);
   by.multi = G.t - (by.multiT || -99) < 4.5 ? (by.multi || 0) + 1 : 1; by.multiT = G.t;
-  addRage(by, 25);
-  if (raging(by)) by.rageT = Math.min(by.rageT + (G.M.rageK ? 2.5 : 1.5), G.t + (G.M.rageDur || RAGE_DUR) + 4);
   const s = by.streak, m = by.multi;
   let t1 = null, t2 = null, lv = 0;
   if (m >= 2) { t1 = MULTI[Math.min(m, 6)]; t2 = s >= 3 ? `${s} pops in a row` : 'Keep going'; lv = Math.min(m, 6); }
   else if (STREAK[s]) { t1 = STREAK[s]; t2 = `${s} pops without dying`; lv = s >= 10 ? 6 : s >= 5 ? 4 : 2; }
   if (vs >= 5) {
     // ending someone's streak pays out
-    burstShards(v.x, v.z, 10 + vs * 2, CROWN_COL, null, 300); addRage(by, 40);
+    burstShards(v.x, v.z, 10 + vs * 2, CROWN_COL, null, 300);
     feed(`SHUTDOWN · ${by.name} stopped ${v.name} at ${vs} pops`, CROWN_COL);
     if (!t1) { t1 = 'SHUTDOWN'; t2 = `Ended a ${vs} pop streak`; lv = 5; }
   }
@@ -665,7 +674,7 @@ function slam(p) {
     const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1;
     if (d > R0 + q.r) continue;
     const k = 1 - d / (R0 + q.r) * 0.6;
-    hurt(q, (10 + p.mass * 0.06) * k, p, 'slam'); q.ex += dx / d * 620 * k; q.ez += dz / d * 620 * k;
+    hurt(q, (10 + p.mass * 0.06) * k, p, 'slam'); q.ex += dx / d * 620 * k * knockK(q); q.ez += dz / d * 620 * k * knockK(q);
   }
 }
 
@@ -787,6 +796,248 @@ function dropCrown(h) {
   feed(`${h.name} dropped the crown`, CROWN_COL);
 }
 
+
+// ----------------------------------------------------------------------
+//  the party pack: Infection, Juggernaut, King of the Hill, Gun Game, Horizon Sumo, Blob Ball,
+//  One Shot and Bounty Hunt, all riding on the same engine
+// ----------------------------------------------------------------------
+const ZOMBIE_COL = '#7dff4d', JUGG_COL = '#ff3d6e', HILL_COL = '#4dffd2', BALL_COL = '#f4f0ff', BOUNTY_COL = '#ffb13b', SUMO_COL = '#ff9bd2';
+// Gun Game climbs through every gun, ending on a Mythic
+const LADDER = ['pebbler', 'spray', 'scatter', 'leech', 'lobber', 'lance', 'singularity', 'horizon'];
+const PTS = {
+  jugg: { title: 'Juggernaut points', unit: '', win: 'Unstoppable', lose: n => `${n} ruled as the Juggernaut`, row: 'Points' },
+  hill: { title: 'Hill time', unit: 's', win: 'King of the hill', lose: n => `${n} held the hill`, row: 'Hill time' },
+  gungame: { title: 'Gun level', unit: '', win: 'Through the whole arsenal', lose: n => `${n} finished the ladder`, row: 'Gun level' },
+  bounty: { title: 'Bounty points', unit: '', win: 'Top bounty hunter', lose: n => `${n} collected the most`, row: 'Points' },
+};
+const BALL_R = 62, GOAL_R = 150, goalX = () => G.M.mapR - 175;
+// how far a hit throws you: Horizon Sumo throws harder the more damage you have taken
+const knockK = q => (G.M.knock || 1) * (1 + (q.pct || 0) / 90);
+const ptsShow = (q, M = G.M) => M.gungame ? `${Math.min(LADDER.length, (q.pts | 0) + 1)}/${LADDER.length}` : M.pts && PTS[G.mode] && PTS[G.mode].unit === 's' ? `${Math.floor(q.pts || 0)}s` : String(Math.floor(q.pts || 0));
+function playAll(name) { S.sfx[name](); if (G.net === 'host') G.fxq.push(['m', -1, name, []]); }
+function initModes(M) {
+  G.jugg = M.jugg ? { holder: null, next: 5 } : null;
+  G.hill = M.hill ? { x: 0, z: 0, r: 240, owner: null, contested: false, moveAt: 0, lastS: null } : null;
+  G.ball = M.ball ? { x: 0, z: 0, vx: 0, vz: 0, r: BALL_R, freeze: 3, last: null, spin: 0 } : null;
+  G.infect = M.infect ? { at: 7, started: false } : null;
+}
+// what a player carries in the newer modes: the Gun Game rung, a zombie's empty hands, the Juggernaut's bulk
+function modeGear(p) {
+  const M = G.M;
+  if (M.gungame) { const id = LADDER[clamp(p.pts | 0, 0, LADDER.length - 1)]; p.guns = [{ id, r: S.GUNS[id].mythic ? MYTH : 2, gift: true }, null, null]; p.cur = 0; p.charging = false; p.charge = 0; }
+  if (p.zombie) { p.guns = [{ id: 'pebbler', r: 0, gift: true }, null, null]; p.cur = 0; p.mass = 48; p.r = radiusOf(48); }
+}
+function modesStep(dt) {
+  if (G.over) return;
+  const M = G.M;
+  // Juggernaut: one huge blob; pop it to become it
+  const J = G.jugg;
+  if (J) {
+    if (J.holder && !alive(J.holder)) J.holder = null;
+    if (!J.holder && G.t >= J.next) { const live = G.players.filter(q => alive(q) && q.state === 'ground'); if (live.length > 1) makeJugg(live[Math.floor(Math.random() * live.length)], true); }
+    if (J.holder) { const h = J.holder; if (h.mass < 220) h.mass = Math.min(220, h.mass + 4 * dt); }
+  }
+  // King of the Hill: stand in the ring alone to score
+  const H = G.hill;
+  if (H) {
+    if (G.t >= H.moveAt) moveHill(H.moveAt === 0);
+    else if (H.moveAt - G.t < 5 && !H.warned) { H.warned = true; bannerAll('The hill is moving', 'Five seconds left on this one', HILL_COL, 2.4); }
+    let n = 0, who = null;
+    for (const q of G.players) if (alive(q) && q.state === 'ground' && Math.hypot(q.x - H.x, q.z - H.z) < H.r) { n++; if (!who || q.mass > who.mass) who = q; }
+    // alone in the ring: full speed. Contested: the heaviest blob inside scores at half speed
+    H.owner = who; H.contested = n > 1;
+    if (H.owner) {
+      const o = H.owner; o.pts = (o.pts || 0) + dt * (n > 1 ? 0.5 : 1);
+      const s = Math.floor(o.pts); if (s !== H.lastS) { H.lastS = s; if (M.scoreTo - s <= 5 && s < M.scoreTo) snd('tick', o.x, o.z, 1); if (s === M.scoreTo - 10) feed(`${o.name} is 10 seconds from winning`, HILL_COL); }
+      if (o.pts >= M.scoreTo) finish(1.2);
+    }
+  }
+  // Infection: the outbreak starts a few seconds in, then the survivors have to last
+  const I = G.infect;
+  if (I) {
+    if (!I.started && G.t >= I.at) {
+      I.started = true;
+      const live = G.players.filter(q => alive(q) && q.state === 'ground');
+      for (let i = live.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [live[i], live[j]] = [live[j], live[i]]; }
+      const first = live.slice(0, Math.max(1, Math.round(live.length / 8)));
+      for (const q of first) { q.p0 = true; turnZombie(q, null); }
+      bannerAll('Outbreak', `${first.map(q => q.name).join(' and ')} ${first.length > 1 ? 'are' : 'is'} infected · survive ${Math.round(M.limit - G.t)} seconds`, ZOMBIE_COL, 3.5);
+      playAll('infect'); for (const v of views) v.shake = Math.min(20, v.shake + 10);
+    }
+    if (I.started && !G.players.some(q => q.team === 0)) finish(1.4);
+  }
+  if (G.ball) ballStep(dt);
+  // Bounty Hunt: everyone always has someone to hunt
+  if (M.bounty) for (const q of G.players) if (alive(q) && (!q.target || q.target === q)) q.target = pickTarget(q);
+}
+function makeJugg(q, fresh) {
+  const J = G.jugg; J.holder = q;
+  q.mass = Math.max(q.mass, 200); q.r = radiusOf(q.mass); q.inv = Math.max(q.inv, 1); q.pw = null;
+  snd('horizon', q.x, q.z); puff(q.x, q.r, q.z, JUGG_COL, 40, 460, 0.7, 24);
+  announce(q, 'YOU ARE THE JUGGERNAUT', 'Every pop scores · everyone is coming', JUGG_COL);
+  if (fresh) bannerAll('Juggernaut', `${q.name} is the Juggernaut. Pop them to take over`, JUGG_COL, 3);
+  else feed(`${q.name} is the new Juggernaut`, JUGG_COL);
+}
+function moveHill(first) {
+  const H = G.hill;
+  let s = null;
+  for (let i = 0; i < 30; i++) { const c = freeSpot(G.hole.r + H.r + 140, 40); if (first || Math.hypot(c.x - H.x, c.z - H.z) > G.M.mapR * 0.6) { s = c; break; } s = c; }
+  H.x = s.x; H.z = s.z; H.moveAt = G.t + 35; H.warned = false; H.lastS = null;
+  if (!first) { bannerAll('The hill moved', 'Follow the beam', HILL_COL, 2.4); snd('whoosh', H.x, H.z); }
+}
+function turnZombie(q, by) {
+  q.team = 1; q.zombie = true;
+  if (alive(q)) { modeGear(q); q.inv = 1; puff(q.x, q.r, q.z, ZOMBIE_COL, 30, 380, 0.7, 20); }
+  announce(q, 'YOU ARE INFECTED', 'Touch survivors to turn them', ZOMBIE_COL);
+  if (!by) feed(`${q.name} is patient zero`, ZOMBIE_COL);
+}
+function pickTarget(q) {
+  const live = G.players.filter(o => o !== q && o.state !== 'dead');
+  if (!live.length) return null;
+  // spread the hunters out: favour whoever is hunted by the fewest
+  const n = new Map(); for (const o of G.players) if (o.target) n.set(o.target, (n.get(o.target) || 0) + 1);
+  live.sort((a, b) => (n.get(a) || 0) - (n.get(b) || 0) + (Math.random() - 0.5) * 0.9);
+  return live[0];
+}
+// the scoring side of a pop
+function modesKill(v, by, how) {
+  const M = G.M;
+  if (M.infect && v.team === 0 && G.infect && G.infect.started) {
+    turnZombie(v, by); v.respawnT = G.t + 4;
+    feed(by ? `${by.name} infected ${v.name}` : `${v.name} joined the horde`, ZOMBIE_COL);
+    const left = G.players.filter(q => q.team === 0).length;
+    if (left === 1) { const last = G.players.find(q => q.team === 0); if (last) { announce(last, 'LAST SURVIVOR', 'Hold on', ZOMBIE_COL); feed(`${last.name} is the last survivor`, ZOMBIE_COL); } }
+  }
+  if (G.jugg) {
+    const J = G.jugg;
+    if (J.holder === v) {
+      J.holder = null;
+      if (by && by !== v && alive(by)) { by.pts = (by.pts || 0) + 1; makeJugg(by, false); announce(by, 'JUGGERNAUT DOWN', 'Now you are it', JUGG_COL); }
+      else J.next = G.t + 3;
+    } else if (by && J.holder === by) by.pts = (by.pts || 0) + 1;
+    if (by && by.pts >= M.scoreTo) finish(1.2);
+  }
+  if (M.gungame && by && by !== v) {
+    if (how === 'ram' || how === 'slam') { if (v.pts > 0) { v.pts--; announce(v, 'HUMILIATED', 'You lost a gun level', S.COL.danger); } feed(`${by.name} humiliated ${v.name}`, '#ff7eb6'); }
+    by.pts = (by.pts || 0) + 1;
+    if (by.pts >= LADDER.length) { by.pts = LADDER.length; feed(`${by.name} finished the ladder`, S.RARITY[MYTH].col); finish(1.2); }
+    else {
+      modeGear(by); const nx = LADDER[by.pts];
+      announce(by, by.pts === LADDER.length - 1 ? 'FINAL GUN' : 'LEVEL UP', `${S.GUNS[nx].name} · ${by.pts + 1} of ${LADDER.length}`, by.pts === LADDER.length - 1 ? S.RARITY[MYTH].col : S.COL.ally);
+      if (by.pts === LADDER.length - 1) feed(`${by.name} is on the final gun`, S.RARITY[MYTH].col);
+    }
+  }
+  if (M.bounty && by && by !== v) {
+    const hit = by.target === v, gain = hit ? 3 : 1;
+    by.pts = (by.pts || 0) + gain;
+    if (hit) { announce(by, 'BOUNTY CLAIMED', `+3 · new target coming`, BOUNTY_COL); by.target = null; }
+    if (by.pts >= M.scoreTo) finish(1.2);
+  }
+}
+// Blob Ball
+function ballStep(dt) {
+  const Bl = G.ball, M = G.M;
+  if (G.t < Bl.freeze) { Bl.vx = Bl.vz = 0; return; }
+  const k = Math.exp(-0.5 * dt); Bl.vx *= k; Bl.vz *= k;
+  const sp = Math.hypot(Bl.vx, Bl.vz); if (sp > 1500) { Bl.vx *= 1500 / sp; Bl.vz *= 1500 / sp; }
+  Bl.x += Bl.vx * dt; Bl.z += Bl.vz * dt;
+  // walls: the edge of the pitch and the rocks
+  const d = Math.hypot(Bl.x, Bl.z), lim = M.mapR - Bl.r;
+  if (d > lim) { const nx = Bl.x / d, nz = Bl.z / d, vn = Bl.vx * nx + Bl.vz * nz; Bl.x = nx * lim; Bl.z = nz * lim; if (vn > 0) { Bl.vx -= 1.75 * vn * nx; Bl.vz -= 1.75 * vn * nz; if (vn > 250) snd('bounce', Bl.x, Bl.z, 0.5); } }
+  nearObs(Bl.x, Bl.z, Bl.r, o => {
+    const dx = Bl.x - o.x, dz = Bl.z - o.z, dd = Math.hypot(dx, dz) || 1;
+    if (dd >= o.r + Bl.r) return false;
+    const nx = dx / dd, nz = dz / dd, vn = Bl.vx * nx + Bl.vz * nz; Bl.x = o.x + nx * (o.r + Bl.r); Bl.z = o.z + nz * (o.r + Bl.r);
+    if (vn < 0) { Bl.vx -= 1.7 * vn * nx; Bl.vz -= 1.7 * vn * nz; }
+    return true;
+  });
+  // blobs push it; a dash is a kick
+  for (const q of G.players) {
+    if (!alive(q) || q.state !== 'ground' || (q.y || 0) > 40) continue;
+    const dx = Bl.x - q.x, dz = Bl.z - q.z, dd = Math.hypot(dx, dz) || 1, rr = Bl.r + q.r;
+    if (dd >= rr) continue;
+    const nx = dx / dd, nz = dz / dd;
+    Bl.x = q.x + nx * rr; Bl.z = q.z + nz * rr;
+    const qvx = q.vx + q.dvx + q.ex, qvz = q.vz + q.dvz + q.ez, rel = (qvx - Bl.vx) * nx + (qvz - Bl.vz) * nz;
+    if (rel > 0) { Bl.vx += nx * rel * 1.3; Bl.vz += nz * rel * 1.3; }
+    if (q.dashT > 0 && G.t - (q.kickT || -9) > 0.4) { q.kickT = G.t; Bl.vx += nx * 720; Bl.vz += nz * 720; snd('bounce', Bl.x, Bl.z, 1); puff(Bl.x, 20, Bl.z, '#ffffff', 10, 260, 0.35, 12); }
+    Bl.last = q;
+  }
+  Bl.spin += Math.hypot(Bl.vx, Bl.vz) * dt / Bl.r;
+  // goals: team 0 defends the left one
+  const gx = goalX();
+  for (const sd of [-1, 1]) {
+    if (Math.hypot(Bl.x - sd * gx, Bl.z) > GOAL_R) continue;
+    const t = sd < 0 ? 1 : 0;
+    G.teamScore[t]++;
+    const who = Bl.last && Bl.last.team === t ? Bl.last : null, own = Bl.last && Bl.last.team !== t;
+    if (who) who.pts = (who.pts || 0) + 1;
+    const [a, b] = G.teamScore, ht = humanTeam();
+    bannerAll(own ? 'OWN GOAL' : 'GOAL', `${who ? who.name : own ? Bl.last.name + ' (oops)' : 'Nobody'} · ${t === 0 ? 'Left' : 'Right'} team · ${a} – ${b}`, t === ht || ht < 0 ? S.COL.ally : S.COL.danger, 2.6);
+    feed(`${who ? who.name + ' scored' : own ? Bl.last.name + ' scored an own goal' : 'Goal'} · ${a} – ${b}`, t === ht ? S.COL.ally : S.COL.danger);
+    playAll('goal'); puff(Bl.x, 40, Bl.z, t === 0 ? '#4da3ff' : '#ff5a6e', 60, 700, 0.9, 26); puff(Bl.x, 40, Bl.z, '#ffffff', 30, 500, 0.7, 20);
+    for (const v of views) v.shake = Math.min(22, v.shake + 12);
+    if (G.teamScore[t] >= M.scoreTo) { finish(2); return; }
+    Bl.x = 0; Bl.z = 0; Bl.vx = Bl.vz = 0; Bl.freeze = G.t + 2.2; Bl.last = null;
+    return;
+  }
+}
+function kickBall(b) {
+  const Bl = G.ball, sp = Math.hypot(b.vx, b.vz) || 1, f = (140 + b.m * 46) * (b.kind === 'myth' ? 0.5 : 1);
+  Bl.vx += b.vx / sp * f; Bl.vz += b.vz / sp * f; Bl.last = b.owner;
+  puff(b.x, b.y || 20, b.z, b.col, 5, 180, 0.3, 9); snd('hit', b.x, b.z, b.m);
+}
+// what a bot wants to do in the newer modes, or null to fall back to the usual
+function modeGoal(p, B, enemy, ed) {
+  const M = G.M;
+  const hunt = (q, extra) => { if (B.target !== q) { B.seenT = G.t; B.target = q; } return Object.assign({ mode: 'fight' }, extra); };
+  if (p.zombie) {
+    if (enemy) { if (B.target !== enemy) { B.seenT = G.t; B.target = enemy; } return { x: enemy.x, z: enemy.z, mode: 'chase', dash: ed < 300 && Math.random() < 0.35 }; }
+    return null;
+  }
+  if (M.infect && enemy && ed < 700) return hunt(enemy);
+  if (G.jugg && G.jugg.holder && G.jugg.holder !== p && alive(G.jugg.holder)) { const h = G.jugg.holder; if (Math.hypot(h.x - p.x, h.z - p.z) < 2200) return hunt(h); }
+  if (G.hill) {
+    const H = G.hill, hd = Math.hypot(H.x - p.x, H.z - p.z);
+    if (hd < H.r + 60 && enemy && ed < 420) return hunt(enemy, { x: H.x, z: H.z, fight: true });
+    if (!B.hillOff || B.hillOff.moveAt !== H.moveAt) { const a = rand(0, TAU), rr = rand(0, H.r * 0.55); B.hillOff = { moveAt: H.moveAt, x: Math.cos(a) * rr, z: Math.sin(a) * rr }; }
+    const g = { x: H.x + B.hillOff.x, z: H.z + B.hillOff.z, mode: 'hill' };
+    if (enemy && ed < 300) { B.target = enemy; g.fight = true; }
+    return g;
+  }
+  if (M.bounty && p.target && alive(p.target) && p.target.state === 'ground') { const t = p.target; if (Math.hypot(t.x - p.x, t.z - p.z) < 2600 && !(enemy && ed < 260 && enemy !== t)) return hunt(t); }
+  if (G.ball) {
+    const Bl = G.ball, gx = goalX(), eg = p.team === 0 ? gx : -gx, og = -eg;
+    const mates = G.players.filter(q => q.team === p.team && alive(q) && q.state === 'ground');
+    const bd = q => Math.hypot(Bl.x - q.x, Bl.z - q.z);
+    mates.sort((a, b) => bd(a) - bd(b));
+    const rank = mates.indexOf(p), d = bd(p);
+    if (rank === 0 || d < 240) {
+      B.target = null;
+      const ux0 = eg - Bl.x, uz0 = -Bl.z, ul = Math.hypot(ux0, uz0) || 1, ux = ux0 / ul, uz = uz0 / ul;
+      const rx = p.x - Bl.x, rz = p.z - Bl.z, along = rx * ux + rz * uz, R = Bl.r + p.r + 40;
+      if (along > -Bl.r * 0.6) {
+        // wrong side of the ball: swing round it
+        const side = rx * uz - rz * ux > 0 ? 1 : -1;
+        return { x: Bl.x - ux * R + uz * side * R * 0.9, z: Bl.z - uz * R - ux * side * R * 0.9, mode: 'ball' };
+      }
+      const lat = Math.abs(rx * uz - rz * ux), lined = lat < Bl.r * 0.7;
+      return { x: Bl.x + ux * 80, z: Bl.z + uz * 80, mode: 'ball', shootBall: lined && d < 520, dash: lined && d < Bl.r + p.r + 90 && Math.random() < 0.3 };
+    }
+    if (rank === mates.length - 1 && mates.length > 2) {
+      // the keeper: stay between the ball and our goal
+      const g = { x: lerp(og, Bl.x, 0.25), z: Bl.z * 0.3, mode: 'guard' };
+      if (enemy && ed < 420) { B.target = enemy; g.fight = true; }
+      return g;
+    }
+    // everyone else: get upfield, and shoot whoever is near the ball
+    const g = { x: lerp(Bl.x, eg, 0.35) + rand(-80, 80), z: Bl.z + (rank % 2 ? 220 : -220), mode: 'support' };
+    if (enemy && ed < 480) { B.target = enemy; g.fight = true; }
+    return g;
+  }
+  return null;
+}
+
 // ----------------------------------------------------------------------
 //  damage
 // ----------------------------------------------------------------------
@@ -795,8 +1046,9 @@ function hurt(v, amount, by, how, o = {}) {
   const env = how === 'zone' || how === 'hole';
   if (!env && modIs('glass')) amount *= 1.6;
   if (G.M.gunMul && how !== 'bomb' && how !== 'meteor' && !env) amount *= G.M.gunMul;
-  if (!env && by && by !== v && raging(by)) amount *= 1.5;
-  if (!env && raging(v)) amount *= 0.75;
+  if (!env && G.M.oneShot && by && by !== v) amount = v.mass + 10;
+  if (!env && G.jugg && G.jugg.holder) { if (v === G.jugg.holder) amount *= 0.7; else if (by === G.jugg.holder) amount *= 1.25; }
+  if (!env && G.M.sumo) v.pct = Math.min(400, (v.pct || 0) + amount * 7);
   if (!env && hasPw(v, 'shield')) {
     const soak = Math.min(amount, v.pw.hp); v.pw.hp -= soak; amount -= soak; v.flash = 0.1;
     if (v.pw.hp <= 0) { v.pw = null; puff(v.x, v.r, v.z, POWERS.shield.col, 20, 320, 0.5, 16); floatText(v.x, v.z, 'Shield broke', POWERS.shield.col, false); }
@@ -804,8 +1056,7 @@ function hurt(v, amount, by, how, o = {}) {
   }
   amount = Math.min(amount, v.mass);
   v.mass -= amount; v.flash = 0.22; v.hurtT = 0.4;
-  if (by && by !== v) { by.dmg += amount; v.lastHit = by; v.lastHitT = G.t; v.lastHow = how; addRage(by, amount * 1.1); hitMark(by); }
-  if (!env) addRage(v, amount * 0.45);
+  if (by && by !== v) { by.dmg += amount; v.lastHit = by; v.lastHitT = G.t; v.lastHow = how; hitMark(by); }
   if (!o.noShards) burstShards(v.x, v.z, amount * 0.5, S.skin(v.skin).base, v, 240);
   if (o.float !== false && amount >= 1) floatText(v.x, v.z, Math.round(amount), by && by.human >= 0 ? S.COL.text : S.COL.danger, amount > 15);
   if (v.human >= 0) { const vw = views.find(w => w.p === v); if (vw) { vw.shake = Math.min(18, vw.shake + amount * 0.6); vw.hurt = 1; } }
@@ -817,8 +1068,8 @@ function kill(v, by, how) {
   if (!v.alive) return;
   if ((!by || by === v) && v.lastHit && G.t - v.lastHitT < 6) by = v.lastHit;
   if (by && by.team === v.team) by = null;
-  v.alive = false; v.state = 'dead'; v.deadT = G.t; v.survive = G.t; v.killer = by ? by.name : how === 'hole' ? 'the black hole' : how === 'zone' ? 'the void' : how === 'meteor' ? 'a meteor' : how === 'bomb' ? 'the bomb' : null;
-  const vs = v.streak || 0; v.streak = 0; v.multi = 0; v.rageT = 0;
+  v.alive = false; v.state = 'dead'; v.deadT = G.t; v.survive = G.t; v.killer = by ? by.name : how === 'hole' ? 'the black hole' : how === 'zone' ? 'the void' : how === 'meteor' ? 'a meteor' : how === 'bomb' ? 'the bomb' : how === 'fall' ? 'the edge' : null;
+  const vs = v.streak || 0; v.streak = 0; v.multi = 0;
   if (G.crown && G.crown.holder === v) dropCrown(v);
   const col = S.skin(v.skin).base;
   burstShards(v.x, v.z, Math.max(0, v.mass) + 6, col, null, 340);
@@ -826,12 +1077,12 @@ function kill(v, by, how) {
   puff(v.x, v.r, v.z, col, 40, 420, 0.9, 22);
   snd('pop', v.x, v.z);
   if (v.blob) v.blob.root.visible = false;
-  const g = how === 'hole' ? 'fell into the black hole' : how === 'zone' ? 'dissolved in the void' : how === 'engulf' ? 'got swallowed' : how === 'meteor' ? 'got flattened by a meteor' : how === 'bomb' ? 'blew up' : 'popped';
+  const g = how === 'hole' ? 'fell into the black hole' : how === 'zone' ? 'dissolved in the void' : how === 'engulf' ? 'got swallowed' : how === 'meteor' ? 'got flattened by a meteor' : how === 'bomb' ? 'blew up' : how === 'fall' ? 'fell off the edge' : 'popped';
   if (by) {
     by.kills++;
     if (G.mode === 'rumble') G.teamScore[by.team]++;
-    const w = how === 'engulf' ? 'swallowed' : how === 'hole' ? 'pushed' : how === 'zone' ? 'outlasted' : how === 'bomb' ? 'bombed' : 'popped';
-    const tail = how && S.GUNS[how] ? ' · ' + S.GUNS[how].name : how === 'hole' ? ' into the hole' : how === 'slam' ? ' · ground pound' : how === 'meteor' ? ' · meteor' : how === 'ram' ? ' · dash ram' : '';
+    const w = how === 'engulf' ? 'swallowed' : how === 'hole' ? 'pushed' : how === 'zone' ? 'outlasted' : how === 'bomb' ? 'bombed' : how === 'bite' ? 'bit' : how === 'fall' ? 'knocked' : 'popped';
+    const tail = how && S.GUNS[how] ? ' · ' + S.GUNS[how].name : how === 'hole' ? ' into the hole' : how === 'slam' ? ' · ground pound' : how === 'meteor' ? ' · meteor' : how === 'ram' ? ' · dash ram' : how === 'fall' ? ' off the edge' : '';
     feed(`${by.name} ${w} ${v.name}${tail}`, by.human >= 0 ? (by.human === 0 ? S.COL.sol : S.COL.nox) : by.team === humanTeam() ? S.COL.ally : S.COL.text);
     mine(by, 'beep', true);
     popStreak(by, v, vs);
@@ -842,8 +1093,10 @@ function kill(v, by, how) {
     if (!to) { let bd = 1e9; for (const q of G.players) if (q !== v && alive(q) && q.state === 'ground') { const d = Math.hypot(q.x - v.x, q.z - v.z); if (d < bd) { bd = d; to = q; } } }
     if (to) giveBomb(to, null, false); else G.bomb.holder = null;
   }
-  if (G.M.respawn) v.respawnT = G.t + G.M.respawn;
-  else checkTeams(v.team);
+  modesKill(v, by, how);
+  if (G.M.lives) { v.lives = Math.max(0, (v.lives || 0) - 1); if (v.lives > 0) announce(v, `${v.lives} ${v.lives === 1 ? 'LIFE' : 'LIVES'} LEFT`, '', S.COL.danger); }
+  if (G.M.respawn && (!G.M.lives || v.lives > 0)) v.respawnT = G.t + G.M.respawn;
+  else { v.respawnT = Infinity; checkTeams(v.team); }
 }
 const humanTeam = () => { const h = G.players.find(p => p.human === 0); return h ? h.team : -1; };
 const alive = p => p.alive && p.state !== 'dead';
@@ -873,20 +1126,19 @@ function addBullet(p, ang, m, speed, gun, mul, kind, extra = {}) {
   const high = (p.y || 0) > 25;
   const b = Object.assign({ x: p.x + cos * (p.r + r + 2), z: p.z + sin * (p.r + r + 2), y: 22 + (p.y || 0), hy: high, vx: cos * speed + p.vx * 0.25, vz: sin * speed + p.vz * 0.25,
     m, r, owner: p, team: p.team, dmg: gun.dmg * mul * (high ? 1.15 : 1), life: (gun.range || 500) / speed * (gun.drag ? 1.8 : 1.15), drag: gun.drag || 0, kind, gun: gun.name, gid: p.guns[p.cur].id,
-    col: raging(p) ? RAGE_COL : S.skin(p.skin).base, age: 0, hit: null }, extra);
+    col: S.skin(p.skin).base, age: 0, hit: null }, extra);
   if (kind !== 'myth' && !high && insideObs(b.x, b.z, b.r)) { addShard(b.x - cos * r * 2, b.z - sin * r * 2, m * 0.7, b.col); return null; }
   G.bullets.push(b); return b;
 }
 function shoot(p, inp, dt) {
-  const rg = raging(p);
-  p.cd -= dt * (hasPw(p, 'rapid') ? 1.8 : 1) * (rg ? 1.6 : 1);
+  p.cd -= dt * (hasPw(p, 'rapid') ? 1.8 : 1);
   const slot = p.guns[p.cur]; if (!slot) { p.cur = 0; return; }
-  const gun = S.GUNS[slot.id], rar = S.RARITY[slot.r], cm = rar.cost * (G.M.costMul || 1) * (rg ? 0.5 : 1), mul = rar.mul;
+  const gun = S.GUNS[slot.id], rar = S.RARITY[slot.r], cm = rar.cost * (G.M.costMul || 1), mul = rar.mul;
   const ang = p.aim, g = sfxGain(p.x, p.z);
   p.beam = null;
   switch (gun.kind) {
     case 'charge':
-      if (inp.fire && p.cd <= 0 && p.mass > MIN_MASS + 3) { p.charging = true; p.charge = Math.min(1, p.charge + dt / (rg ? 0.55 : 0.9)); }
+      if (inp.fire && p.cd <= 0 && p.mass > MIN_MASS + 3) { p.charging = true; p.charge = Math.min(1, p.charge + dt / 0.9); }
       if (p.charging && !inp.fire) {
         const c = p.charge, m = lerp(gun.cost, gun.costMax, c) * cm;
         if (pay(p, m)) { addBullet(p, ang, m / cm, lerp(gun.speed, gun.speedMax, c), gun, mul, 'pellet'); snd('shoot', p.x, p.z, c); p.squash = 0.3 + c * 0.4; }
@@ -976,7 +1228,7 @@ function explode(b) {
   for (const q of G.players) {
     if (!alive(q) || q.state !== 'ground' || q.team === b.team) continue;
     const d = Math.hypot(q.x - b.x, q.z - b.z) - q.r;
-    if (d < b.blast) { const k = 1 - Math.max(0, d) / b.blast * 0.6; tryPass(b.owner, q); hurt(q, b.flat * k, b.owner, b.gid); const a = Math.atan2(q.z - b.z, q.x - b.x); q.ex += Math.cos(a) * 420 * k; q.ez += Math.sin(a) * 420 * k; }
+    if (d < b.blast) { const k = 1 - Math.max(0, d) / b.blast * 0.6; tryPass(b.owner, q); hurt(q, b.flat * k, b.owner, b.gid); const a = Math.atan2(q.z - b.z, q.x - b.x); q.ex += Math.cos(a) * 420 * k * knockK(q); q.ez += Math.sin(a) * 420 * k * knockK(q); }
   }
   for (const v of views) { const d = Math.hypot(v.cx - b.x, v.cz - b.z); if (d < 600) v.shake = Math.min(20, v.shake + 10 * (1 - d / 600)); }
   if (!b.free) burstShards(b.x, b.z, b.m * 0.6, b.col, null, 200);
@@ -1073,12 +1325,10 @@ function updatePlayer(p, inp, dt) {
   if (p.state !== 'ground') return;
   p.inv = Math.max(0, p.inv - dt);
   if (p.pw && G.t > p.pw.until) p.pw = null;
-  if (inp.rageP && (p.rage || 0) >= 100 && !raging(p)) startRage(p);
   if (inp.aim != null) p.aim = inp.aim;
   if (inp.aimDist != null) p.aimDist = inp.aimDist;
-  const rg = raging(p);
-  const fast = (modIs('speed') ? 1.3 : 1) * (hasPw(p, 'haste') ? 1.35 : 1) * (rg ? 1.25 : 1) * (G.bomb && G.bomb.holder === p ? 1.2 : 1) * (G.crown && G.crown.holder === p ? 0.9 : 1);
-  const dashK = (modIs('speed') ? 0.5 : 1) * (hasPw(p, 'haste') ? 0.6 : 1) * (rg ? 0.5 : 1);
+  const fast = (modIs('speed') ? 1.3 : 1) * (hasPw(p, 'haste') ? 1.35 : 1) * (G.bomb && G.bomb.holder === p ? 1.2 : 1) * (G.crown && G.crown.holder === p ? 0.9 : 1) * (p.zombie ? 1.12 : 1) * (G.jugg && G.jugg.holder === p ? 1.12 : 1);
+  const dashK = (modIs('speed') ? 0.5 : 1) * (hasPw(p, 'haste') ? 0.6 : 1);
   const sp = speedOf(p.mass) * (M.speedMul || 1) * fast * (p.charging ? 0.82 : 1) * (p.beam ? 0.75 : 1);
   const k = 1 - Math.exp(-9 * dt);
   p.vx += (inp.mx * sp - p.vx) * k; p.vz += (inp.mz * sp - p.vz) * k;
@@ -1097,7 +1347,8 @@ function updatePlayer(p, inp, dt) {
   p.x += (p.vx + p.dvx + p.ex) * dt; p.z += (p.vz + p.dvz + p.ez) * dt;
   // world edge
   const d = Math.hypot(p.x, p.z), lim = M.mapR - p.r;
-  if (d > lim) { p.x *= lim / d; p.z *= lim / d; const nx = p.x / d, nz = p.z / d, en = p.ex * nx + p.ez * nz; if (en > 0) { p.ex -= en * nx; p.ez -= en * nz; } }
+  if (M.ringOut) { if (d > M.mapR + 4 && (p.y || 0) < 3 && !p.rock) { puff(p.x, 0, p.z, S.skin(p.skin).base, 24, 300, 0.7, 16); snd('whoosh', p.x, p.z); kill(p, null, 'fall'); return; } }
+  else if (d > lim) { p.x *= lim / d; p.z *= lim / d; const nx = p.x / d, nz = p.z / d, en = p.ex * nx + p.ez * nz; if (en > 0) { p.ex -= en * nx; p.ez -= en * nz; } }
   climb(p, inp, dt);
   // horizon
   if (gv.d < G.hole.r * 0.95 + p.r * 0.25) { kill(p, null, 'hole'); return; }
@@ -1109,10 +1360,12 @@ function updatePlayer(p, inp, dt) {
   if (p.state !== 'ground') return;
   padCheck(p);
   // swap / pick up / open
-  if (inp.swapP) { const l = (p.y || 0) < 20 ? nearLoot(p) : null; if (l && !(l.cool > G.t && l.coolFor === p)) { if (isChest(l)) openChest(p, l); else pickup(p, l); } else cycle(p); }
-  if (inp.prevP) cycle(p, -1); if (inp.nextP) cycle(p, 1);
-  if (inp.slot != null && p.guns[inp.slot] && inp.slot !== p.cur) select(p, inp.slot);
-  shoot(p, inp, dt);
+  if (!p.zombie) {
+    if (inp.swapP) { const l = (p.y || 0) < 20 && !M.gungame ? nearLoot(p) : null; if (l && !(l.cool > G.t && l.coolFor === p)) { if (isChest(l)) openChest(p, l); else pickup(p, l); } else cycle(p); }
+    if (inp.prevP) cycle(p, -1); if (inp.nextP) cycle(p, 1);
+    if (inp.slot != null && p.guns[inp.slot] && inp.slot !== p.cur) select(p, inp.slot);
+    shoot(p, inp, dt);
+  }
   p.r = radiusOf(p.mass); p.peak = Math.max(p.peak, p.mass);
   p.flash = Math.max(0, p.flash - dt); p.squash = Math.max(0, p.squash - dt * 2.5); p.hurtT = Math.max(0, p.hurtT - dt);
 }
@@ -1159,9 +1412,11 @@ function interact(dt) {
       if (G.bomb && G.bomb.holder && d < rr + 22) { if (G.bomb.holder === a) tryPass(a, b); else if (G.bomb.holder === b) tryPass(b, a); }
       const nx = dx / d, nz = dz / d;
       if (a.team !== b.team) {
+        // zombies bite whoever they touch
+        if (G.M.infect && a.zombie !== b.zombie && d < rr + 6) { const zq = a.zombie ? a : b, sq = zq === a ? b : a; hurt(sq, 42 * dt, zq, 'bite', { float: false, noShards: true }); if (G.t - (zq.biteFx || 0) > 0.25) { zq.biteFx = G.t; puff(sq.x, sq.r, sq.z, ZOMBIE_COL, 6, 160, 0.4, 10); } }
         // dash ram
-        for (const [p, q] of [[a, b], [b, a]]) if (p.dashT > 0 && !p.rammed && d < rr + 4) { p.rammed = true; hurt(q, 7 + p.mass * 0.05, p, 'ram'); q.ex += (q === b ? nx : -nx) * 500; q.ez += (q === b ? nz : -nz) * 500; }
-        const big = G.M.bomb ? null : a.mass > b.mass * 1.18 ? a : b.mass > a.mass * 1.18 ? b : null; // no swallowing in Blob Bomb: it is all touching
+        for (const [p, q] of [[a, b], [b, a]]) if (p.dashT > 0 && !p.rammed && d < rr + 4) { p.rammed = true; hurt(q, 7 + p.mass * 0.05, p, 'ram'); q.ex += (q === b ? nx : -nx) * 500 * knockK(q); q.ez += (q === b ? nz : -nz) * 500 * knockK(q); }
+        const big = G.M.bomb || G.M.noEngulf ? null : a.mass > b.mass * 1.18 ? a : b.mass > a.mass * 1.18 ? b : null; // no swallowing in Blob Bomb: it is all touching
         if (big && d < rr + 8 && a.inv <= 0 && b.inv <= 0) {
           const small = big === a ? b : a;
           const m = Math.min(small.mass, 34 * dt * (1 + big.mass / 200));
@@ -1206,6 +1461,7 @@ function updateBullets(dt) {
       addShard(ob.x + Math.cos(a) * (ob.r + 8), ob.z + Math.sin(a) * (ob.r + 8), b.m * 0.8, b.col, Math.cos(a) * 60, Math.sin(a) * 60);
       puff(b.x, b.y, b.z, b.col, 5, 150, 0.3, 8); continue;
     }
+    if (G.ball && !b.kicked && (b.y || 0) < 130 && Math.hypot(b.x - G.ball.x, b.z - G.ball.z) < G.ball.r + b.r) { kickBall(b); if (!b.hit) continue; b.kicked = true; }
     let dead = false;
     for (const q of G.players) {
       if (q.team === b.team || !alive(q) || q.state !== 'ground') continue;
@@ -1215,7 +1471,7 @@ function updateBullets(dt) {
         if (q.inv > 0) { dead = true; break; }
         tryPass(b.owner, q);
         hurt(q, b.m * b.dmg, b.owner, b.gid);
-        q.ex += b.vx / sp * (60 + b.m * 22); q.ez += b.vz / sp * (60 + b.m * 22);
+        q.ex += b.vx / sp * (60 + b.m * 22) * knockK(q); q.ez += b.vz / sp * (60 + b.m * 22) * knockK(q);
         puff(b.x, b.y, b.z, b.col, 6, 200, 0.35, 10);
         snd('hit', b.x, b.z, b.m);
         if (b.hit) { b.hit.add(q); continue; }
@@ -1350,6 +1606,7 @@ function botInput(p, dt) {
     // a red circle on the ground means a meteor is coming: get out
     let met = null; for (const m of G.meteors) if (G.t - m.t0 > sk.react * 0.6 && Math.hypot(m.x - p.x, m.z - p.z) < m.r + p.r + 25) { met = m; break; }
     if (hd < 240 + p.r) { const a = Math.atan2(p.z - G.hole.z, p.x - G.hole.x) + rand(-0.4, 0.4); goal = { x: p.x + Math.cos(a) * 500, z: p.z + Math.sin(a) * 500, mode: 'escape' }; }
+    else if (M.ringOut && Math.hypot(p.x, p.z) > M.mapR - 150 - p.r) { goal = { x: p.x * 0.2, z: p.z * 0.2, mode: 'escape', dash: Math.hypot(p.x, p.z) > M.mapR - 70 - p.r && Math.random() < 0.4 }; if (enemy && ed < 300) { B.target = enemy; goal.fight = true; } }
     else if (met) { const a = Math.atan2(p.z - met.z, p.x - met.x) + rand(-0.3, 0.3); goal = { x: met.x + Math.cos(a) * (met.r + p.r + 120), z: met.z + Math.sin(a) * (met.r + p.r + 120), mode: 'escape', dash: Math.random() < 0.4 }; }
     else if (z && z.state !== 'pre' && (Math.hypot(p.x - z.x, p.z - z.z) > z.r - 50 || (z.state === 'wait' && (z.timer < 22 || zoneLate(p)) && Math.hypot(p.x - z.nx, p.z - z.nz) > z.nr - 40))) {
       const early = z.state === 'wait' && (z.timer < 22 || zoneLate(p)), tx = early ? z.nx : z.x, tz = early ? z.nz : z.z;
@@ -1358,6 +1615,7 @@ function botInput(p, dt) {
       if (M.big && Math.hypot(tx - p.x, tz - p.z) > 4000) { let sl = null, sd = 3200; const far = Math.hypot(p.x - tx, p.z - tz) + 1500; slingNear(p.x, p.z, sd, q => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < sd && Math.hypot(q.x - tx, q.z - tz) < far) { sd = d; sl = q; } }); if (sl) { goal.x = sl.x; goal.z = sl.z; goal.sling = true; } }
       if (enemy && ed < 380) { B.target = enemy; goal.fight = true; }
     }
+    if (!goal) goal = modeGoal(p, B, enemy, ed);
     // Blob Bomb: the carrier hunts the nearest blob, everyone else keeps away from it
     if (!goal && G.bomb && G.bomb.holder && alive(G.bomb.holder)) {
       const bh = G.bomb.holder;
@@ -1426,8 +1684,6 @@ function botInput(p, dt) {
     } else B.swap = false;
     B.charge = rand(0.25, 1);
     B.dash = !!goal.dash;
-    // let the rage out once there is someone to use it on
-    B.rage = (p.rage || 0) >= 100 && !!B.target && Math.hypot(B.target.x - p.x, B.target.z - p.z) < 520 && Math.random() < 0.6;
     if (sk.dodge && B.target) for (const b of G.bullets) { if (b.team === p.team) continue; const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz); if (d < 260 && (dx * b.vx + dz * b.vz) / (d * (Math.hypot(b.vx, b.vz) || 1)) > 0.95 && Math.random() < sk.dodge) { B.dash = true; break; } }
     if (B.target && B.target.mass * 1.25 < p.mass && Math.hypot(B.target.x - p.x, B.target.z - p.z) < 220 && Math.random() < 0.3) B.dash = true;
   }
@@ -1436,7 +1692,7 @@ function botInput(p, dt) {
   const tgt = B.target && alive(B.target) && B.target.state === 'ground' ? B.target : null;
   if (tgt) {
     const dx = tgt.x - p.x, dz = tgt.z - p.z, d = Math.hypot(dx, dz) || 1;
-    const gun = p.guns[p.cur], pr = PREF_RANGE[gun.id];
+    const gun = p.guns[p.cur], pr = tgt.zombie ? Math.max(380, PREF_RANGE[gun.id]) : PREF_RANGE[gun.id];
     const spd = gun.id === 'lance' ? 2500 : gun.id === 'horizon' ? 2600 : gun.kind === 'ray' ? 1e9 : gun.id === 'spray' ? 940 : 760;
     const lt = d / spd * sk.lead;
     const ax = tgt.x + tgt.vx * lt - p.x, az = tgt.z + tgt.vz * lt - p.z;
@@ -1445,7 +1701,7 @@ function botInput(p, dt) {
     else if (goal.mode === 'fight' || goal.fight) {
       const nx = dx / d, nz = dz / d;
       const want = d > pr + 70 ? 1 : d < pr - 70 ? -1 : 0;
-      const big = tgt.mass * 1.25 < p.mass;
+      const big = tgt.mass * 1.25 < p.mass && !G.M.noEngulf && !G.M.bomb;
       tx = p.x + nx * (big ? 1 : want) * 200 - nz * B.strafe * 140; tz = p.z + nz * (big ? 1 : want) * 200 + nx * B.strafe * 140;
       if (goal.fight) { tx = (tx + goal.x) / 2; tz = (tz + goal.z) / 2; }
     }
@@ -1468,10 +1724,11 @@ function botInput(p, dt) {
     inp.mx = dx * slow; inp.mz = dz * slow;
   }
   if (!tgt && Math.hypot(inp.mx, inp.mz) > 0.2) inp.aim = Math.atan2(inp.mz, inp.mx);
+  if (goal.mode === 'ball' && G.ball) { const Bl = G.ball; inp.aim = Math.atan2(Bl.z - p.z, Bl.x - p.x) + B.err * 0.5; inp.aimDist = Math.hypot(Bl.x - p.x, Bl.z - p.z); const gk = S.GUNS[p.guns[p.cur].id].kind; inp.fire = !!goal.shootBall && p.mass > 18 && (gk !== 'charge' || !(p.charging && p.charge > 0.55)); }
+  if (p.zombie) inp.fire = false;
   if (goal.mode === 'loot' && goal.loot && goal.loot.alive && Math.hypot(goal.loot.x - p.x, goal.loot.z - p.z) < p.r + 34) inp.swap = !B.prev.swap;
   else if (B.swap) inp.swap = !B.prev.swap;
   inp.dash = B.dash; B.dash = false;
-  inp.rageP = !!B.rage; B.rage = false;
   // edges
   inp.fireP = inp.fire && !B.prev.fire; inp.dashP = inp.dash && !B.prev.dash; inp.swapP = inp.swap && !B.prev.swap;
   B.prev = { fire: inp.fire, dash: inp.dash, swap: inp.swap };
@@ -1519,7 +1776,7 @@ function humanInput(p, vw, dt = 0.016) {
   const mouseOK = i === 0 && !S.touchOn && S.mouseActive() && inView(vw, S.mouse.x, S.mouse.y);
   const locked = i === 0 && S.mouse.locked && views.length === 1;
   const inp = { mx, mz: my, fire: kp.fire || tb.has('fire') || ((mouseOK || locked) && S.mouse.l), dash: kp.dash || tb.has('dash') || ((mouseOK || locked) && S.mouse.r), swap: kp.swap || tb.has('swap'),
-    prev: kp.prev, next: kp.next, map: kp.map || tb.has('map'), s1: kp.s1, s2: kp.s2, s3: kp.s3, zin: kp.zin || tb.has('zin'), zout: kp.zout || tb.has('zout'), view: kp.view, rage: kp.rage || tb.has('rage'), aim: null, aimDist: null };
+    prev: kp.prev, next: kp.next, map: kp.map || tb.has('map'), s1: kp.s1, s2: kp.s2, s3: kp.s3, zin: kp.zin || tb.has('zin'), zout: kp.zout || tb.has('zout'), view: kp.view, aim: null, aimDist: null };
   if (tb.has('pause') && !prev.has('pause')) pause(true);
   G.prevTouch[i] = new Set(tb);
   S.edges(i, inp);
@@ -1600,9 +1857,10 @@ function step(dt) {
   updateMeteors(dt);
   bombStep(dt);
   crownStep(dt);
+  modesStep(dt);
   if (M.rain || (modIs('rain') && !M.feed)) { G.rainAcc += dt * (M.rain ? 26 : 12); while (G.rainAcc >= 1) { G.rainAcc--; const s = freeSpot(M.h0 + 60, 6); const big = Math.random() < 0.05; addShard(s.x, s.z, big ? rand(6, 10) : rand(1, 3.2), S.SKINS[Math.floor(Math.random() * S.SKINS.length)].accent, 0, 0, null, rand(300, 600), -200); } }
   if (G.lootQueue) { G.lootQueue = G.lootQueue.filter(q => { if (G.t < q.t) return true; const s = G.lootSpots[Math.floor(Math.random() * G.lootSpots.length)] || freeSpot(M.h0 + 200); if (Math.random() < 0.3) addLoot(s.x, s.z, Math.random() < 0.12 ? 'gold' : 'chest', 0); else addLoot(s.x, s.z, pickGun(), pickRarity(G.mode === 'rumble' ? 0.05 : 0)); return false; }); }
-  if (!G.over && G.t >= G.supplyAt && !M.only) { G.supplyAt = G.t + (M.big ? 55 : 45) / (modIs('storm') ? 3 : 1); if (G.players.some(q => alive(q) && q.state === 'ground')) supplyDrop(); }
+  if (!G.over && G.t >= G.supplyAt && !M.only && !M.noSupply) { G.supplyAt = G.t + (M.big ? 55 : 45) / (modIs('storm') ? 3 : 1); if (G.players.some(q => alive(q) && q.state === 'ground')) supplyDrop(); }
   for (const pt of G.parts) { pt.life -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt; pt.vy -= 300 * dt; pt.vx *= 0.97; pt.vz *= 0.97; }
   G.parts = G.parts.filter(pt => pt.life > 0);
   for (const f of G.floats) f.t += dt;
@@ -1611,10 +1869,10 @@ function step(dt) {
   if (!G.over) {
     if (G.mode === 'rumble' && (G.teamScore[0] >= M.scoreTo || G.teamScore[1] >= M.scoreTo || G.t >= M.limit)) finish(1.2);
     if (G.mode === 'gorge' && G.t >= M.limit) finish(0.6);
-    if (G.mode === 'crown' && G.t >= M.limit) finish(0.6);
-    if (G.mode === 'meteor' && G.t >= M.limit) {
-      // still standing at the end: ranked by size
-      G.players.filter(alive).sort((a, b) => b.mass - a.mass).forEach((q, i) => { q.place = i + 1; G.teamPlace[q.team] = i + 1; });
+    if ((G.mode === 'crown' || M.pts || M.infect || M.ball) && M.limit && G.t >= M.limit) finish(0.6);
+    if ((G.mode === 'meteor' || M.lives) && M.limit && G.t >= M.limit) {
+      // still standing at the end: ranked by lives left, then size
+      G.players.filter(q => alive(q) || (M.lives && q.lives > 0)).sort((a, b) => (b.lives || 0) - (a.lives || 0) || b.kills - a.kills || b.mass - a.mass).forEach((q, i) => { q.place = i + 1; G.teamPlace[q.team] = i + 1; });
       finish(0.6);
     }
     if (M.drop && G.t > 1 && G.aliveTeams === 0) checkTeams(null);
@@ -1631,7 +1889,21 @@ function showResults() {
   let place, title, color = S.COL.text, win = false;
   const both = f => hs.map(f).join(' · ');
   const rows = [];
-  if (G.mode === 'rumble') {
+  if (M.ball) {
+    const my = hs[0].team, a = G.teamScore[my], b = G.teamScore[1 - my];
+    win = a > b; place = win ? 'Win' : a === b ? 'Draw' : 'Loss'; title = win ? 'Back of the net' : a === b ? 'Honours even' : 'Beaten on the pitch';
+    rows.push(['Score', `${a} – ${b}`], ['Your goals', both(h => h.pts | 0)]);
+  } else if (M.infect) {
+    const surv = G.players.some(q => q.team === 0), my = hs.some(h => h.team === 0);
+    win = surv ? my : hs.some(h => h.p0);
+    place = win ? 'Win' : 'Loss'; title = surv ? (my ? 'You survived the outbreak' : 'Some survivors got away') : win ? 'Patient zero wins' : 'The horde took everyone';
+    rows.push(['Survivors left', String(G.players.filter(q => q.team === 0).length)], ['You ended as', both(h => (h.team === 0 ? 'Survivor' : 'Zombie'))]);
+  } else if (M.pts) {
+    const info = PTS[G.mode], rank = G.players.slice().sort((x, y) => (y.pts || 0) - (x.pts || 0));
+    const best = Math.min(...hs.map(h => rank.indexOf(h) + 1));
+    win = best === 1; place = '#' + best; title = win ? info.win : info.lose(rank[0].name);
+    rows.push([info.row, both(h => ptsShow(h))]);
+  } else if (G.mode === 'rumble') {
     const my = hs[0].team, a = G.teamScore[my], b = G.teamScore[1 - my];
     win = a > b; place = win ? 'Win' : a === b ? 'Draw' : 'Loss'; title = win ? 'Your team ruled the horizon' : a === b ? 'Dead even' : 'The other team took it';
     rows.push(['Team pops', `${a} – ${b}`]);
@@ -1657,10 +1929,10 @@ function showResults() {
   if (!G.reward && S.award) {
     const kills = hs.reduce((a, h) => a + (h.kills || 0), 0), survive = Math.max(...hs.map(h => h.survive || 0));
     let pl = 1, of = 2;
-    if (G.mode === 'rumble') { pl = win ? 1 : 2; }
-    else if (G.mode === 'gorge' || G.mode === 'crown') { pl = parseInt(place.slice(1), 10) || G.players.length; of = G.players.length; }
+    if (G.mode === 'rumble' || M.ball || M.infect) { pl = win ? 1 : 2; }
+    else if (G.mode === 'gorge' || G.mode === 'crown' || M.pts) { pl = parseInt(place.slice(1), 10) || G.players.length; of = G.players.length; }
     else { pl = parseInt(place.slice(1), 10) || G.teamCount; of = G.teamCount; }
-    G.reward = S.award({ mode: G.mode, place: pl, of, kills, win, survive });
+    G.reward = S.award({ mode: G.mode, place: pl, of, kills, win, survive, streak: Math.max(...hs.map(h => h.bestStreak || 0)) });
   }
   if (hs.length > 1) rows.push(['', hs.map(h => h.name).join(' · ')]);
   rows.push(['Pops', both(h => h.kills)], ['Best streak', both(h => h.bestStreak || 0)], ['Damage dealt', both(h => Math.round(h.dmg))], ['Peak mass', both(h => Math.round(h.peak))], ['Mass fired', both(h => Math.round(h.shot))], ['Time alive', both(h => S.fmtTime(h.survive))]);
@@ -1873,6 +2145,43 @@ function buildScene() {
     const beam = new T.Mesh(new T.CylinderGeometry(8, 22, 900, 14, 1, true), new T.MeshBasicMaterial({ color: CROWN_COL, transparent: true, opacity: 0.16, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
     beam.position.y = 450; scene.add(beam); R.crownBeam = beam;
   }
+  if (G.hill) {
+    // the hill: a ring on the floor, a soft fill and a tall beam so you can find it
+    const H = G.hill, grp = new T.Group();
+    const ring = new T.Mesh(new T.RingGeometry(H.r - 10, H.r, 72), new T.MeshBasicMaterial({ color: HILL_COL, transparent: true, opacity: 0.9, depthWrite: false }));
+    const fill = new T.Mesh(new T.CircleGeometry(H.r - 10, 72), new T.MeshBasicMaterial({ color: HILL_COL, transparent: true, opacity: 0.12, depthWrite: false }));
+    const beam = new T.Mesh(new T.CylinderGeometry(H.r * 0.18, H.r * 0.5, 1200, 24, 1, true), new T.MeshBasicMaterial({ color: HILL_COL, transparent: true, opacity: 0.1, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }));
+    ring.rotation.x = fill.rotation.x = -Math.PI / 2; ring.position.y = 2.2; fill.position.y = 1.8; beam.position.y = 600;
+    grp.add(ring, fill, beam); scene.add(grp); R.hill = { grp, ring, fill, beam };
+  }
+  if (G.ball) {
+    // the ball: a white sphere with dark patches, drawn on a canvas
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c2 = cv.getContext('2d');
+    c2.fillStyle = '#f4f0ff'; c2.fillRect(0, 0, 256, 128);
+    c2.fillStyle = '#2a2140'; for (let i = 0; i < 12; i++) { const x = (i % 6) * 43 + (i > 5 ? 21 : 0), y = i > 5 ? 88 : 34; c2.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU - Math.PI / 2; c2.lineTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14); } c2.closePath(); c2.fill(); }
+    c2.fillStyle = '#ff5a8a'; c2.fillRect(0, 60, 256, 8);
+    const tex = new T.CanvasTexture(cv);
+    const ball = new T.Mesh(new T.SphereGeometry(1, 32, 20), new T.MeshStandardMaterial({ map: tex, roughness: 0.45, metalness: 0.05, emissive: '#221a33', emissiveIntensity: 0.6 }));
+    ball.scale.setScalar(G.ball.r); scene.add(ball); R.ball = ball;
+    const shadow = new T.Mesh(new T.CircleGeometry(G.ball.r * 0.95, 32), new T.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 1.2; scene.add(shadow); R.ballShadow = shadow;
+    // goals, the halfway line and the centre circle
+    const gx = goalX();
+    for (const sd of [-1, 1]) {
+      const team = sd < 0 ? 0 : 1, gc = team === 0 ? '#4da3ff' : '#ff5a6e';
+      const ring = new T.Mesh(new T.RingGeometry(GOAL_R - 10, GOAL_R, 64), new T.MeshBasicMaterial({ color: gc, transparent: true, opacity: 0.9, depthWrite: false }));
+      const fill = new T.Mesh(new T.CircleGeometry(GOAL_R - 10, 64), new T.MeshBasicMaterial({ color: gc, transparent: true, opacity: 0.18, depthWrite: false }));
+      ring.rotation.x = fill.rotation.x = -Math.PI / 2; ring.position.set(sd * gx, 2.4, 0); fill.position.set(sd * gx, 2, 0); scene.add(ring, fill);
+      for (const pz of [-1, 1]) { const post = new T.Mesh(new T.CylinderGeometry(7, 7, 120, 10), new T.MeshStandardMaterial({ color: '#ffffff', emissive: gc, emissiveIntensity: 0.5 })); post.position.set(sd * gx, 60, pz * GOAL_R); scene.add(post); }
+    }
+    const lineM = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.22, depthWrite: false });
+    const mid = new T.Mesh(new T.PlaneGeometry(8, M.mapR * 2), lineM); mid.rotation.x = -Math.PI / 2; mid.position.y = 1.6; scene.add(mid);
+    const cc = new T.Mesh(new T.RingGeometry(210, 218, 64), lineM); cc.rotation.x = -Math.PI / 2; cc.position.y = 1.6; scene.add(cc);
+  }
+  if (G.M.ringOut) {
+    // Horizon Sumo: a glowing lip round the edge of the platform
+    const lip = new T.Mesh(new T.RingGeometry(M.mapR - 14, M.mapR, 120), new T.MeshBasicMaterial({ color: SUMO_COL, transparent: true, opacity: 0.8, depthWrite: false }));
+    lip.rotation.x = -Math.PI / 2; lip.position.y = 2.5; scene.add(lip); R.lip = lip;
+  }
   if (G.mode === 'rumble') for (const s of [-1, 1]) { const d = new T.Mesh(new T.RingGeometry(330, 342, 64), new T.MeshBasicMaterial({ color: s < 0 ? S.COL.ally : S.COL.danger, transparent: true, opacity: 0.6 })); d.rotation.x = -Math.PI / 2; d.position.set(s * M.mapR * 0.78, 1, 0); scene.add(d); }
   // shards and bullets
   R.shardMesh = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.1, emissive: 0x1a1426, flatShading: true }), 3000);
@@ -1931,7 +2240,6 @@ function buttonsFor(vw, li) {
     { id: 'fire', fx: 0.84, fy: 0.76, r: u * 1.15, label: 'SHOOT' },
     { id: 'dash', fx: 0.63, fy: 0.88, r: u * 0.75, label: 'DASH' },
     { id: 'swap', fx: 0.9, fy: 0.5, r: u * 0.7, label: 'SWAP' },
-    { id: 'rage', fx: 0.66, fy: 0.62, r: u * 0.68, label: 'RAGE' },
     { id: 'pause', fx: 0.5, fy: (li.t + 24) / vw.h, r: 18, label: 'II' },
   ];
 }
@@ -1962,7 +2270,8 @@ function layout() {
 }
 function spectateTarget(p) {
   const mates = G.players.filter(q => q.team === p.team && alive(q) && q.state !== 'orbit');
-  if (mates.length) return mates[0];
+  if (mates.length && !G.M.infect) return mates[0];
+  if (G.M.lives) { const any = G.players.filter(q => q !== p && alive(q) && q.state === 'ground').sort((a, b) => b.kills - a.kills)[0]; if (any) return any; }
   if (G.net === 'host') { const pal = G.players.find(q => q.netId != null && alive(q) && q.state !== 'orbit'); if (pal) return pal; }
   return null;
 }
@@ -1972,7 +2281,7 @@ function viewTarget(vw) {
   if (p.state === 'orbit') return { x: G.comet.x * 0.45, z: G.comet.z * 0.45, D: M.mapR * 1.75 * k, label: null };
   if (p.state === 'glide') return { x: p.x, z: p.z, D: lerp(760, M.mapR * (M.big ? 0.42 : 1.1), Math.pow(p.glide / (M.glideT || 3.6), M.big ? 1.6 : 1)) * k };
   if (!alive(p)) {
-    if (!M.respawn && !G.over) { const s = spectateTarget(p); if (s) { vw.spect = s; return { x: s.x, z: s.z, D: (s.state === 'glide' ? 1400 : 680 + s.r * 6) * k }; } }
+    if ((!M.respawn || (M.lives && p.lives <= 0)) && !G.over) { const s = spectateTarget(p); if (s) { vw.spect = s; return { x: s.x, z: s.z, D: (s.state === 'glide' ? 1400 : 680 + s.r * 6) * k }; } }
     vw.spect = null;
     return { x: p.x, z: p.z, D: 900 * k };
   }
@@ -2043,14 +2352,6 @@ function updateMeshes(dt) {
     if (p.dashT > 0) for (let i = 0; i < 5; i++) glow.add(p.x - p.dvx * i * 0.012, p.r * 0.8, p.z - p.dvz * i * 0.012, bc, 0.35 * (1 - i / 5), p.r * 1.3);
     if (p.state === 'ground') {
       const y0 = p.y || 0;
-      if (raging(p)) {
-        // rage burns: flames lick up off the blob and a hot ring pulses under it
-        const rc = S.color(RAGE_COL), oc = S.color('#ff9b3d'), yc = S.color('#ffe08a');
-        for (let i = 0; i < 12; i++) { const ph = (t * 1.7 + i * 0.137) % 1, a = i * 2.39 + t * 0.7, rr = p.r * (0.55 + 0.45 * (1 - ph)); glow.add(p.x + Math.cos(a) * rr, y0 + p.r * (0.4 + 2.1 * ph), p.z + Math.sin(a) * rr, ph < 0.3 ? yc : ph < 0.6 ? oc : rc, 0.75 * (1 - ph), p.r * (0.9 - ph * 0.5)); }
-        for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + t * 2; glow.add(p.x + Math.cos(a) * p.r * 1.45, y0 + 3, p.z + Math.sin(a) * p.r * 1.45, rc, 0.45 + 0.25 * Math.sin(t * 12), 14); }
-      } else if ((p.rage || 0) >= 100) {
-        const rc = S.color(RAGE_COL); for (let i = 0; i < 3; i++) { const a = t * 3 + i / 3 * TAU; glow.add(p.x + Math.cos(a) * p.r * 1.3, y0 + p.r * 1.2, p.z + Math.sin(a) * p.r * 1.3, rc, 0.6, 10); }
-      }
       if ((p.streak || 0) >= 5) { const gc = S.color(CROWN_COL); glow.add(p.x, y0 + p.r * 2.4, p.z, gc, 0.35 + 0.15 * Math.sin(t * 5), p.r * 0.9); }
     }
     if (p.beam) {
@@ -2200,6 +2501,45 @@ function updateMeshes(dt) {
     else if (C) { R.crownObj.visible = true; R.crownObj.position.set(C.x, 52 + Math.sin(t * 2.5) * 8, C.z); R.crownObj.rotation.y = t * 2; R.crownObj.scale.setScalar(24); R.crownBeam.visible = true; R.crownBeam.position.set(C.x, 450, C.z); }
     if (C) { const cc = S.color(CROWN_COL), cx = h ? h.x : C.x, cz = h ? h.z : C.z; for (let i = 0; i < 8; i++) { const a = t * 2 + i / 8 * TAU; glow.add(cx + Math.cos(a) * 30, (h ? (h.y || 0) + h.r * 2 + 18 : 40) + Math.sin(t * 3 + i) * 6, cz + Math.sin(a) * 30, cc, 0.5, 12); } }
   }
+  // the newer modes
+  if (R.hill) {
+    const H = G.hill, c = H.owner ? (H.owner.human === 0 ? S.COL.sol : H.owner.human === 1 ? S.COL.nox : HILL_COL) : H.contested ? S.COL.danger : HILL_COL, pu = 0.5 + 0.5 * Math.sin(t * (H.contested ? 10 : 3));
+    R.hill.grp.position.set(H.x, 0, H.z); R.hill.ring.material.color.set(c); R.hill.fill.material.color.set(c); R.hill.beam.material.color.set(c);
+    R.hill.fill.material.opacity = 0.08 + pu * 0.1; R.hill.beam.material.opacity = 0.07 + pu * 0.06;
+    const moving = H.moveAt - G.t < 5, cc = S.color(c);
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU + t * 0.6; glow.add(H.x + Math.cos(a) * H.r, 6 + (moving ? Math.abs(Math.sin(t * 8 + i)) * 20 : 0), H.z + Math.sin(a) * H.r, cc, 0.5 + pu * 0.3, moving ? 22 : 14); }
+  }
+  if (R.ball) {
+    const Bl = G.ball, fz = G.t < Bl.freeze;
+    R.ball.position.set(Bl.x, Bl.r + (fz ? 10 + Math.sin(t * 4) * 8 : 0), Bl.z);
+    const sp = Math.hypot(Bl.vx, Bl.vz); if (sp > 1) { R.ball.rotation.y = Math.atan2(-Bl.vz, Bl.vx); } R.ball.rotation.z = -Bl.spin;
+    R.ballShadow.position.set(Bl.x, 1.2, Bl.z);
+    const bc = S.color('#ffffff'); if (sp > 500) for (let i = 1; i < 6; i++) glow.add(Bl.x - Bl.vx * i * 0.018, Bl.r, Bl.z - Bl.vz * i * 0.018, bc, 0.35 * (1 - i / 6), Bl.r * 1.2);
+    if (fz) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 2; glow.add(Bl.x + Math.cos(a) * (Bl.r + 24), 8, Bl.z + Math.sin(a) * (Bl.r + 24), bc, 0.5, 12); }
+  }
+  if (R.lip) R.lip.material.opacity = 0.55 + 0.3 * Math.sin(t * 2);
+  if (G.jugg && G.jugg.holder && alive(G.jugg.holder) && !G.jugg.holder.netHidden) {
+    const h = G.jugg.holder, jc = S.color(JUGG_COL), y0 = h.y || 0;
+    for (let i = 0; i < 18; i++) { const a = i / 18 * TAU - t * 1.5; glow.add(h.x + Math.cos(a) * (h.r + 20), y0 + 4, h.z + Math.sin(a) * (h.r + 20), jc, 0.5 + 0.3 * Math.sin(t * 6 + i), 18); }
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + t; glow.add(h.x + Math.cos(a) * h.r * 0.7, y0 + h.r * 2.3 + Math.sin(t * 5 + i) * 4, h.z + Math.sin(a) * h.r * 0.7, jc, 0.7, 16); }
+  }
+  if (G.M.infect) {
+    const zc = S.color(ZOMBIE_COL), dk = S.color('#2f6b1a');
+    for (const q of G.players) {
+      if (!q.zombie || !alive(q) || q.netHidden || !nearView(q.x, q.z, 200)) continue;
+      const y0 = q.y || 0;
+      for (let i = 0; i < 6; i++) { const ph = (t * 1.2 + i / 6 + q.id * 0.13) % 1, a = i * 2.4 + q.id; glow.add(q.x + Math.cos(a) * q.r * 0.8, y0 + q.r * (0.5 + 1.8 * ph), q.z + Math.sin(a) * q.r * 0.8, i % 2 ? zc : dk, 0.6 * (1 - ph), q.r * 0.5); }
+      glow.add(q.x, y0 + 2, q.z, zc, 0.35, q.r * 2.6);
+    }
+  }
+  if (G.M.bounty) {
+    const bc = S.color(BOUNTY_COL);
+    for (const vw of views) { const q = vw.p.target; if (!q || !alive(q) || q.netHidden) continue; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + t * 2; glow.add(q.x + Math.cos(a) * (q.r + 18), (q.y || 0) + q.r, q.z + Math.sin(a) * (q.r + 18), bc, 0.8, 14); } }
+  }
+  if (G.M.sumo) {
+    const sc = S.color(SUMO_COL);
+    for (const q of G.players) { if (!alive(q) || q.netHidden || (q.pct || 0) < 90 || !nearView(q.x, q.z, 200)) continue; const k = clamp(((q.pct || 0) - 90) / 160, 0, 1); glow.add(q.x, (q.y || 0) + q.r, q.z, sc, 0.2 + 0.35 * k * (0.5 + 0.5 * Math.sin(t * 10)), q.r * 2.2); }
+  }
   // supernova
   const bf = G.boomFx, be = bf ? t - bf.t0 : 99;
   R.boom.visible = R.boomFlash.visible = be < 2.4;
@@ -2271,8 +2611,8 @@ const F = (w, s) => `${w} ${s}px Unbounded, sans-serif`, FM = s => `600 ${s}px "
 function pill(g, x, y, w, h, fill, stroke) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, h / 2); else g.rect(x, y, w, h); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } }
 function box(g, x, y, w, h, r, fill, stroke) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } }
 function keyName(i, what) {
-  if (S.touchOn) return { fire: 'SHOOT', swap: 'SWAP', dash: 'DASH', drop: 'DROP', map: 'Tap the minimap', prev: 'SWAP', next: 'SWAP', rage: 'RAGE' }[what];
-  if (S.pads[i]) return { fire: 'RT', swap: 'Y', dash: 'LB', drop: 'RT', map: 'Back', prev: 'D-pad ←', next: 'D-pad →', view: 'R3', rage: 'LT' }[what];
+  if (S.touchOn) return { fire: 'SHOOT', swap: 'SWAP', dash: 'DASH', drop: 'DROP', map: 'Tap the minimap', prev: 'SWAP', next: 'SWAP' }[what];
+  if (S.pads[i]) return { fire: 'RT', swap: 'Y', dash: 'LB', drop: 'RT', map: 'Back', prev: 'D-pad ←', next: 'D-pad →', view: 'R3' }[what];
   return S.bindLabel(i, what === 'drop' ? 'fire' : what) || '—';
 }
 function drawHUD() {
@@ -2291,15 +2631,22 @@ function drawHUD() {
       const p = views[k] && views[k].p; if (!p) continue;
       for (const b of touch.zones[k].buttons) {
         if (b.id === 'fire') b.label = p.state === 'orbit' ? 'DROP' : 'SHOOT';
-        else if (b.id === 'rage') b.label = raging(p) ? `${Math.ceil(p.rageT - G.t)}s` : (p.rage || 0) >= 100 ? 'RAGE!' : 'RAGE';
       }
     }
     touch.draw(g, [S.COL.sol, S.COL.nox], { cooldown: (pl, id) => {
       const w = views.find(x => x.i === pl); if (!w) return 0; const p = w.p;
-      if (id === 'rage') return raging(p) ? 0 : 1 - clamp((p.rage || 0) / 100, 0, 1);
       if (id !== 'dash') return 0; return clamp(p.dashCd / (1.1 * (G.M.dashMul || 1)), 0, 1);
     } });
   }
+}
+function endWord(p) {
+  const M = G.M;
+  if (M.ball) { const a = G.teamScore[p.team], b = G.teamScore[1 - p.team]; return a > b ? 'Full time · you win' : a < b ? 'Full time' : 'Full time · draw'; }
+  if (M.infect) { const surv = G.players.some(q => q.team === 0); return surv ? (p.team === 0 ? 'You survived' : 'The survivors held out') : 'The horde wins'; }
+  if (M.pts) { const top = G.players.reduce((a, q) => ((q.pts || 0) > (a.pts || 0) ? q : a), G.players[0]); return top === p ? 'Winner' : G.t >= M.limit ? 'Time' : `${top.name} wins`; }
+  if (G.mode === 'rumble' || G.mode === 'gorge' || (G.mode === 'meteor' && G.t >= M.limit)) return 'Time';
+  if (G.mode === 'crown') return G.crown && G.crown.holder === p ? 'Crowned' : 'Crown claimed';
+  return p.place === 1 ? 'Victory' : 'Eliminated';
 }
 function hudView(g, vw, li) {
   const W = vw.w, H = vw.h, p = vw.p, M = G.M, small = Math.min(W, H) < 520;
@@ -2312,18 +2659,19 @@ function hudView(g, vw, li) {
     if (!mate && !isMe && Math.hypot(q.x - vw.cx, q.z - vw.cz) > vw.D * (small ? 0.45 : 0.9)) continue;
     const s = proj(vw, q.x, q.y + q.r * 2.1 + 14, q.z); if (!s) continue;
     const col = q.human === 0 ? S.COL.sol : q.human === 1 ? S.COL.nox : mate ? S.COL.ally : S.COL.danger;
-    const bombed = G.bomb && G.bomb.holder === q, crowned = G.crown && G.crown.holder === q;
-    if (bombed || crowned) {
+    const bombed = G.bomb && G.bomb.holder === q, crowned = G.crown && G.crown.holder === q, jg = G.jugg && G.jugg.holder === q, hunted = M.bounty && p.target === q && !isMe;
+    if (bombed || crowned || jg || hunted || (q.zombie && !isMe)) {
       // the carrier gets a tag everyone can read, yourself included
-      const tag = bombed ? `BOMB ${Math.max(0, G.bomb.left).toFixed(1)}` : `CROWN ${Math.floor(q.crownS || 0)}`, tc = bombed ? BOMB_COL : CROWN_COL, ty = s.y - (isMe ? 0 : 22) - 30;
+      const tag = bombed ? `BOMB ${Math.max(0, G.bomb.left).toFixed(1)}` : crowned ? `CROWN ${Math.floor(q.crownS || 0)}` : jg ? 'JUGGERNAUT' : hunted ? 'YOUR TARGET' : 'ZOMBIE';
+      const tc = bombed ? BOMB_COL : crowned ? CROWN_COL : jg ? JUGG_COL : hunted ? BOUNTY_COL : ZOMBIE_COL, ty = s.y - (isMe ? 0 : 22) - 30;
       g.font = F(900, small ? 11 : 13); const w2 = g.measureText(tag).width;
       pill(g, s.x - w2 / 2 - 9, ty - 11, w2 + 18, 22, S.rgba('#120f1d', 0.85), tc); g.fillStyle = tc; g.fillText(tag, s.x, ty + 0.5);
     }
     const st = q.streak || 0;
-    const label = isMe ? '' : (q.human >= 0 ? q.name.toUpperCase() : q.name) + (mate ? '' : '  ' + Math.round(q.mass)) + (st >= 3 ? `  ★${st}` : '');
+    const label = isMe ? '' : (q.human >= 0 ? q.name.toUpperCase() : q.name) + (mate ? '' : '  ' + (M.sumo ? `${Math.round(q.pct || 0)}%` : M.gungame ? `L${Math.min(LADDER.length, (q.pts | 0) + 1)}` : Math.round(q.mass))) + (st >= 3 ? `  ★${st}` : '');
     if (!label) continue;
     g.font = F(800, small ? 10 : 12); const tw = g.measureText(label).width;
-    pill(g, s.x - tw / 2 - 7, s.y - 9, tw + 14, 18, S.rgba('#120f1d', 0.7), raging(q) ? RAGE_COL : st >= 5 ? CROWN_COL : S.rgba(col, 0.8));
+    pill(g, s.x - tw / 2 - 7, s.y - 9, tw + 14, 18, S.rgba('#120f1d', 0.7), st >= 5 ? CROWN_COL : S.rgba(col, 0.8));
     g.fillStyle = mate || q.human >= 0 ? S.COL.text : '#ffd0d8'; g.fillText(label, s.x, s.y + 0.5);
   }
   if (M.big && alive(p) && p.state === 'ground') {
@@ -2336,10 +2684,10 @@ function hudView(g, vw, li) {
   const outside = alive(p) && p.state === 'ground' && outsideZone(p.x, p.z);
   const vig = Math.max(vw.hurt * 0.45, outside ? 0.3 + 0.1 * Math.sin(G.t * 6) : 0);
   if (vig > 0.01) { const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.7); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, S.rgba(S.COL.danger, vig)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
-  // rage: the screen runs hot; carrying the bomb: it throbs with the fuse
+  // carrying the bomb: the screen throbs with the fuse
   const myBomb = G.bomb && G.bomb.holder === p && alive(p);
-  const heat = alive(p) && raging(p) ? 0.3 + 0.12 * Math.sin(G.t * 9) : myBomb ? 0.16 + 0.16 * Math.max(0, Math.sin(G.t * (G.bomb.left < 3 ? 14 : 7))) : 0;
-  if (heat > 0.01) { const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.6, S.rgba(myBomb ? BOMB_COL : RAGE_COL, heat * 0.35)); gr.addColorStop(1, S.rgba(myBomb ? BOMB_COL : '#ff8a3d', heat)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  const heat = myBomb ? 0.16 + 0.16 * Math.max(0, Math.sin(G.t * (G.bomb.left < 3 ? 14 : 7))) : 0;
+  if (heat > 0.01) { const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.72); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.6, S.rgba(BOMB_COL, heat * 0.35)); gr.addColorStop(1, S.rgba(BOMB_COL, heat)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
   // minimap: the whole map, or on the big map the area around you
   const { mr, mx, my } = miniRect(W, H, li), z = G.zone;
   const mall = mythAll(), mc = S.RARITY[MYTH].col;
@@ -2370,11 +2718,33 @@ function hudView(g, vw, li) {
   // top-left status
   g.textAlign = 'left'; g.textBaseline = 'top';
   const lx = li.l + 14; let ly = li.t + 12;
-  if (G.mode === 'rumble') {
+  if (G.mode === 'rumble' || M.ball) {
     const my2 = p.team, a = G.teamScore[my2], b = G.teamScore[1 - my2];
     g.font = F(900, small ? 18 : 24); g.fillStyle = S.COL.ally; g.fillText(String(a), lx, ly); const aw = g.measureText(String(a)).width;
     g.fillStyle = S.COL.muted; g.fillText(' · ', lx + aw, ly); const dw = g.measureText(' · ').width; g.fillStyle = S.COL.danger; g.fillText(String(b), lx + aw + dw, ly);
-    ly += small ? 24 : 30; g.font = FB(700, 11); g.fillStyle = S.COL.muted; g.fillText(`FIRST TO ${M.scoreTo}`, lx, ly); ly += 18;
+    ly += small ? 24 : 30; g.font = FB(700, 11); g.fillStyle = S.COL.muted; g.fillText(M.ball ? `FIRST TO ${M.scoreTo} GOALS · YOU ATTACK ${p.team === 0 ? 'RIGHT' : 'LEFT'}` : `FIRST TO ${M.scoreTo}`, lx, ly); ly += 18;
+  } else if (M.pts) {
+    const info = PTS[G.mode], rank = G.players.slice().sort((x, y) => (y.pts || 0) - (x.pts || 0)).slice(0, small ? 3 : 5);
+    g.font = F(900, small ? 13 : 15); g.fillStyle = info.col || (G.mode === 'jugg' ? JUGG_COL : G.mode === 'hill' ? HILL_COL : G.mode === 'bounty' ? BOUNTY_COL : S.RARITY[MYTH].col); g.fillText(info.title, lx, ly); ly += small ? 19 : 22;
+    const barC = G.mode === 'jugg' ? JUGG_COL : G.mode === 'hill' ? HILL_COL : G.mode === 'bounty' ? BOUNTY_COL : S.RARITY[MYTH].col;
+    rank.forEach((q, i) => {
+      const star = (G.jugg && G.jugg.holder === q) || (G.hill && G.hill.owner === q);
+      g.font = FB(star ? 800 : 700, small ? 11 : 12.5); g.fillStyle = q === p ? me : q.human >= 0 ? (q.human === 0 ? S.COL.sol : S.COL.nox) : S.COL.text;
+      g.fillText(`${i + 1}. ${q.name}  ${ptsShow(q)}${star ? ' ◆' : ''}`, lx, ly);
+      g.fillStyle = S.COL.grid; g.fillRect(lx, ly + (small ? 13 : 15), 110, 3); g.fillStyle = barC; g.fillRect(lx, ly + (small ? 13 : 15), 110 * clamp((M.gungame ? (q.pts | 0) + 1 : q.pts || 0) / M.scoreTo, 0, 1), 3);
+      ly += small ? 19 : 22;
+    });
+    if (!rank.includes(p)) { g.font = FB(700, small ? 11 : 12); g.fillStyle = me; g.fillText(`You · ${ptsShow(p)}`, lx, ly); ly += 18; }
+    if (G.hill && alive(p)) { const H = G.hill, inside = Math.hypot(p.x - H.x, p.z - H.z) < H.r; g.font = FB(800, small ? 11 : 12); g.fillStyle = H.owner === p ? HILL_COL : inside && H.contested ? S.COL.danger : S.COL.muted; g.fillText(H.owner === p ? 'HOLDING THE HILL' : inside && H.contested ? 'CONTESTED · clear them out' : `Hill moves in ${Math.max(0, Math.ceil(H.moveAt - G.t))}s`, lx, ly); ly += 18; }
+    if (M.bounty && p.target) { g.font = FB(800, small ? 11 : 12); g.fillStyle = BOUNTY_COL; g.fillText(`TARGET · ${p.target.name}`, lx, ly); ly += 18; }
+    if (M.gungame) { const nx = LADDER[Math.min(LADDER.length - 1, p.pts | 0)]; g.font = FB(800, small ? 11 : 12); g.fillStyle = S.COL.text; g.fillText(`YOUR GUN · ${S.GUNS[nx].name}`, lx, ly); ly += 18; }
+    g.font = FB(700, 11); g.fillStyle = S.COL.muted; g.fillText(M.gungame ? `POP WITH THE FINAL GUN TO WIN` : `FIRST TO ${M.scoreTo}${PTS[G.mode].unit} WINS`, lx, ly); ly += 18;
+  } else if (M.infect) {
+    const surv = G.players.filter(q => q.team === 0).length, zed = G.players.length - surv, I = G.infect;
+    g.font = F(900, small ? 18 : 24); g.fillStyle = S.COL.text; g.fillText(`${surv}`, lx, ly); const sw2 = g.measureText(`${surv}`).width;
+    g.font = FB(700, small ? 11 : 12); g.fillStyle = S.COL.muted; g.fillText(' SURVIVORS', lx + sw2 + 2, ly + (small ? 5 : 8)); ly += small ? 24 : 30;
+    g.font = FB(800, small ? 11 : 12); g.fillStyle = ZOMBIE_COL; g.fillText(I && !I.started ? `OUTBREAK IN ${Math.max(0, Math.ceil(I.at - G.t))}s` : `${zed} ZOMBIES`, lx, ly); ly += 18;
+    g.fillStyle = p.zombie ? ZOMBIE_COL : S.COL.text; g.fillText(p.zombie ? 'YOU ARE A ZOMBIE · TOUCH THEM' : `${p.kills} POPS · STAY ALIVE`, lx, ly); ly += 20;
   } else if (G.mode === 'gorge') {
     const rank = (G.net === 'client' ? (G.netRank || []).map(id => G.players[id]).filter(Boolean) : G.players.filter(alive).sort((x, y) => y.mass - x.mass)).slice(0, small ? 3 : 5);
     g.font = F(900, small ? 13 : 15); g.fillStyle = S.COL.text; g.fillText('Biggest', lx, ly); ly += small ? 19 : 22;
@@ -2398,6 +2768,7 @@ function hudView(g, vw, li) {
     g.font = FB(700, small ? 11 : 12); g.fillStyle = S.COL.muted; g.fillText(G.teamSize > 1 ? ` LEFT · ${G.aliveTeams || G.teamCount} PARTIES` : ' LEFT', lx + lw + 2, ly + (small ? 5 : 8));
     ly += small ? 24 : 30;
     g.font = FB(700, small ? 11 : 12); g.fillStyle = S.COL.text; g.fillText(`${p.kills} POPS${(p.streak || 0) >= 2 ? `  ·  ★${p.streak} STREAK` : ''}`, lx, ly); ly += 20;
+    if (M.lives) { const hearts = '♥'.repeat(clamp(p.lives | 0, 0, 5)) + '♡'.repeat(Math.max(0, M.lives - (p.lives | 0))); g.font = F(900, small ? 13 : 16); g.fillStyle = S.COL.danger; g.fillText(hearts, lx, ly); if (M.sumo && alive(p)) { const pw = g.measureText(hearts + ' ').width, pc = Math.round(p.pct || 0); g.font = F(900, small ? 13 : 16); g.fillStyle = pc > 150 ? S.COL.danger : pc > 70 ? '#ffb13b' : S.COL.text; g.fillText(`${pc}%`, lx + pw + 6, ly); } ly += small ? 20 : 24; }
     if (G.bomb) {
       const B = G.bomb, h = B.holder;
       g.font = FB(800, small ? 11 : 12); g.fillStyle = BOMB_COL;
@@ -2435,8 +2806,8 @@ function hudView(g, vw, li) {
     if (p.pw) powerPill(g, p, W / 2, li.t + 62, small);
     if (p.mass < 14) { g.font = F(800, small ? 10 : 12); g.fillStyle = S.COL.danger; g.fillText('Low mass. Eat shards first', W / 2, H * 0.62 - 30); }
   } else if (alive(p) && p.state === 'ground') {
-    const sw = small ? 64 : 92, sh = small ? 38 : 48, gap = 6, dw = small ? 48 : 64, rw = small ? 56 : 76, pad = !!S.pads[p.human];
-    const total = sw * 3 + gap * 2 + (small ? 62 : 96) + gap + gap + dw + gap + rw;
+    const sw = small ? 64 : 92, sh = small ? 38 : 48, gap = 6, dw = small ? 48 : 64, pad = !!S.pads[p.human];
+    const total = sw * 3 + gap * 2 + (small ? 62 : 96) + gap + gap + dw;
     const bx = S.touchOn ? (W - total) / 2 : (W - total) / 2, by = S.touchOn ? li.t + 50 : H - li.b - sh - 16;
     box(g, bx, by, small ? 62 : 96, sh, 10, S.rgba('#120f1d', 0.78), S.COL.line);
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -2467,16 +2838,6 @@ function hudView(g, vw, li) {
       g.font = F(800, small ? 9 : 11); g.fillStyle = ready ? S.COL.text : S.COL.muted; g.fillText('DASH', x + dw / 2, by + sh * 0.38);
       g.font = FM(small ? 8 : 9.5); g.fillStyle = S.COL.muted; g.fillText(keyName(p.human, 'dash'), x + dw / 2, by + sh * 0.7);
     }
-    // rage: the meter, then READY, then how long it has left
-    {
-      const x = bx + (small ? 62 : 96) + gap + 3 * (sw + gap) + dw + gap, rg = raging(p), full = (p.rage || 0) >= 100, pu = 0.5 + 0.5 * Math.sin(G.t * 8);
-      box(g, x, by, rw, sh, 10, rg ? S.rgba(RAGE_COL, 0.35 + 0.2 * pu) : full ? S.rgba(RAGE_COL, 0.16 + 0.14 * pu) : S.rgba('#120f1d', 0.78), rg || full ? RAGE_COL : S.COL.line);
-      if (!rg) { g.fillStyle = S.rgba(RAGE_COL, 0.7); g.fillRect(x + 3, by + sh - 6, (rw - 6) * clamp((p.rage || 0) / 100, 0, 1), 3); }
-      else { g.fillStyle = '#ffd23d'; g.fillRect(x + 3, by + sh - 6, (rw - 6) * clamp((p.rageT - G.t) / (M.rageDur || RAGE_DUR), 0, 1), 3); }
-      g.font = F(900, small ? 9.5 : 12); g.fillStyle = rg || full ? '#ffffff' : S.COL.muted; g.fillText(rg ? 'RAGING' : 'RAGE', x + rw / 2, by + sh * 0.38);
-      g.font = FM(small ? 8 : 9.5); g.fillStyle = rg ? '#ffd23d' : full ? '#ffffff' : S.COL.muted;
-      g.fillText(rg ? `${Math.ceil(p.rageT - G.t)}s` : full ? `${keyName(p.human, 'rage')} · GO` : `${Math.floor(p.rage || 0)}%`, x + rw / 2, by + sh * 0.7);
-    }
     // prompts
     const l = (p.y || 0) < 20 ? nearLoot(p) : null;
     let py = S.touchOn ? H * 0.6 : by - 22;
@@ -2506,25 +2867,23 @@ function hudView(g, vw, li) {
   if (p.state === 'orbit') big(`${keyName(p.human, 'drop') === 'DROP' ? 'Tap DROP' : 'Press ' + keyName(p.human, 'drop')} to jump`, `Riding the comet · auto drop in ${Math.max(0, Math.ceil(M.orbit * 0.97 - G.comet.t))}s`);
   else if (p.state === 'glide') big('Steer your landing', p.glide > (M.glideT || 3.6) - 1 ? 'Guns glow where they lie' : null);
   else if (!alive(p) && !G.over) {
-    if (M.respawn) big(`Respawning in ${Math.max(0, Math.ceil(p.respawnT - G.t))}`, p.killer ? `Popped by ${p.killer}` : null);
+    if (M.respawn && !(M.lives && p.lives <= 0)) big(`${M.infect && p.zombie ? 'Rising as a zombie in' : 'Respawning in'} ${Math.max(0, Math.ceil(p.respawnT - G.t))}`, p.killer ? `Popped by ${p.killer}` : null);
+    else if (M.lives && p.lives <= 0 && !vw.spect) big('Out of lives', p.killer ? `Popped by ${p.killer}` : null);
     else if (vw.spect) big(`Spectating ${vw.spect.name}`, p.killer ? `You were popped by ${p.killer}` : null);
   }
   else if (M.big && alive(p) && p.state === 'ground' && p.landT != null && G.t - p.landT < 7 && p.landT < G.M.orbit * 1.4 && !(G.banner && G.t < G.banner.until)) big('Long way to go?', small ? 'Step on a glowing pad to glide again' : 'Step on any glowing slingshot pad to glide again. They are everywhere');
-  else if (G.t < 4 && !M.drop && !(G.banner && G.t < G.banner.until)) big(S.mode(G.mode).name, G.mode === 'rumble' ? `First team to ${M.scoreTo} pops` : G.mode === 'bomb' ? 'Touch or shoot someone to pass the bomb. Last blob standing wins' : G.mode === 'crown' ? `Grab the crown and hold it for ${M.scoreTo} seconds` : G.mode === 'meteor' ? 'The sky is falling. Last blob standing wins' : 'Biggest blob in three minutes wins');
-  if (G.over && !G.shown) big(G.mode === 'rumble' || G.mode === 'gorge' || (G.mode === 'meteor' && G.t >= M.limit) ? 'Time' : G.mode === 'crown' ? (G.crown && G.crown.holder === p ? 'Crowned' : 'Crown claimed') : (p.place === 1 ? 'Victory' : 'Eliminated'));
-  // rage timer and the bomb fuse, right at the top
+  else if (G.t < 4 && !M.drop && !(G.banner && G.t < G.banner.until)) big(S.mode(G.mode).name, modeIntro(M));
+  if (G.over && !G.shown) big(endWord(p));
+  // the bomb fuse, right at the top
   if (alive(p) && p.state === 'ground') {
     const top = li.t + (S.touchOn ? 62 : 44);
     if (G.bomb && G.bomb.holder === p) {
       const left = Math.max(0, G.bomb.left), pu = 0.5 + 0.5 * Math.sin(G.t * (left < 3 ? 14 : 7));
       g.font = F(900, (small ? 22 : 34) + pu * 4); g.lineWidth = 7; g.strokeStyle = 'rgba(10,6,20,0.85)'; const tx = `BOMB ${left.toFixed(1)}`;
       g.strokeText(tx, W / 2, top + 10); g.fillStyle = left < 3 ? '#ffffff' : BOMB_COL; g.fillText(tx, W / 2, top + 10);
-    } else if (raging(p)) {
-      const txt = `RAGE  ${Math.ceil(p.rageT - G.t)}s`; g.font = F(900, small ? 13 : 16); const tw = g.measureText(txt).width;
-      pill(g, W / 2 - tw / 2 - 14, top - 13, tw + 28, 26, S.rgba(RAGE_COL, 0.85), '#ffd23d'); g.fillStyle = '#ffffff'; g.fillText(txt, W / 2, top + 0.5);
     }
   }
-  // callouts: DOUBLE POP, RAMPAGE, RAGE MODE, YOU HAVE THE BOMB
+  // callouts: DOUBLE POP, RAMPAGE, YOU HAVE THE BOMB
   const bn = G.banner, an = vw.ann;
   if (an) {
     const age = G.t - an.t0;
@@ -2547,13 +2906,13 @@ function hudView(g, vw, li) {
     g.globalAlpha = 1;
   }
   // a pointer to the Mythic (and the crown) when it is off screen
-  const pointTo = (wx, wz, held, what, col) => {
+  const pointTo = (wx, wz, held, what, col, lab, offOnly) => {
     const sp = proj(vw, wx, 40, wz), d = Math.hypot(wx - p.x, wz - p.z);
     const dist = d >= 1000 ? (d / 1000).toFixed(1) + 'k' : String(Math.round(d));
-    const label = (held ? (held.human >= 0 ? held.name.toUpperCase() : held.name) + ' has the ' + what : what) + ' · ' + dist;
+    const label = (lab || (held ? (held.human >= 0 ? held.name.toUpperCase() : held.name) + ' has the ' + what : what)) + ' · ' + dist;
     g.font = F(800, small ? 10 : 12);
     if (sp && sp.x > 30 && sp.x < W - 30 && sp.y > 40 && sp.y < H - 40) {
-      if (!held) { const tw = g.measureText(label).width; pill(g, sp.x - tw / 2 - 8, sp.y - 52, tw + 16, 20, S.rgba('#120f1d', 0.8), col); g.fillStyle = S.COL.text; g.fillText(label, sp.x, sp.y - 41.5); }
+      if (!held && !offOnly) { const tw = g.measureText(label).width; pill(g, sp.x - tw / 2 - 8, sp.y - 52, tw + 16, 20, S.rgba('#120f1d', 0.8), col); g.fillStyle = S.COL.text; g.fillText(label, sp.x, sp.y - 41.5); }
     } else {
       let dx = wx - vw.cx, dz = wz - vw.cz; if (vw.rot) { dx = -dx; dz = -dz; }
       const a = Math.atan2(dz, dx), ex = W / 2 - 70, ey = H / 2 - 70, k = 1 / Math.max(Math.abs(Math.cos(a)) / ex, Math.abs(Math.sin(a)) / ey);
@@ -2565,6 +2924,12 @@ function hudView(g, vw, li) {
   };
   if (mw && mw.held !== p && alive(p) && p.state === 'ground' && !(bn && G.t < bn.until - 1.5)) pointTo(mw.x, mw.z, mw.held, 'Mythic', mc);
   if (G.crown && G.crown.holder !== p && alive(p) && p.state === 'ground') { const C = G.crown, h = C.holder; pointTo(h ? h.x : C.x, h ? h.z : C.z, h, 'crown', CROWN_COL); }
+  if (alive(p) && p.state === 'ground') {
+    if (G.jugg && G.jugg.holder && G.jugg.holder !== p) { const h = G.jugg.holder; pointTo(h.x, h.z, h, '', JUGG_COL, `Juggernaut ${h.name}`); }
+    if (G.hill && Math.hypot(p.x - G.hill.x, p.z - G.hill.z) > G.hill.r) pointTo(G.hill.x, G.hill.z, null, 'Hill', HILL_COL, null, true);
+    if (G.ball) pointTo(G.ball.x, G.ball.z, null, 'Ball', BALL_COL, null, true);
+    if (M.bounty && p.target && alive(p.target) && p.target.state === 'ground') pointTo(p.target.x, p.target.z, p.target, '', BOUNTY_COL, `Target ${p.target.name}`);
+  }
   // hit marker
   if (vw.hitT != null && G.t - vw.hitT < 0.16 && alive(p) && p.state === 'ground') {
     const dd = vw.fp ? 380 : clamp(p.aimDist || 300, 90, 520), s2 = proj(vw, p.x + Math.cos(p.aim) * dd, 22 + (p.y || 0), p.z + Math.sin(p.aim) * dd);
@@ -2671,6 +3036,10 @@ function drawMap(g, o) {
   }
   for (const m of G.meteors) { const sx = X(m.x), sy = Y(m.z); g.strokeStyle = S.rgba(MET_COL, 0.8); g.lineWidth = 1.2; g.beginPath(); g.arc(sx, sy, Math.max(2, m.r * s), 0, TAU); g.stroke(); }
   if (G.crown) { const C = G.crown, h = C.holder, [qx, qz] = pin(h ? h.x : C.x, h ? h.z : C.z), pu = 0.5 + 0.5 * Math.sin(G.t * 5); g.strokeStyle = S.rgba(CROWN_COL, 0.9 - pu * 0.6); g.lineWidth = 2; g.beginPath(); g.arc(qx, qz, 5 + pu * 6, 0, TAU); g.stroke(); g.fillStyle = CROWN_COL; g.beginPath(); g.moveTo(qx - 5, qz + 3); g.lineTo(qx - 5, qz - 3); g.lineTo(qx - 2.5, qz); g.lineTo(qx, qz - 4); g.lineTo(qx + 2.5, qz); g.lineTo(qx + 5, qz - 3); g.lineTo(qx + 5, qz + 3); g.closePath(); g.fill(); }
+  if (G.hill) { const H = G.hill, [qx, qz] = pin(H.x, H.z); g.strokeStyle = H.owner === p ? S.COL.sol : H.contested ? S.COL.danger : HILL_COL; g.lineWidth = 2; g.beginPath(); g.arc(qx, qz, Math.max(5, H.r * s), 0, TAU); g.stroke(); g.fillStyle = S.rgba(HILL_COL, 0.25); g.fill(); }
+  if (G.ball) { const gx = goalX(); for (const sd of [-1, 1]) { g.strokeStyle = (sd < 0 ? 0 : 1) === p.team ? S.COL.ally : S.COL.danger; g.lineWidth = 2; g.beginPath(); g.arc(X(sd * gx), Y(0), Math.max(3, GOAL_R * s), 0, TAU); g.stroke(); } const [qx, qz] = pin(G.ball.x, G.ball.z); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(qx, qz, 4.5, 0, TAU); g.fill(); g.strokeStyle = '#120f1d'; g.lineWidth = 1.5; g.stroke(); }
+  if (G.jugg && G.jugg.holder && G.jugg.holder !== p) { const h = G.jugg.holder, [qx, qz] = pin(h.x, h.z); g.fillStyle = JUGG_COL; g.beginPath(); g.arc(qx, qz, 5, 0, TAU); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.stroke(); }
+  if (G.M.bounty && p.target && alive(p.target)) { const [qx, qz] = pin(p.target.x, p.target.z); g.strokeStyle = BOUNTY_COL; g.lineWidth = 2; g.beginPath(); g.arc(qx, qz, 5, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(qx - 8, qz); g.lineTo(qx + 8, qz); g.moveTo(qx, qz - 8); g.lineTo(qx, qz + 8); g.stroke(); }
   if (G.bomb && G.bomb.holder && G.bomb.holder !== p) { const h = G.bomb.holder, [qx, qz] = pin(h.x, h.z); g.fillStyle = BOMB_COL; g.beginPath(); g.arc(qx, qz, 4, 0, TAU); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 1; g.stroke(); }
   if (fp) { const [sx, sy] = pin(fp.x, fp.z), k = full ? 1.4 : 1; g.save(); g.translate(sx, sy); g.rotate(fp.aim); g.scale(k, k); g.fillStyle = fp === p ? o.me : S.COL.ally; g.strokeStyle = '#0b0816'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(7, 0); g.lineTo(-4, 4.5); g.lineTo(-2, 0); g.lineTo(-4, -4.5); g.closePath(); g.stroke(); g.fill(); g.restore(); }
   g.restore();
@@ -2717,7 +3086,7 @@ function netStart() {
     S.keepAlive(true);
     for (const p of G.players) if (p.netId != null) N.sendTo(p.netId, { t: 'start', cfg: Object.assign({ you: p.netId }, base) });
   } else if (G.net === 'client') {
-    G.snapN = -1; G.snapT = 0; G.snapAt = performance.now(); G.netAlive = G.players.length; G.cn = { fn: 0, dn: 0, wn: 0, pn: 0, nn: 0, sn: 0, rn: 0, s: 0, q: 0 }; G.inAcc = 0;
+    G.snapN = -1; G.snapT = 0; G.snapAt = performance.now(); G.netAlive = G.players.length; G.cn = { fn: 0, dn: 0, wn: 0, pn: 0, nn: 0, sn: 0, s: 0, q: 0 }; G.inAcc = 0;
     for (const p of G.players) if (p.human !== 0) p.netHidden = true;
     N.game = {
       clientMsg: m => { if (G && G.net === 'client') clientMsg(m); },
@@ -2730,7 +3099,7 @@ function netInput(p) {
   const n = S.net.inputs.get(p.netId);
   const st = p.netSt || (p.netSt = { fn: n.fn, dn: n.dn, wn: n.wn, pn: n.pn, nn: n.nn, sn: n.sn });
   const inp = { mx: n.mx, mz: n.mz, fire: n.f, dash: n.d, swap: n.w, aim: n.a, aimDist: n.ad };
-  inp.fireP = n.fn > st.fn; inp.dashP = n.dn > st.dn; inp.swapP = n.wn > st.wn; inp.rageP = (n.rn || 0) > (st.rn || 0); st.rn = n.rn || 0;
+  inp.fireP = n.fn > st.fn; inp.dashP = n.dn > st.dn; inp.swapP = n.wn > st.wn;
   inp.prevP = n.pn > st.pn; inp.nextP = n.nn > st.nn; if (n.sn > st.sn) inp.slot = n.s;
   if (inp.fireP && !inp.fire) inp.fire = true; // a tap that came and went between two packets
   st.fn = n.fn; st.dn = n.dn; st.wn = n.wn; st.pn = n.pn; st.nn = n.nn; st.sn = n.sn;
@@ -2740,7 +3109,7 @@ function encPlayer(p) {
   const fl = (p.alive ? 1 : 0) | (p.inv > 0 ? 2 : 0) | (p.charging ? 4 : 0) | (p.dashT > 0 ? 8 : 0) | (p.beam ? 16 : 0) | (p.beam && p.beam.hit ? 32 : 0);
   return [p.id, r0(p.x), r0(p.z), r0(p.y || 0), r2(p.aim), r1(p.mass), Math.max(0, STATES.indexOf(p.state)), fl, r0(p.vx + p.dvx + p.ex), r0(p.vz + p.dvz + p.ez),
     p.guns.map(g => (g ? g.id + ':' + g.r : '')).join(','), p.cur, r2(p.charge || 0), r2(p.flash || 0), r2(p.squash || 0), p.beam ? r0(p.beam.x) : 0, p.beam ? r0(p.beam.z) : 0, r1(p.glide || 0),
-    p.pw ? POWER_IDS.indexOf(p.pw.id) + 1 : 0, p.pw ? r1(p.pw.until - G.t) : 0, p.pw ? r0(p.pw.hp) : 0, r0(p.rage || 0), raging(p) ? r1(p.rageT - G.t) : 0, p.streak || 0, r1(p.crownS || 0)];
+    p.pw ? POWER_IDS.indexOf(p.pw.id) + 1 : 0, p.pw ? r1(p.pw.until - G.t) : 0, p.pw ? r0(p.pw.hp) : 0, p.streak || 0, r1(p.crownS || 0), r1(p.pts || 0), p.lives | 0, p.team, r0(p.pct || 0), p.zombie ? 1 : 0];
 }
 function snapshotFor(id) {
   const me = G.players.find(p => p.netId === id); if (!me) return null;
@@ -2757,13 +3126,18 @@ function snapshotFor(id) {
   for (const b of G.bullets) { if (bs.length >= 160) break; if (Math.abs(b.x - fx) < near && Math.abs(b.z - fz) < near) bs.push([r0(b.x), r0(b.z), r0(b.y), r1(b.r), col(b.col), KINDS.indexOf(b.kind), r0(b.vx), r0(b.vz)]); }
   const z = G.zone, c = G.comet;
   const out = { t: 's', n: G.snapN, T: r2(G.t), al: G.players.filter(alive).length, at: G.aliveTeams, h: [r0(G.hole.x), r0(G.hole.z), r1(G.hole.r)], p: ps, b: bs,
-    me: [me.kills, r0(me.dmg), r0(me.peak), r0(me.shot), r2(me.dashCd), r2(me.cd), r1(me.respawnT || 0), me.place || 0, r1(me.survive || 0), me.killer || '', me.bestStreak || 0, r1(me.crownS || 0)] };
+    me: [me.kills, r0(me.dmg), r0(me.peak), r0(me.shot), r2(me.dashCd), r2(me.cd), r1(me.respawnT || 0), me.place || 0, r1(me.survive || 0), me.killer || '', me.bestStreak || 0, r1(me.crownS || 0), me.target ? me.target.id : -1] };
   if (G.bomb) out.bm = [G.bomb.holder ? G.bomb.holder.id : -1, r1(G.bomb.left), r1(G.bomb.total)];
   if (G.crown) out.cr = [G.crown.holder ? G.crown.holder.id : -1, r0(G.crown.x), r0(G.crown.z), G.players.slice().sort((a, b) => (b.crownS || 0) - (a.crownS || 0)).slice(0, 6).map(q => [q.id, r1(q.crownS || 0)])];
   if (G.meteors.length) out.mt = G.meteors.filter(m => Math.abs(m.x - fx) < pr && Math.abs(m.z - fz) < pr).slice(0, 40).map(m => [r0(m.x), r0(m.z), r0(m.r), r2(m.t0 + m.T - G.t), r2(m.T), r2(m.a)]);
   if (z) out.z = [r0(z.x), r0(z.z), r0(z.r), r0(z.nx), r0(z.nz), r0(z.nr), z.phase, ZSTATES.indexOf(z.state), r1(z.timer), r1(z.total)];
   if (c) out.c = [Math.round(c.a * 1e4) / 1e4, r2(c.t)];
-  if (G.mode === 'rumble') out.ts = G.teamScore;
+  if (G.mode === 'rumble' || G.ball) out.ts = G.teamScore;
+  if (G.M.pts) out.lb = G.players.slice().sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 6).map(q => [q.id, r1(q.pts || 0)]);
+  if (G.jugg) out.jg = G.jugg.holder ? G.jugg.holder.id : -1;
+  if (G.hill) out.hl = [r0(G.hill.x), r0(G.hill.z), r0(G.hill.r), G.hill.owner ? G.hill.owner.id : -1, G.hill.contested ? 1 : 0, r1(G.hill.moveAt - G.t)];
+  if (G.ball) out.ba = [r0(G.ball.x), r0(G.ball.z), r0(G.ball.vx), r0(G.ball.vz), r1(Math.max(0, G.ball.freeze - G.t))];
+  if (G.infect) out.inf = [G.infect.started ? 1 : 0, r1(G.infect.at - G.t), G.players.filter(q => q.team === 0).map(q => q.id)];
   { const ws = mythAll(); out.my = ws.length ? ws.map(w => [r0(w.x), r0(w.z), w.held ? w.held.id : -1]) : 0; }
   if (G.mode === 'gorge') out.rk = G.players.filter(alive).sort((x, y) => y.mass - x.mass).slice(0, 5).map(q => [q.id, r1(q.mass)]);
   if (G.orbs.length) out.o = G.orbs.filter(o => Math.abs(o.x - fx) < pr && Math.abs(o.z - fz) < pr).map(o => [r0(o.x), r0(o.z), r2(o.life), r2(o.max), r0(o.vx), r0(o.vz), o.gid === 'crunch' ? 1 : 0]);
@@ -2799,7 +3173,7 @@ function hostNet(dt) {
 }
 function netEnd() {
   S.net.broadcast({ t: 'end', at: G.aliveTeams, tc: G.teamCount, tz: G.teamSize, ts: G.teamScore,
-    ps: G.players.map(p => [p.id, p.kills, r0(p.dmg), r0(p.peak), r0(p.shot), r1(p.survive), p.place || 0, p.killer || '', p.alive ? 1 : 0, r1(p.mass), p.bestStreak || 0, r1(p.crownS || 0)]) });
+    ps: G.players.map(p => [p.id, p.kills, r0(p.dmg), r0(p.peak), r0(p.shot), r1(p.survive), p.place || 0, p.killer || '', p.alive ? 1 : 0, r1(p.mass), p.bestStreak || 0, r1(p.crownS || 0), r1(p.pts || 0), p.lives | 0, p.team]) });
 }
 
 // the joined side
@@ -2819,7 +3193,7 @@ function clientMsg(m) {
       else if (e[0] === 'd') { const l = G.loot.find(q => q.lid === e[1]); if (l) { l.alive = false; if (l.mesh) { R.scene.remove(l.mesh); l.mesh = null; } } }
     }
   } else if (m.t === 'end' && Array.isArray(m.ps)) {
-    for (const a of m.ps) { const p = G.players[a[0]]; if (!p) continue; Object.assign(p, { kills: num(a[1]), dmg: num(a[2]), peak: num(a[3]), shot: num(a[4]), survive: num(a[5]), place: num(a[6]), killer: a[7] ? text(a[7]) || null : null, alive: !!a[8], mass: num(a[9]), bestStreak: num(a[10]), crownS: num(a[11]) }); if (!p.alive) p.state = 'dead'; }
+    for (const a of m.ps) { const p = G.players[a[0]]; if (!p) continue; Object.assign(p, { kills: num(a[1]), dmg: num(a[2]), peak: num(a[3]), shot: num(a[4]), survive: num(a[5]), place: num(a[6]), killer: a[7] ? text(a[7]) || null : null, alive: !!a[8], mass: num(a[9]), bestStreak: num(a[10]), crownS: num(a[11]), pts: num(a[12]), lives: num(a[13]) | 0, team: a[14] == null ? p.team : num(a[14]) | 0 }); if (!p.alive) p.state = 'dead'; }
     G.aliveTeams = num(m.at); if (Array.isArray(m.ts)) G.teamScore = m.ts.map(num);
     G.over = true;
     if (!G.shown) showResults();
@@ -2835,6 +3209,11 @@ function applySnap(s) {
   if (Array.isArray(s.c) && G.comet) { G.comet.a = num(s.c[0]); G.comet.t = num(s.c[1]); G.comet.x = Math.cos(G.comet.a) * G.comet.r; G.comet.z = Math.sin(G.comet.a) * G.comet.r; }
   G.netAlive = num(s.al); G.aliveTeams = num(s.at);
   if (Array.isArray(s.ts)) G.teamScore = s.ts.map(num);
+  if (Array.isArray(s.lb)) for (const e of s.lb) { const q = Array.isArray(e) && G.players[e[0]]; if (q) q.pts = num(e[1]); }
+  if (G.jugg && s.jg != null) G.jugg.holder = G.players[s.jg] || null;
+  if (G.hill && Array.isArray(s.hl)) { const a = s.hl; Object.assign(G.hill, { x: num(a[0]), z: num(a[1]), r: Math.max(20, num(a[2])), owner: G.players[a[3]] || null, contested: !!a[4], moveAt: G.t + num(a[5]) }); }
+  if (G.ball && Array.isArray(s.ba)) { const a = s.ba; const nx = num(a[0]), nz = num(a[1]); if (Math.hypot(G.ball.x - nx, G.ball.z - nz) > 160) { G.ball.x = nx; G.ball.z = nz; } G.ball.tx = nx; G.ball.tz = nz; G.ball.vx = num(a[2]); G.ball.vz = num(a[3]); G.ball.freeze = G.t + num(a[4]); }
+  if (G.infect && Array.isArray(s.inf)) { G.infect.started = !!s.inf[0]; G.infect.at = G.t + num(s.inf[1]); if (Array.isArray(s.inf[2])) { const sv = new Set(s.inf[2]); for (const q of G.players) { const z = G.infect.started && !sv.has(q.id); q.team = z ? 1 : 0; q.zombie = z; } } }
   if (s.my != null) G.mythPos = Array.isArray(s.my) ? s.my.slice(0, 40).filter(Array.isArray).map(w => ({ x: num(w[0]), z: num(w[1]), held: G.players[w[2]] || null })) : [];
   if (Array.isArray(s.rk)) { G.netRank = []; for (const [id, m] of s.rk) { const p = G.players[id]; if (p) { p.mass = num(m); G.netRank.push(id); } } }
   if (Array.isArray(s.bm) && G.bomb) { G.bomb.holder = G.players[s.bm[0]] || null; G.bomb.left = num(s.bm[1]); G.bomb.total = Math.max(1, num(s.bm[2])); }
@@ -2855,7 +3234,7 @@ function applySnap(s) {
     if (G.orbs[i] && G.orbs[i].gun !== gun) { if (G.orbs[i].mesh) R.scene.remove(G.orbs[i].mesh); G.orbs[i] = null; }
     const o = G.orbs[i] || (G.orbs[i] = { mesh: null, gun }); Object.assign(o, { x: num(a[0]), z: num(a[1]), life: num(a[2]), max: Math.max(0.1, num(a[3])), vx: num(a[4]), vz: num(a[5]) }); });
   const me = G.players.find(p => p.human === 0);
-  if (me && Array.isArray(s.me)) { const a = s.me; Object.assign(me, { kills: num(a[0]), dmg: num(a[1]), peak: num(a[2]), shot: num(a[3]), dashCd: num(a[4]), cd: num(a[5]), respawnT: num(a[6]), place: num(a[7]), survive: num(a[8]), killer: a[9] ? text(a[9]) || null : null, bestStreak: num(a[10]), crownS: num(a[11]) }); }
+  if (me && Array.isArray(s.me)) { const a = s.me; Object.assign(me, { kills: num(a[0]), dmg: num(a[1]), peak: num(a[2]), shot: num(a[3]), dashCd: num(a[4]), cd: num(a[5]), respawnT: num(a[6]), place: num(a[7]), survive: num(a[8]), killer: a[9] ? text(a[9]) || null : null, bestStreak: num(a[10]), crownS: num(a[11]), target: G.players[a[12]] || null }); }
   for (const e of Array.isArray(s.fx) ? s.fx : []) playFx(e);
 }
 function applyPlayer(p, a) {
@@ -2880,7 +3259,7 @@ function applyPlayer(p, a) {
   p.cur = p.guns[a[11]] ? a[11] : 0;
   p.charge = num(a[12]); p.flash = Math.max(p.flash || 0, num(a[13])); p.squash = Math.max(p.squash || 0, num(a[14])); p.glide = num(a[17]);
   const pi = num(a[18]) | 0; p.pw = pi > 0 && POWER_IDS[pi - 1] ? { id: POWER_IDS[pi - 1], until: G.t + num(a[19]), hp: num(a[20]) } : null;
-  p.rage = clamp(num(a[21]), 0, 100); p.rageT = num(a[22]) > 0 ? G.t + num(a[22]) : 0; p.streak = num(a[23]) | 0; p.crownS = num(a[24]);
+  p.streak = num(a[21]) | 0; p.crownS = num(a[22]); p.pts = num(a[23]); p.lives = num(a[24]) | 0; p.team = num(a[25]) | 0; p.pct = num(a[26]); p.zombie = !!a[27];
 }
 function playFx(e) {
   if (!Array.isArray(e)) return;
@@ -2900,7 +3279,7 @@ function playFx(e) {
   else if (k === 'b') G.banner = { t1: text(e[1], 30), t2: text(e[2], 80), col: /^#[0-9a-fA-F]{3,8}$/.test(e[3]) ? e[3] : null, until: G.t + clamp(num(e[4]), 1, 8) };
 }
 const SNDS = new Set(['chest', 'power', 'shoot', 'spray', 'scatter', 'lance', 'lob', 'orb', 'explode', 'pop', 'hit', 'dash', 'engulf', 'pickup', 'gun', 'click', 'dry', 'whoosh', 'land', 'beep', 'warn', 'horizon',
-  'rage', 'streak', 'bounce', 'meteor', 'tick', 'bomb', 'crown']);
+  'streak', 'bounce', 'meteor', 'tick', 'bomb', 'crown', 'goal', 'infect']);
 function clientStep(dt) {
   G.t += dt;
   const target = G.snapT + (performance.now() - G.snapAt) / 1000;
@@ -2908,6 +3287,8 @@ function clientStep(dt) {
   if (G.comet) { const c = G.comet; c.t += dt; c.a += c.w * dt; c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; }
   if (G.zone) G.zone.timer = Math.max(0, G.zone.timer - dt);
   if (G.bomb && G.bomb.holder) G.bomb.left = Math.max(0, G.bomb.left - dt);
+  if (G.ball && G.t >= G.ball.freeze) { const Bl = G.ball; Bl.x += Bl.vx * dt; Bl.z += Bl.vz * dt; if (Bl.tx != null) { Bl.tx += Bl.vx * dt; Bl.tz += Bl.vz * dt; Bl.x += (Bl.tx - Bl.x) * Math.min(1, dt * 8); Bl.z += (Bl.tz - Bl.z) * Math.min(1, dt * 8); } Bl.spin += Math.hypot(Bl.vx, Bl.vz) * dt / Bl.r; }
+  if (G.hill && G.hill.owner && G.M.pts) G.hill.owner.pts = (G.hill.owner.pts || 0) + dt;
   const k = 1 - Math.exp(-14 * dt);
   for (const p of G.players) {
     if (p.tx == null || p.state === 'dead') continue;
@@ -2928,16 +3309,15 @@ function clientStep(dt) {
   if (p.state === 'ground' && inp.aim != null) { p.aim = inp.aim; if (inp.aimDist != null) p.aimDist = inp.aimDist; G.localAim = inp.aim; } else G.localAim = null;
   if (inp.fireP) G.cn.fn++; if (inp.dashP) G.cn.dn++; if (inp.swapP) G.cn.wn++;
   if (inp.prevP) G.cn.pn++; if (inp.nextP) G.cn.nn++; if (inp.slot != null) { G.cn.sn++; G.cn.s = inp.slot; }
-  if (inp.rageP) G.cn.rn++;
-  const gunKey = inp.prevP || inp.nextP || inp.slot != null || inp.rageP;
+  const gunKey = inp.prevP || inp.nextP || inp.slot != null;
   G.inAcc += dt;
   if (G.inAcc >= 1 / 30 || inp.fireP || inp.dashP || inp.swapP || gunKey) {
     G.inAcc = 0;
     S.net.send({ t: 'i', q: G.cn.q++, mx: r2(inp.mx), mz: r2(inp.mz), a: inp.aim != null ? Math.round(inp.aim * 1000) / 1000 : null, ad: inp.aimDist != null ? r0(inp.aimDist) : null,
-      f: inp.fire ? 1 : 0, d: inp.dash ? 1 : 0, w: inp.swap ? 1 : 0, fn: G.cn.fn, dn: G.cn.dn, wn: G.cn.wn, pn: G.cn.pn, nn: G.cn.nn, sn: G.cn.sn, rn: G.cn.rn, s: G.cn.s, x: r0(vw.cx), z: r0(vw.cz), D: r0(vw.D) }, false);
+      f: inp.fire ? 1 : 0, d: inp.dash ? 1 : 0, w: inp.swap ? 1 : 0, fn: G.cn.fn, dn: G.cn.dn, wn: G.cn.wn, pn: G.cn.pn, nn: G.cn.nn, sn: G.cn.sn, s: G.cn.s, x: r0(vw.cx), z: r0(vw.cz), D: r0(vw.D) }, false);
   }
   // out of the match with nobody left to cheer on: show how it went
-  if (!G.shown && !G.M.respawn && p.state === 'dead' && G.t - (p.deadSeen || (p.deadSeen = G.t)) > 2.2 && !G.players.some(q => q !== p && q.team === p.team && !G.M.ffa && alive(q))) showResults();
+  if (!G.shown && (!G.M.respawn || (G.M.lives && p.lives <= 0)) && p.state === 'dead' && G.t - (p.deadSeen || (p.deadSeen = G.t)) > 2.2 && !G.players.some(q => q !== p && q.team === p.team && !G.M.ffa && alive(q))) showResults();
   if (p.state !== 'dead') p.deadSeen = 0;
 }
 
@@ -2983,5 +3363,5 @@ S.apps.royale = {
     if (G) render(dt);
   },
 };
-window.__royale = { get G() { return G; }, get views() { return views; }, step: dt => step(dt), MODE, bigMode, nova: () => supernova(), pick: () => pickMythic(), shoot: (p, inp, dt) => shoot(p, inp, dt), supply: () => supplyDrop(), give: (p, id) => givePower(p, id), hurt: (v, a, by, how) => hurt(v, a, by, how), CHESTS, MODS, rage: p => { p.rage = 100; }, meteor: (x, z) => addMeteor(x, z), bombBoom: () => G.bomb && G.bomb.holder && bombBoom(G.bomb.holder) };
+window.__royale = { get G() { return G; }, get views() { return views; }, step: dt => step(dt), MODE, bigMode, nova: () => supernova(), pick: () => pickMythic(), shoot: (p, inp, dt) => shoot(p, inp, dt), supply: () => supplyDrop(), give: (p, id) => givePower(p, id), hurt: (v, a, by, how) => hurt(v, a, by, how), CHESTS, MODS, meteor: (x, z) => addMeteor(x, z), bombBoom: () => G.bomb && G.bomb.holder && bombBoom(G.bomb.holder) };
 })();

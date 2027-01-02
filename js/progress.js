@@ -108,6 +108,73 @@ grantReached(null); S.saveProfile();
 // The performance score sets Molt XP. Goo is only a small share of it, scaled by how hard the mode is.
 S.GOO_SHARE = 0.35;
 S.gooRate = id => { const m = S.mode && S.mode(id); return m && m.id === id && m.goo != null ? m.goo : 0.3; };
+// ----------------------------------------------------------------------
+//  career stats and daily challenges
+// ----------------------------------------------------------------------
+P.stats = Object.assign({ matches: 0, wins: 0, pops: 0, bestPops: 0, bestStreak: 0, time: 0, modes: {}, wonIn: {} }, P.stats);
+S.stats = () => P.stats;
+// a challenge: what it counts, how many, and its Goo. mode: a mode id, or null for any mode
+const CH_POOL = [
+  { k: 'play', n: 3, goo: 30, text: 'Play 3 matches' },
+  { k: 'play', n: 5, goo: 45, text: 'Play 5 matches' },
+  { k: 'pops', n: 10, goo: 35, text: 'Pop 10 blobs' },
+  { k: 'pops', n: 25, goo: 60, text: 'Pop 25 blobs' },
+  { k: 'win', n: 1, goo: 50, text: 'Win a match' },
+  { k: 'win', n: 3, goo: 90, text: 'Win 3 matches' },
+  { k: 'top3', n: 2, goo: 40, text: 'Finish in the top 3 twice' },
+  { k: 'popsOne', n: 5, goo: 50, text: 'Pop 5 blobs in a single match' },
+  { k: 'survive', n: 180, goo: 40, text: 'Stay alive for 3 minutes in one match' },
+  { k: 'modes', n: 3, goo: 45, text: 'Play 3 different modes' },
+  { k: 'mode', n: 1, goo: 35 }, { k: 'mode', n: 1, goo: 35 }, { k: 'modeWin', n: 1, goo: 70 },
+];
+S.challenges = (day = S.dayIndex()) => {
+  const r = S.rng(S.hash('chal' + day)).next, pool = CH_POOL.slice(), out = [];
+  const modes = (S.MODES || []).filter(m => m.id !== 'duel');
+  while (out.length < 3 && pool.length) {
+    const c = Object.assign({}, pool.splice(Math.floor(r() * pool.length), 1)[0]);
+    if (c.k === 'mode' || c.k === 'modeWin') {
+      if (!modes.length || out.some(o => o.k === 'mode' || o.k === 'modeWin')) continue;
+      const m = modes[Math.floor(r() * modes.length)]; c.mode = m.id; c.text = c.k === 'mode' ? `Play a match of ${m.name}` : `Win a match of ${m.name}`;
+    }
+    if (out.some(o => o.k === c.k)) continue;
+    c.id = `${day}:${out.length}`; out.push(c);
+  }
+  return out;
+};
+function dailyState() {
+  const day = S.dayIndex();
+  if (!P.daily || P.daily.day !== day) P.daily = { day, prog: [0, 0, 0], done: [false, false, false], modes: [] };
+  return P.daily;
+}
+S.daily = () => { const d = dailyState(); return S.challenges(d.day).map((c, i) => Object.assign({}, c, { prog: Math.min(c.n, d.prog[i] || 0), done: !!d.done[i] })); };
+function trackDaily(o) {
+  const d = dailyState(), list = S.challenges(d.day), won = [];
+  if (o.mode && !d.modes.includes(o.mode)) d.modes.push(o.mode);
+  const top3 = (o.place || 99) <= 3 && (o.of || 1) > 3 || (o.win && (o.of || 1) <= 3);
+  list.forEach((c, i) => {
+    if (d.done[i]) return;
+    let v = d.prog[i] || 0;
+    if (c.k === 'play') v++;
+    else if (c.k === 'pops') v += o.kills || 0;
+    else if (c.k === 'win' && o.win) v++;
+    else if (c.k === 'top3' && top3) v++;
+    else if (c.k === 'popsOne') v = Math.max(v, o.kills || 0);
+    else if (c.k === 'survive') v = Math.max(v, Math.floor(o.survive || 0));
+    else if (c.k === 'modes') v = d.modes.length;
+    else if (c.k === 'mode' && o.mode === c.mode) v++;
+    else if (c.k === 'modeWin' && o.mode === c.mode && o.win) v++;
+    d.prog[i] = v;
+    if (v >= c.n) { d.done[i] = true; P.goo += c.goo; P.molt.xp += 600; won.push(c); }
+  });
+  return won;
+}
+function trackStats(o) {
+  const st = P.stats;
+  st.matches++; if (o.win) { st.wins++; st.wonIn[o.mode] = (st.wonIn[o.mode] || 0) + 1; }
+  st.pops += o.kills || 0; st.bestPops = Math.max(st.bestPops, o.kills || 0); st.bestStreak = Math.max(st.bestStreak, o.streak || 0);
+  st.time += Math.max(0, Math.round(o.survive || 0));
+  if (o.mode) st.modes[o.mode] = (st.modes[o.mode] || 0) + 1;
+}
 S.award = o => {
   let perf;
   if (o.flat) perf = o.flat;
@@ -121,9 +188,11 @@ S.award = o => {
   const xp = 150 + perf * 3;
   const tierFrom = S.moltTier();
   P.goo += goo; P.molt.xp += xp;
+  let challenges = [];
+  if (!o.flat) { trackStats(o); challenges = trackDaily(o); }
   const unlocked = []; grantReached(unlocked);
   S.saveProfile(); S.emitWallet();
-  return { goo, xp, rate, tierFrom, tierTo: S.moltTier(), unlocked, total: P.goo };
+  return { goo, xp, rate, tierFrom, tierTo: S.moltTier(), unlocked, challenges, total: P.goo };
 };
 // the line of reward chips under a results card
 S.rewardHTML = rw => {
@@ -134,6 +203,7 @@ S.rewardHTML = rw => {
   for (const u of rw.unlocked.filter(u => !u.goo)) chips.push(`<span class="rw-chip new">Unlocked: ${esc(S.rewardLabel(u))}</span>`);
   const extra = rw.unlocked.filter(u => u.goo).reduce((a, u) => a + u.goo, 0);
   if (extra) chips.push(`<span class="rw-chip goo">+${S.fmtGoo(extra)} Goo from The Molt</span>`);
+  for (const c of rw.challenges || []) chips.push(`<span class="rw-chip up">Challenge done: ${esc(c.text)} · +${c.goo} Goo</span>`);
   return chips.join('');
 };
 

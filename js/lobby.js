@@ -20,9 +20,6 @@ S.MODES = [
   { id: 'wander', goo: 0.7, app: 'royale', family: 'Battle royale', name: 'Wandering Hole', party: true, players: 15,
     tag: 'The black hole will not sit still. It drifts across the map eating everything in its way, and Singularity guns are everywhere.',
     meta: ['15 players', 'Moving hole', '6 min'] },
-  { id: 'rage', goo: 0.55, app: 'royale', family: 'Battle royale', name: 'Rage Royale', party: true, players: 20,
-    tag: 'Royale with the limiter off. The rage meter fills three times as fast, rage lasts longer, and every pop you land while raging keeps it burning. Meteor showers and launch pads everywhere.',
-    meta: ['20 players', 'Triple rage', '3 to 4 min'] },
   { id: 'rumble', goo: 0.4, app: 'royale', family: 'Team battle', name: 'Horizon Rumble', party: false, fixedParty: 7, players: 14,
     tag: 'Seven against seven around a hungry black hole. Respawn in four seconds. First team to 30 pops wins.',
     meta: ['7 v 7', 'Respawns', 'First to 30'] },
@@ -38,6 +35,30 @@ S.MODES = [
   { id: 'meteor', goo: 0.45, app: 'royale', family: 'Party chaos', name: 'Meteor Mayhem', party: false, players: 16,
     tag: 'The sky is falling and it is speeding up. Red circles show where each rock lands. Every meteor drops mass, so the brave get big. Last blob standing wins.',
     meta: ['16 players', 'Dodge and fight', '4 min'] },
+  { id: 'ball', goo: 0.4, app: 'royale', family: 'Team battle', name: 'Blob Ball', party: false, fixedParty: 4, players: 8, isNew: true,
+    tag: 'Four a side, one giant ball, two goals. Shove it, dash into it or shoot it, because every shot pushes the ball. Guns still pop people, but they barely sting.',
+    meta: ['4 v 4', 'First to 5 goals', 'Respawns'] },
+  { id: 'jugg', goo: 0.4, app: 'royale', family: 'Free for all', name: 'Juggernaut', party: false, players: 12, isNew: true,
+    tag: 'One blob becomes a huge, armoured Juggernaut that hits harder and only scores by popping people. Pop the Juggernaut and you become it.',
+    meta: ['12 players', 'First to 12', 'Respawns'] },
+  { id: 'hill', goo: 0.4, app: 'royale', family: 'Free for all', name: 'King of the Hill', party: false, players: 12, isNew: true,
+    tag: 'A glowing ring on the floor scores a point every second for whoever stands in it alone. Crowd in and only the biggest blob inside scores, at half speed. Every 35 seconds it jumps somewhere new.',
+    meta: ['12 players', 'First to 45 seconds', 'Moving hill'] },
+  { id: 'gungame', goo: 0.45, app: 'royale', family: 'Free for all', name: 'Gun Game', party: false, players: 12, isNew: true,
+    tag: 'No loot. Every pop swaps your gun for the next one on an eight-gun ladder, ending on the Mythic Event Horizon. A dash ram or ground pound knocks your victim down a level.',
+    meta: ['12 players', '8 gun ladder', 'Respawns'] },
+  { id: 'bounty', goo: 0.4, app: 'royale', family: 'Free for all', name: 'Bounty Hunt', party: false, players: 14, isNew: true,
+    tag: 'Everyone is handed a secret target. Pop yours for three points and get a new one; anyone else is worth one. Somebody is hunting you too.',
+    meta: ['14 players', 'First to 30', 'Respawns'] },
+  { id: 'infect', goo: 0.45, app: 'royale', family: 'Party chaos', name: 'Infection', party: false, players: 16, isNew: true,
+    tag: 'Seven seconds in, a couple of blobs turn into fast, gunless zombies. Every survivor they touch joins the horde. Last out the clock to win, or help the horde take everyone.',
+    meta: ['16 players', 'Survive 2.5 min', 'Zombies'] },
+  { id: 'sumo', goo: 0.4, app: 'royale', family: 'Party chaos', name: 'Horizon Sumo', party: false, players: 10, isNew: true,
+    tag: 'A small platform floating over the void, with a black hole growing in the middle. Damage barely dents you but sends you flying further. Three lives each; fall off and you lose one.',
+    meta: ['10 players', '3 lives', 'Ring out'] },
+  { id: 'oneshot', goo: 0.45, app: 'royale', family: 'Party chaos', name: 'One Shot', party: false, players: 10, isNew: true,
+    tag: 'Free railguns, and every hit pops. So does every dash ram. Three lives each, no loot, no second chances. Last blob with a life left wins.',
+    meta: ['10 players', '3 lives', 'Railguns'] },
   { id: 'hide', goo: 0.3, app: 'hide', family: 'First person', name: 'Hide & Seek', party: false, players: 6,
     tag: 'A dark maze under a black hole sky. One seeker has the only gun. Everyone else runs, hides and drops decoys until the timer ends.',
     meta: ['4 to 8 players', 'First person', '2.5 min rounds'] },
@@ -63,6 +84,7 @@ S.randomSkin = (avoid = []) => { const list = S.SKINS.filter(s => !avoid.include
 // ----------------------------------------------------------------------
 //  mode thumbnails, drawn procedurally
 // ----------------------------------------------------------------------
+const lerp = (a, b, k) => a + (b - a) * k;
 function drawArt(cv, id) {
   const pr = Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.max(160, cv.clientWidth || 320), h = Math.max(80, cv.clientHeight || 160);
@@ -84,8 +106,8 @@ function drawArt(cv, id) {
     if (face && R > 5) for (const s of [-1, 1]) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x + s * R * 0.32, y - R * 0.12, R * 0.22, 0, 6.283); g.fill(); g.fillStyle = '#140e1f'; g.beginPath(); g.arc(x + s * R * 0.32 + R * 0.04, y - R * 0.1, R * 0.11, 0, 6.283); g.fill(); }
   };
   const skins = S.SKINS.map(s => s.base).filter(c => c !== '#0b0820' && c !== '#22330d' && c !== '#3b100b');
-  if (id === 'royale' || id === 'bullet' || id === 'lance' || id === 'wander' || id === 'rage') {
-    const hot = id === 'bullet' ? '#ff8a3d' : id === 'rage' ? '#ff3d3d' : C.danger;
+  if (id === 'royale' || id === 'bullet' || id === 'lance' || id === 'wander') {
+    const hot = id === 'bullet' ? '#ff8a3d' : C.danger;
     g.fillStyle = S.rgba(hot, 0.12); g.fillRect(0, 0, w, h);
     g.save(); g.beginPath(); g.ellipse(w * 0.52, h * 0.55, w * 0.42, h * 0.36, 0, 0, 6.283); g.fillStyle = '#1e1832'; g.fill(); g.clip();
     g.strokeStyle = 'rgba(255,255,255,0.06)'; for (let x = 0; x < w; x += 14) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.restore();
@@ -95,14 +117,6 @@ function drawArt(cv, id) {
     else hole(w * 0.52, h * 0.55, h * 0.12);
     for (let i = 0; i < 12; i++) blob(r.range(w * 0.15, w * 0.88), r.range(h * 0.28, h * 0.85), r.range(3, 6), r.pick(skins), false);
     if (id === 'lance') for (let i = 0; i < 3; i++) { const y = r.range(h * 0.25, h * 0.8); g.strokeStyle = S.rgba('#bfe4ff', 0.9); g.lineWidth = 2; g.shadowColor = '#4da3ff'; g.shadowBlur = 8; g.beginPath(); g.moveTo(r.range(0, w * 0.3), y); g.lineTo(r.range(w * 0.6, w), y + r.range(-20, 20)); g.stroke(); g.shadowBlur = 0; }
-    if (id === 'rage') {
-      // a raging blob, on fire
-      const bx = w * 0.36, by = h * 0.62, R = h * 0.15;
-      const fl = g.createRadialGradient(bx, by - R * 0.6, R * 0.2, bx, by - R * 0.4, R * 2.6); fl.addColorStop(0, 'rgba(255,230,140,0.9)'); fl.addColorStop(0.35, 'rgba(255,120,40,0.6)'); fl.addColorStop(1, 'rgba(255,40,40,0)');
-      g.fillStyle = fl; g.beginPath(); g.moveTo(bx - R * 1.4, by); for (let i = 0; i <= 8; i++) { const x = bx - R * 1.4 + i * R * 0.35, y = by - R * (1.6 + (i % 2 ? 1.1 : 0.3) * r.range(0.8, 1.3)); g.lineTo(x, y); } g.lineTo(bx + R * 1.4, by); g.closePath(); g.fill();
-      blob(bx, by, R, '#ff3d3d');
-      g.font = `900 ${Math.round(h * 0.17)}px Unbounded, sans-serif`; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = 'rgba(10,6,20,0.85)'; g.strokeText('RAGE', w * 0.7, h * 0.3); g.fillStyle = '#ff3d3d'; g.fillText('RAGE', w * 0.7, h * 0.3);
-    }
     if (id === 'bullet') { g.strokeStyle = 'rgba(255,220,160,0.35)'; g.lineWidth = 1.5; for (let i = 0; i < 16; i++) { const y = r.range(0, h), x = r.range(0, w); g.beginPath(); g.moveTo(x, y); g.lineTo(x - r.range(20, 50), y); g.stroke(); } }
     // comet
     const cx = w * 0.18, cy = h * 0.2; const tg = g.createLinearGradient(cx - 60, cy - 20, cx, cy); tg.addColorStop(0, 'rgba(255,255,255,0)'); tg.addColorStop(1, 'rgba(255,240,210,0.9)');
@@ -146,6 +160,67 @@ function drawArt(cv, id) {
       g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(mx, my, 4.5, 0, 6.283); g.fill();
     }
     for (let i = 0; i < 6; i++) blob(r.range(w * 0.1, w * 0.9), r.range(h * 0.5, h * 0.92), r.range(4, 7), r.pick(skins), false);
+  } else if (id === 'ball') {
+    // a pitch: halfway line, two goals and the ball flying in
+    g.fillStyle = '#1b2a2a'; g.fillRect(0, 0, w, h);
+    g.save(); g.beginPath(); g.ellipse(w * 0.5, h * 0.56, w * 0.46, h * 0.38, 0, 0, 6.283); g.fillStyle = '#1e3a34'; g.fill(); g.clip();
+    for (let x = 0; x < w; x += 22) { g.fillStyle = (x / 22) % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.05)'; g.fillRect(x, 0, 22, h); } g.restore();
+    g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * 0.5, h * 0.2); g.lineTo(w * 0.5, h * 0.93); g.stroke(); g.beginPath(); g.ellipse(w * 0.5, h * 0.56, h * 0.13, h * 0.08, 0, 0, 6.283); g.stroke();
+    for (const [gx, gc] of [[w * 0.12, '#4da3ff'], [w * 0.88, '#ff5a6e']]) { g.strokeStyle = gc; g.lineWidth = 3; g.beginPath(); g.ellipse(gx, h * 0.56, h * 0.12, h * 0.07, 0, 0, 6.283); g.stroke(); g.fillStyle = S.rgba(gc, 0.25); g.fill(); g.fillStyle = '#fff'; for (const s2 of [-1, 1]) g.fillRect(gx - 2, h * 0.56 + s2 * h * 0.07 - h * 0.18, 4, h * 0.18); g.fillRect(gx - 2, h * 0.56 - h * 0.25, 4, h * 0.18); }
+    for (let i = 0; i < 4; i++) blob(r.range(w * 0.2, w * 0.45), r.range(h * 0.35, h * 0.85), r.range(5, 7), '#4da3ff', false);
+    for (let i = 0; i < 4; i++) blob(r.range(w * 0.55, w * 0.8), r.range(h * 0.35, h * 0.85), r.range(5, 7), '#ff5a6e', false);
+    const bx = w * 0.7, by = h * 0.45, br = h * 0.11;
+    g.strokeStyle = 'rgba(255,255,255,0.4)'; g.lineWidth = 3; g.beginPath(); g.moveTo(bx - br * 3, by + br * 0.8); g.lineTo(bx - br, by + br * 0.2); g.stroke();
+    g.fillStyle = '#f4f0ff'; g.beginPath(); g.arc(bx, by, br, 0, 6.283); g.fill(); g.fillStyle = '#2a2140'; for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.4; g.beginPath(); g.arc(bx + Math.cos(a) * br * 0.5, by + Math.sin(a) * br * 0.5, br * 0.25, 0, 6.283); g.fill(); }
+  } else if (id === 'jugg') {
+    g.fillStyle = 'rgba(255,61,110,0.08)'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + 0.3, d = h * 0.38; const x = w * 0.5 + Math.cos(a) * d * 1.5, y = h * 0.58 + Math.sin(a) * d * 0.7; blob(x, y, r.range(6, 9), r.pick(skins), true); g.strokeStyle = 'rgba(255,240,200,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(lerp(x, w * 0.5, 0.45), lerp(y, h * 0.58, 0.45)); g.stroke(); }
+    g.strokeStyle = '#ff3d6e'; g.lineWidth = 3; g.beginPath(); g.ellipse(w * 0.5, h * 0.74, h * 0.34, h * 0.09, 0, 0, 6.283); g.stroke();
+    blob(w * 0.5, h * 0.55, h * 0.26, '#ff3d6e', true);
+    g.fillStyle = '#ffe08a'; for (let k = -2; k <= 2; k++) { const x = w * 0.5 + k * h * 0.08; g.beginPath(); g.moveTo(x - h * 0.035, h * 0.3); g.lineTo(x, h * 0.2 - Math.abs(k) * 0); g.lineTo(x + h * 0.035, h * 0.3); g.closePath(); g.fill(); }
+  } else if (id === 'hill') {
+    g.save(); g.beginPath(); g.ellipse(w * 0.5, h * 0.6, w * 0.45, h * 0.34, 0, 0, 6.283); g.fillStyle = '#1e1832'; g.fill(); g.restore();
+    const bm = g.createLinearGradient(0, 0, 0, h * 0.7); bm.addColorStop(0, 'rgba(77,255,210,0)'); bm.addColorStop(1, 'rgba(77,255,210,0.3)'); g.fillStyle = bm; g.beginPath(); g.moveTo(w * 0.46, 0); g.lineTo(w * 0.54, 0); g.lineTo(w * 0.66, h * 0.66); g.lineTo(w * 0.34, h * 0.66); g.closePath(); g.fill();
+    g.strokeStyle = '#4dffd2'; g.lineWidth = 3; g.beginPath(); g.ellipse(w * 0.5, h * 0.66, w * 0.18, h * 0.12, 0, 0, 6.283); g.stroke(); g.fillStyle = 'rgba(77,255,210,0.16)'; g.fill();
+    blob(w * 0.5, h * 0.62, h * 0.12, r.pick(skins), true);
+    for (let i = 0; i < 6; i++) blob(r.pick([r.range(w * 0.08, w * 0.28), r.range(w * 0.72, w * 0.92)]), r.range(h * 0.45, h * 0.9), r.range(4, 7), r.pick(skins), false);
+    g.font = `900 ${Math.round(h * 0.13)}px Unbounded, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#4dffd2'; g.fillText('38s', w * 0.5, h * 0.36);
+  } else if (id === 'gungame') {
+    const guns = ['pebbler', 'spray', 'scatter', 'leech', 'lobber', 'lance', 'singularity', 'horizon'];
+    const cols = ['#cfc6e6', '#4da3ff', '#4da3ff', '#b06bff', '#b06bff', '#ffc23d', '#ffc23d', '#ff3d6e'];
+    guns.forEach((id2, i) => { const x = w * 0.1 + i * w * 0.115, y = h * 0.78 - i * h * 0.075; g.fillStyle = S.rgba(cols[i], 0.2); g.fillRect(x - 2, y - 2, w * 0.1, h * 0.14); g.strokeStyle = cols[i]; g.lineWidth = 2; g.strokeRect(x - 2, y - 2, w * 0.1, h * 0.14); g.fillStyle = cols[i]; g.font = `800 ${Math.round(h * 0.07)}px Unbounded, sans-serif`; g.textAlign = 'center'; g.fillText(String(i + 1), x + w * 0.048, y + h * 0.095); });
+    blob(w * 0.86, h * 0.2, h * 0.1, '#ff3d6e', true);
+    g.strokeStyle = 'rgba(255,255,255,0.5)'; g.setLineDash([3, 4]); g.lineWidth = 2; g.beginPath(); g.moveTo(w * 0.12, h * 0.7); g.lineTo(w * 0.8, h * 0.22); g.stroke(); g.setLineDash([]);
+  } else if (id === 'bounty') {
+    g.fillStyle = 'rgba(255,177,59,0.07)'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) blob(r.range(w * 0.1, w * 0.9), r.range(h * 0.35, h * 0.9), r.range(4, 7), r.pick(skins), false);
+    const tx = w * 0.62, ty = h * 0.55; blob(tx, ty, h * 0.11, r.pick(skins), true);
+    g.strokeStyle = '#ffb13b'; g.lineWidth = 2.5; g.beginPath(); g.arc(tx, ty, h * 0.2, 0, 6.283); g.stroke(); g.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(tx + dx * h * 0.14, ty + dy * h * 0.14); g.lineTo(tx + dx * h * 0.28, ty + dy * h * 0.28); } g.stroke();
+    g.font = `900 ${Math.round(h * 0.11)}px Unbounded, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#ffb13b'; g.fillText('+3', tx, ty - h * 0.26);
+    blob(w * 0.2, h * 0.7, h * 0.09, r.pick(skins), true);
+  } else if (id === 'infect') {
+    g.fillStyle = 'rgba(125,255,77,0.07)'; g.fillRect(0, 0, w, h);
+    const fog = g.createRadialGradient(w * 0.3, h * 0.7, 4, w * 0.3, h * 0.7, h * 0.7); fog.addColorStop(0, 'rgba(125,255,77,0.35)'); fog.addColorStop(1, 'rgba(125,255,77,0)'); g.fillStyle = fog; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5; i++) blob(r.range(w * 0.08, w * 0.42), r.range(h * 0.45, h * 0.9), r.range(6, 9), '#5fbf3a', true);
+    for (let i = 0; i < 4; i++) blob(r.range(w * 0.58, w * 0.92), r.range(h * 0.3, h * 0.8), r.range(5, 8), r.pick(skins), true);
+    g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1.5; for (let i = 0; i < 4; i++) { const y = r.range(h * 0.35, h * 0.8); g.beginPath(); g.moveTo(w * 0.9, y); g.lineTo(w * 0.55, y + r.range(-10, 10)); g.stroke(); }
+    g.font = `900 ${Math.round(h * 0.12)}px Unbounded, sans-serif`; g.textAlign = 'left'; g.fillStyle = '#7dff4d'; g.fillText('0:42', w * 0.06, h * 0.22);
+  } else if (id === 'sumo') {
+    g.fillStyle = '#05030a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${r.range(0.2, 0.7).toFixed(2)})`; g.fillRect(r.range(0, w), r.range(0, h), 1.2, 1.2); }
+    g.fillStyle = '#231b3a'; g.beginPath(); g.ellipse(w * 0.5, h * 0.6, w * 0.34, h * 0.22, 0, 0, 6.283); g.fill();
+    g.fillStyle = '#150f26'; g.beginPath(); g.ellipse(w * 0.5, h * 0.64, w * 0.34, h * 0.22, 0, 0, Math.PI); g.fill();
+    g.strokeStyle = '#ff9bd2'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(w * 0.5, h * 0.6, w * 0.34, h * 0.22, 0, 0, 6.283); g.stroke();
+    hole(w * 0.5, h * 0.6, h * 0.06);
+    for (let i = 0; i < 4; i++) blob(r.range(w * 0.28, w * 0.72), r.range(h * 0.5, h * 0.72), r.range(5, 7), r.pick(skins), false);
+    blob(w * 0.9, h * 0.35, h * 0.08, r.pick(skins), true);
+    g.strokeStyle = 'rgba(255,155,210,0.6)'; g.setLineDash([3, 4]); g.lineWidth = 2; g.beginPath(); g.moveTo(w * 0.7, h * 0.58); g.quadraticCurveTo(w * 0.84, h * 0.3, w * 0.9, h * 0.35); g.stroke(); g.setLineDash([]);
+    g.font = `900 ${Math.round(h * 0.11)}px Unbounded, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#ff9bd2'; g.fillText('187%', w * 0.9, h * 0.2);
+  } else if (id === 'oneshot') {
+    g.fillStyle = 'rgba(191,228,255,0.05)'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 4; i++) { const y1 = r.range(h * 0.25, h * 0.85), y2 = r.range(h * 0.25, h * 0.85); g.strokeStyle = 'rgba(191,228,255,0.85)'; g.lineWidth = 2.5; g.shadowColor = '#bfe4ff'; g.shadowBlur = 10; g.beginPath(); g.moveTo(0, y1); g.lineTo(w, y2); g.stroke(); g.shadowBlur = 0; }
+    for (let i = 0; i < 6; i++) blob(r.range(w * 0.1, w * 0.9), r.range(h * 0.3, h * 0.88), r.range(5, 7), r.pick(skins), true);
+    g.font = `900 ${Math.round(h * 0.12)}px Unbounded, sans-serif`; g.textAlign = 'left'; g.fillStyle = '#ff4f6e'; g.fillText('♥♥♡', w * 0.06, h * 0.2);
   } else if (id === 'hide') {
     const N = 9, cs = Math.min(w / (N + 4), h / N); const ox = w * 0.5 - cs * N / 2, oy = h * 0.5 - cs * N / 2;
     const mz = S.rng(7); g.strokeStyle = '#5b4f86'; g.lineWidth = 3; g.lineCap = 'round';
@@ -346,7 +421,7 @@ function seg(el, items, cur, onPick) {
   });
 }
 function refresh() {
-  const m = shownMode();
+  const m = shownMode(); updateDailyDot();
   if (P.p2Joined && m.party && P.teamSize < 2) P.teamSize = 2;
   $('modeFamily').textContent = m.family; $('modeName').textContent = m.name; $('modeTag').textContent = m.tag;
   $('modeMeta').innerHTML = m.meta.map(x => `<span>${x}</span>`).join('');
@@ -516,6 +591,29 @@ function rewardChip(rw, cls) {
   else if (rw.title) { const b = document.createElement('span'); b.textContent = `“${rw.title}”`; d.innerHTML = '<small>Title</small>'; d.appendChild(b); }
   return d;
 }
+function renderDaily() {
+  const list = S.daily(), ms = S.nextDealIn(), hh = Math.floor(ms / 3600000), mm = Math.floor(ms % 3600000 / 60000);
+  $('dailyReset').textContent = `New in ${hh}h ${mm}m`;
+  const ul = $('chalList'); ul.innerHTML = '';
+  for (const c of list) {
+    const li = document.createElement('li'); li.className = c.done ? 'done' : '';
+    const b = document.createElement('b'); b.textContent = (c.done ? '✓ ' : '') + c.text;
+    const pay = document.createElement('span'); pay.className = 'pay'; pay.textContent = `+${c.goo} Goo`;
+    const bar = document.createElement('div'); bar.className = 'bar'; const fill = document.createElement('i'); fill.style.width = `${(c.prog / c.n * 100).toFixed(1)}%`; bar.appendChild(fill);
+    const sm = document.createElement('small'); sm.textContent = c.done ? 'Done · paid' : c.k === 'survive' ? `${Math.floor(c.prog / 60)}:${String(c.prog % 60).padStart(2, '0')} / 3:00` : `${c.prog} / ${c.n}`;
+    li.append(b, pay, bar, sm); ul.appendChild(li);
+  }
+  const st = S.stats(), tm = Math.round(st.time / 60);
+  const cells = [['Matches', st.matches], ['Wins', st.wins], ['Win rate', st.matches ? Math.round(st.wins / st.matches * 100) + '%' : '–'], ['Pops', st.pops], ['Best match', st.bestPops + ' pops'], ['Best streak', st.bestStreak ? '★' + st.bestStreak : '–'], ['Time alive', tm >= 60 ? `${Math.floor(tm / 60)}h ${tm % 60}m` : `${tm}m`], ['Modes tried', `${Object.keys(st.modes).length} / ${S.MODES.length}`], ['Favourite', (() => { const f = Object.entries(st.modes).sort((a, b) => b[1] - a[1])[0]; return f ? S.mode(f[0]).name : '–'; })()]];
+  const gr = $('statGrid'); gr.innerHTML = '';
+  for (const [k, v] of cells) { const d = document.createElement('div'); const b = document.createElement('b'); b.textContent = String(v); const sm = document.createElement('small'); sm.textContent = k; d.append(b, sm); gr.appendChild(d); }
+  const mb = $('modeBars'); mb.innerHTML = '';
+  const ent = Object.entries(st.modes).sort((a, b) => b[1] - a[1]).slice(0, 6), top = ent.length ? ent[0][1] : 1;
+  for (const [id, n] of ent) { const d = document.createElement('div'); const a = document.createElement('span'); a.textContent = S.mode(id).name; const w = document.createElement('span'); const i = document.createElement('i'); i.style.width = `${(n / top * 100).toFixed(1)}%`; w.appendChild(i); const c = document.createElement('span'); c.textContent = String(n); d.append(a, w, c); mb.appendChild(d); }
+  updateDailyDot();
+}
+// the dot on the Daily tab: new challenges you have not looked at yet today
+function updateDailyDot() { const d = $('dailyDot'); if (d) d.hidden = P.dailySeen === S.dayIndex() || S.daily().every(c => c.done); }
 function renderMolt() {
   const M = S.MOLT, m = P.molt, tier = S.moltTier(), maxed = tier >= M.max;
   $('moltSeason').textContent = M.season;
@@ -611,19 +709,32 @@ function setTab(t) {
   if (t === 'locker') renderLocker();
   if (t === 'how') renderKeys();
   if (t === 'molt') renderMolt();
+  if (t === 'daily') { P.dailySeen = S.dayIndex(); S.saveProfile(); renderDaily(); }
   syncBlobs(); renderParty();
 }
 function openModes() {
   const grid = $('modeGrid'); grid.innerHTML = '';
-  for (const m of S.MODES) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'mcard' + (m.id === P.mode ? ' on' : '');
-    const cv = document.createElement('canvas'); b.appendChild(cv);
-    b.insertAdjacentHTML('beforeend', `<b>${m.name}</b><span>${m.tag}</span><em>${m.meta.join(' · ')}</em><em class="goo-rate"><i class="goo-ico"></i>Goo ×${m.goo}${m.goo === 1 ? ' · full pay' : ''}</em>`);
-    b.addEventListener('click', () => { P.mode = m.id; S.saveProfile(); S.sfx.select(); $('modeSelect').hidden = true; refresh(); });
-    grid.appendChild(b);
+  const fams = []; for (const m of S.MODES) if (!fams.includes(m.family)) fams.push(m.family);
+  const cards = [];
+  for (const f of fams) {
+    const h = document.createElement('h3'); h.className = 'mode-fam'; h.textContent = f; grid.appendChild(h);
+    for (const m of S.MODES.filter(x => x.family === f)) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'mcard' + (m.id === P.mode ? ' on' : '');
+      const cv = document.createElement('canvas'); b.appendChild(cv);
+      const played = (S.stats && S.stats().modes[m.id]) || 0;
+      b.insertAdjacentHTML('beforeend', `<b>${m.name}${m.isNew ? ' <i class="new-badge">NEW</i>' : ''}</b><span>${m.tag}</span><em>${m.meta.join(' · ')}</em><em class="goo-rate"><i class="goo-ico"></i>Goo ×${m.goo}${m.goo === 1 ? ' · full pay' : ''}${played ? ` · played ${played}` : ''}</em>`);
+      b.addEventListener('click', () => { P.mode = m.id; S.saveProfile(); S.sfx.select(); $('modeSelect').hidden = true; refresh(); });
+      grid.appendChild(b); cards.push([b, m.id]);
+    }
   }
   $('modeSelect').hidden = false;
-  requestAnimationFrame(() => { let i = 0; for (const b of grid.children) drawArt(b.querySelector('canvas'), S.MODES[i++].id); });
+  requestAnimationFrame(() => { for (const [b, id] of cards) drawArt(b.querySelector('canvas'), id); });
+}
+// Surprise me: any mode but the one you are on
+function surpriseMode() {
+  const pool = S.MODES.filter(m => m.id !== P.mode && m.id !== 'duel');
+  const m = pool[Math.floor(Math.random() * pool.length)];
+  P.mode = m.id; S.saveProfile(); S.sfx.select(); $('modeSelect').hidden = true; refresh();
 }
 
 // ----------------------------------------------------------------------
@@ -716,6 +827,7 @@ function wire() {
   $('keysReset').addEventListener('click', () => { S.sfx.click(); listening = null; S.resetBinds(); renderKeys(); refresh(); });
   for (const b of document.querySelectorAll('.lb-tab')) b.addEventListener('click', () => { S.unlockAudio(); S.sfx.click(); setTab(b.dataset.tab); });
   $('changeMode').addEventListener('click', () => { S.unlockAudio(); S.sfx.click(); openModes(); });
+  if ($('surpriseMode')) $('surpriseMode').addEventListener('click', () => { S.unlockAudio(); surpriseMode(); });
   $('closeModes').addEventListener('click', () => { $('modeSelect').hidden = true; });
   $('modeSelect').addEventListener('click', e => { if (e.target.id === 'modeSelect') $('modeSelect').hidden = true; });
   $('playBtn').addEventListener('click', play);
