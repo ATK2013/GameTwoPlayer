@@ -429,6 +429,16 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
 .mode-bars { display: grid; gap: 5px; margin-top: 10px; }
 .mode-bars div { display: grid; grid-template-columns: 120px 1fr 34px; gap: 8px; align-items: center; font: 600 11.5px var(--f-mono); color: var(--muted); }
 .mode-bars i { display: block; height: 6px; border-radius: 6px; background: linear-gradient(90deg, #7a5cff, #ff4fd8); }
+[data-pane="daily"] .ov-head h2 { white-space: nowrap; }
+/* short screens (phones on their side): a compact Daily pane */
+@media (max-height: 520px) {
+  [data-pane="daily"] .ov-head h2 { font-size: 17px; }
+  .chal-list { gap: 6px; }
+  .chal-list li { padding: 7px 10px; gap: 4px 10px; }
+  .chal-list b { font-size: 12.5px; }
+  .stat-grid b { font-size: 16px; }
+  .stat-grid div { padding: 7px 8px; }
+}
 .molt-top { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; }
 .tier-badge { display: grid; justify-items: center; line-height: 1; padding: 10px 14px; border-radius: 14px; background: linear-gradient(160deg, #7a5cff, #ff4fd8); color: #fff; }
 .tier-badge b { font: 900 34px var(--f-display); }

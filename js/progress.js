@@ -189,7 +189,9 @@ S.award = o => {
   const tierFrom = S.moltTier();
   P.goo += goo; P.molt.xp += xp;
   let challenges = [];
-  if (!o.flat) { trackStats(o); challenges = trackDaily(o); }
+  // the classic duel reports no pops or placing, so it only counts as a match played
+  const track = o.flat ? { mode: o.mode } : o;
+  trackStats(track); challenges = trackDaily(track);
   const unlocked = []; grantReached(unlocked);
   S.saveProfile(); S.emitWallet();
   return { goo, xp, rate, tierFrom, tierTo: S.moltTier(), unlocked, challenges, total: P.goo };

@@ -46,7 +46,7 @@ const MODE = {
   // every pop hands you the next gun on the ladder
   gungame: { mapR: 1350, drop: false, zone: false, mass: 90, h0: 120, h1: 120, loot: 0, pois: 2, ffa: true, respawn: 2, gungame: true, pts: true, scoreTo: 8, limit: 300, pads: 8, noSupply: true, noNova: true, food: 260 },
   // a small platform over the void: damage makes you fly further, and the edge is a long way down
-  sumo: { mapR: 950, drop: false, zone: false, mass: 45, h0: 80, h1: 210, holeGrow: 150, loot: 22, pois: 0, ffa: true, respawn: 2, lives: 3, sumo: true, ringOut: true, knock: 2.2, gunMul: 0.35, lootRespawn: 10, pads: 6, obsK: 0.55, noEngulf: true, noNova: true },
+  sumo: { mapR: 950, drop: false, zone: false, mass: 45, h0: 80, h1: 210, holeGrow: 150, loot: 22, pois: 0, ffa: true, respawn: 2, lives: 3, limit: 240, sumo: true, ringOut: true, knock: 2.2, gunMul: 0.35, lootRespawn: 10, pads: 6, obsK: 0.55, noEngulf: true, noNova: true },
   // four a side, one ball, two goals. Shots and dashes move the ball
   ball: { mapR: 1150, drop: false, zone: false, mass: 55, h0: 240, h1: 240, holePos: { x: 0, z: -3200 }, loot: 24, pois: 0, respawn: 3, ball: true, teamN: 4, scoreTo: 5, limit: 300, gunMul: 0.3, lootRespawn: 14, pads: 4, obsK: 0.12, noNova: true, noSupply: true },
   // railguns, one hit pops, three lives each
@@ -322,10 +322,21 @@ function spawnGround(p, first) {
   if (G.mode === 'rumble' || M.ball) {
     const bx = (p.team === 0 ? -1 : 1) * M.mapR * (M.ball ? 0.42 : 0.78);
     s = freeSpot(M.h0 + 200, 80, bx, 0, M.ball ? 300 : 220);
-  } else s = freeSpot(M.h0 + 480);
+  } else if (M.respawn && !first && !p.zombie) {
+    // respawns in the arena modes: the safest of a handful of spots, away from enemies (and, in Sumo, the edge). Zombies come back anywhere
+    const foes = G.players.filter(q => q !== p && alive(q) && q.state === 'ground' && (M.ffa || q.team !== p.team));
+    let best = -1;
+    for (let i = 0; i < 14; i++) {
+      const c = freeSpot(M.h0 + 480); if (M.ringOut && Math.hypot(c.x, c.z) > M.mapR - 230) continue;
+      const d = foes.length ? Math.min(...foes.map(q => Math.hypot(q.x - c.x, q.z - c.z))) : 1e9;
+      if (d > best) { best = d; s = c; }
+    }
+    if (!s) s = freeSpot(M.h0 + 480);
+  } else if (M.ringOut) { s = null; for (let i = 0; i < 20 && !s; i++) { const c = freeSpot(M.h0 + 480); if (Math.hypot(c.x, c.z) < M.mapR - 230) s = c; } s = s || freeSpot(M.h0 + 300); }
+  else s = freeSpot(M.h0 + 480);
   if (!first) { const k = p.kills, d = p.dmg, pk = p.peak, sh = p.shot, bs = p.bestStreak, cs = p.crownS, pt = p.pts, lv = p.lives, tg = p.target; resetPlayer(p, s.x, s.z); Object.assign(p, { kills: k, dmg: d, peak: pk, shot: sh, bestStreak: bs, crownS: cs, pts: pt, lives: lv, target: tg }); modeGear(p); }
   else { p.x = s.x; p.z = s.z; }
-  p.state = 'ground'; p.alive = true; p.inv = 2;
+  p.state = 'ground'; p.alive = true; p.inv = M.lives ? 3 : 2;
   if (p.blob) p.blob.root.visible = true;
 }
 
@@ -993,6 +1004,10 @@ function modeGoal(p, B, enemy, ed) {
   const hunt = (q, extra) => { if (B.target !== q) { B.seenT = G.t; B.target = q; } return Object.assign({ mode: 'fight' }, extra); };
   if (p.zombie) {
     if (enemy) { if (B.target !== enemy) { B.seenT = G.t; B.target = enemy; } return { x: enemy.x, z: enemy.z, mode: 'chase', dash: ed < 300 && Math.random() < 0.35 }; }
+    // nobody in sight: the horde always knows roughly where the nearest survivor is
+    let near = null, nd = 1e9;
+    for (const q of G.players) if (q.team === 0 && alive(q) && q.state === 'ground') { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < nd) { nd = d; near = q; } }
+    if (near) return { x: near.x + (B.err || 0) * 120, z: near.z, mode: 'chase' };
     return null;
   }
   if (M.infect && enemy && ed < 700) return hunt(enemy);
@@ -1100,8 +1115,10 @@ function kill(v, by, how) {
 }
 const humanTeam = () => { const h = G.players.find(p => p.human === 0); return h ? h.team : -1; };
 const alive = p => p.alive && p.state !== 'dead';
+// still in the match: alive, or waiting to respawn with lives left
+const inGame = p => alive(p) || (G.M.respawn && p.respawnT != null && p.respawnT < Infinity && (!G.M.lives || p.lives > 0));
 function checkTeams(team) {
-  const live = new Set(G.players.filter(alive).map(p => p.team));
+  const live = new Set(G.players.filter(inGame).map(p => p.team));
   if (team != null && !live.has(team) && G.teamPlace[team] == null) {
     G.teamPlace[team] = live.size + 1;
     for (const p of G.players) if (p.team === team) p.place = live.size + 1;
@@ -1238,6 +1255,7 @@ function explode(b) {
 //  pickups
 // ----------------------------------------------------------------------
 function nearLoot(p) {
+  if (p.zombie || G.M.gungame) return null; // zombies carry nothing and Gun Game hands out the guns
   let best = null, bd = 1e9;
   // the Mythic wins over anything lying next to it
   lootNear(p.x, p.z, p.r + 60, l => { if (flying(l)) return; const d = Math.hypot(l.x - p.x, l.z - p.z), my = l.r === MYTH; if (d < p.r + 38 + (my ? 20 : 0) && d - (my ? 500 : 0) < bd) { bd = d - (my ? 500 : 0); best = l; } });
@@ -1344,6 +1362,7 @@ function updatePlayer(p, inp, dt) {
   const gv = gravity(p.x, p.z);
   p.ex += gv.ax * dt; p.ez += gv.az * dt;
   const ed = Math.exp(-1.6 * dt); p.ex *= ed; p.ez *= ed;
+  if (M.lives && p.inv > 0) { p.ex = 0; p.ez = 0; }
   p.x += (p.vx + p.dvx + p.ex) * dt; p.z += (p.vz + p.dvz + p.ez) * dt;
   // world edge
   const d = Math.hypot(p.x, p.z), lim = M.mapR - p.r;
@@ -1647,7 +1666,7 @@ function botInput(p, dt) {
       for (const l of G.supplies) { if (l.fly && G.t < l.fly.t0 + l.fly.T - 2) continue; const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < sd) { sd = d; sl = l; } }
       if (sl) goal = { x: sl.x, z: sl.z, mode: 'loot', loot: sl };
     }
-    if (!goal) {
+    if (!goal && !p.zombie && !M.gungame) {
       B.target = null;
       let bl = null, bv = 0;
       const val = s => s ? GUN_SCORE[s.id] + s.r * 0.9 : -1;
@@ -2735,7 +2754,7 @@ function hudView(g, vw, li) {
       ly += small ? 19 : 22;
     });
     if (!rank.includes(p)) { g.font = FB(700, small ? 11 : 12); g.fillStyle = me; g.fillText(`You · ${ptsShow(p)}`, lx, ly); ly += 18; }
-    if (G.hill && alive(p)) { const H = G.hill, inside = Math.hypot(p.x - H.x, p.z - H.z) < H.r; g.font = FB(800, small ? 11 : 12); g.fillStyle = H.owner === p ? HILL_COL : inside && H.contested ? S.COL.danger : S.COL.muted; g.fillText(H.owner === p ? 'HOLDING THE HILL' : inside && H.contested ? 'CONTESTED · clear them out' : `Hill moves in ${Math.max(0, Math.ceil(H.moveAt - G.t))}s`, lx, ly); ly += 18; }
+    if (G.hill && alive(p)) { const H = G.hill, inside = Math.hypot(p.x - H.x, p.z - H.z) < H.r; g.font = FB(800, small ? 11 : 12); g.fillStyle = H.owner === p ? HILL_COL : inside && H.contested ? S.COL.danger : S.COL.muted; g.fillText(H.owner === p ? (H.contested ? 'HOLDING · CONTESTED, HALF SPEED' : 'HOLDING THE HILL') : inside && H.contested ? 'CONTESTED · clear them out' : `Hill moves in ${Math.max(0, Math.ceil(H.moveAt - G.t))}s`, lx, ly); ly += 18; }
     if (M.bounty && p.target) { g.font = FB(800, small ? 11 : 12); g.fillStyle = BOUNTY_COL; g.fillText(`TARGET · ${p.target.name}`, lx, ly); ly += 18; }
     if (M.gungame) { const nx = LADDER[Math.min(LADDER.length - 1, p.pts | 0)]; g.font = FB(800, small ? 11 : 12); g.fillStyle = S.COL.text; g.fillText(`YOUR GUN · ${S.GUNS[nx].name}`, lx, ly); ly += 18; }
     g.font = FB(700, 11); g.fillStyle = S.COL.muted; g.fillText(M.gungame ? `POP WITH THE FINAL GUN TO WIN` : `FIRST TO ${M.scoreTo}${PTS[G.mode].unit} WINS`, lx, ly); ly += 18;
@@ -2818,14 +2837,14 @@ function hudView(g, vw, li) {
       const rc = sl ? S.RARITY[sl.r].col : S.COL.line;
       box(g, x, by, sw, sh, 10, S.rgba('#120f1d', 0.78), i === p.cur ? S.COL.text : S.rgba(rc, 0.6));
       if (sl) {
-        const gun = S.GUNS[sl.id];
+        const gun = p.zombie ? { name: 'Bite', cd: 0 } : S.GUNS[sl.id];
         g.fillStyle = S.rgba(rc, 0.18); g.fillRect(x + 3, by + sh - 6, sw - 6, 3);
         if (i === p.cur) {
           if (p.charging) { g.fillStyle = me; g.fillRect(x + 3, by + sh - 6, (sw - 6) * p.charge, 3); }
           else if (p.cd > 0 && gun.cd > 0.3) { g.fillStyle = S.COL.muted; g.fillRect(x + 3, by + sh - 6, (sw - 6) * (1 - clamp(p.cd / gun.cd, 0, 1)), 3); }
         }
         { let fs = small ? 9.5 : 12; g.font = F(800, fs); const nw = g.measureText(gun.name).width; if (nw > sw - 10) { fs *= (sw - 10) / nw; g.font = F(800, fs); } } g.fillStyle = S.COL.text; g.fillText(gun.name, x + sw / 2, by + sh * 0.38);
-        g.font = FB(700, small ? 8 : 9); g.fillStyle = rc; g.fillText(S.RARITY[sl.r].name.toUpperCase(), x + sw / 2, by + sh * 0.68);
+        g.font = FB(700, small ? 8 : 9); g.fillStyle = p.zombie ? ZOMBIE_COL : rc; g.fillText(p.zombie ? 'TOUCH THEM' : S.RARITY[sl.r].name.toUpperCase(), x + sw / 2, by + sh * 0.68);
       } else { g.font = FB(700, small ? 9 : 10); g.fillStyle = S.COL.muted; g.fillText('empty', x + sw / 2, by + sh / 2); }
       const sk = pad ? '' : S.bindLabel(p.human, 'slot' + (i + 1));
       if (sk) { g.font = FM(small ? 8 : 9); g.textAlign = 'left'; g.fillStyle = S.COL.muted; g.fillText(sk, x + 5, by + 8); g.textAlign = 'center'; }
@@ -3288,7 +3307,7 @@ function clientStep(dt) {
   if (G.zone) G.zone.timer = Math.max(0, G.zone.timer - dt);
   if (G.bomb && G.bomb.holder) G.bomb.left = Math.max(0, G.bomb.left - dt);
   if (G.ball && G.t >= G.ball.freeze) { const Bl = G.ball; Bl.x += Bl.vx * dt; Bl.z += Bl.vz * dt; if (Bl.tx != null) { Bl.tx += Bl.vx * dt; Bl.tz += Bl.vz * dt; Bl.x += (Bl.tx - Bl.x) * Math.min(1, dt * 8); Bl.z += (Bl.tz - Bl.z) * Math.min(1, dt * 8); } Bl.spin += Math.hypot(Bl.vx, Bl.vz) * dt / Bl.r; }
-  if (G.hill && G.hill.owner && G.M.pts) G.hill.owner.pts = (G.hill.owner.pts || 0) + dt;
+  if (G.hill && G.hill.owner && G.M.pts) G.hill.owner.pts = (G.hill.owner.pts || 0) + dt * (G.hill.contested ? 0.5 : 1);
   const k = 1 - Math.exp(-14 * dt);
   for (const p of G.players) {
     if (p.tx == null || p.state === 'dead') continue;
