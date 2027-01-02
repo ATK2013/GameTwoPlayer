@@ -282,7 +282,7 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
 .ov-card { width: min(520px, 100%); margin: auto; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 18px; padding: clamp(18px, 3vw, 28px); display: grid; gap: 16px; }
 .ov-card.wide { width: min(1040px, 100%); }
 .ov-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ov-head h2 { margin: 0; font: 900 24px var(--f-display); }
+.ov-head h2 { margin: 0; font: 900 24px var(--f-display); flex: 1; }
 .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .mcard { display: grid; gap: 8px; text-align: left; padding: 10px; border-radius: 14px; border: 2px solid var(--line); background: var(--ground); color: var(--text); cursor: pointer; }
 .mcard canvas { width: 100%; aspect-ratio: 16 / 9; border-radius: 9px; }
@@ -291,6 +291,8 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
 .mcard em { font: 600 11px var(--f-mono); font-style: normal; color: var(--text); }
 .mcard em.goo-rate { color: #4fe0a8; }
 .mcard.on { border-color: var(--core); }
+.mode-fam { grid-column: 1 / -1; margin: 8px 0 -2px; font: 800 12px var(--f-mono); letter-spacing: .04em; color: var(--muted); }
+.new-badge { font: 800 10px var(--f-mono); font-style: normal; color: #120f1d; background: #4dffd2; border-radius: 6px; padding: 2px 5px; vertical-align: 3px; }
 .mcard:hover { border-color: var(--muted); }
 .mm { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .mm-ring { width: 74px; height: 74px; border-radius: 50%; border: 5px solid var(--grid); border-top-color: var(--sol); border-right-color: var(--nox); animation: spin 0.9s linear infinite; }
@@ -411,6 +413,22 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
 .buybar .btn { white-space: nowrap; display: inline-flex; align-items: center; }
 .buybar .btn:disabled { opacity: .55; cursor: default; }
 .buybar .toast { grid-column: 1 / -1; margin: 0; font: 700 13px var(--f-body); color: var(--ally); }
+.chal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.chal-list li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 11px 13px; border-radius: 12px; background: var(--ground); border: 1px solid var(--line); }
+.chal-list li.done { border-color: #4fe0a8; background: linear-gradient(90deg, rgba(79,224,168,.12), transparent); }
+.chal-list b { font: 800 14px var(--f-display); }
+.chal-list .pay { font: 700 12px var(--f-mono); color: #4fe0a8; white-space: nowrap; }
+.chal-list .bar { grid-column: 1 / -1; height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.chal-list .bar i { display: block; height: 100%; background: linear-gradient(90deg, #4fe0a8, #4dffd2); }
+.chal-list small { grid-column: 1 / -1; font: 600 11px var(--f-mono); color: var(--muted); }
+.stat-head { margin: 16px 0 8px; font: 900 16px var(--f-display); }
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat-grid div { padding: 10px; border-radius: 12px; background: var(--ground); border: 1px solid var(--line); display: grid; gap: 2px; }
+.stat-grid b { font: 900 20px var(--f-display); }
+.stat-grid small { font: 600 10.5px var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.mode-bars { display: grid; gap: 5px; margin-top: 10px; }
+.mode-bars div { display: grid; grid-template-columns: 120px 1fr 34px; gap: 8px; align-items: center; font: 600 11.5px var(--f-mono); color: var(--muted); }
+.mode-bars i { display: block; height: 6px; border-radius: 6px; background: linear-gradient(90deg, #7a5cff, #ff4fd8); }
 .molt-top { display: grid; grid-template-columns: auto 1fr; gap: 10px 14px; align-items: center; }
 .tier-badge { display: grid; justify-items: center; line-height: 1; padding: 10px 14px; border-radius: 14px; background: linear-gradient(160deg, #7a5cff, #ff4fd8); color: #fff; }
 .tier-badge b { font: 900 34px var(--f-display); }
@@ -473,6 +491,7 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
       <button class="lb-tab" data-tab="online" type="button">Online<i class="on-dot" id="onDot" hidden></i></button>
       <button class="lb-tab" data-tab="locker" type="button">Locker</button>
       <button class="lb-tab" data-tab="molt" type="button">Molt</button>
+      <button class="lb-tab" data-tab="daily" type="button">Daily<i class="on-dot" id="dailyDot" hidden></i></button>
       <button class="lb-tab" data-tab="how" type="button">How<span class="lb-long"> to play</span></button>
     </nav>
     <div class="lb-tools">
@@ -556,17 +575,26 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
       <p class="note">Every match earns Molt XP, in any mode. The free track is for everyone; Molt+ adds a second track and costs Goo, not money.</p>
       <ol class="molt-track" id="moltTrack"></ol>
     </aside>
+    <aside class="lb-panel" data-pane="daily" hidden>
+      <div class="ov-head"><h2>Daily challenges</h2><span class="eyebrow" id="dailyReset"></span></div>
+      <ol class="chal-list" id="chalList"></ol>
+      <p class="note">Three new challenges every day, in any mode. Each one pays Goo and 600 Molt XP the moment you finish it.</p>
+      <h3 class="stat-head">Career</h3>
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="mode-bars" id="modeBars"></div>
+    </aside>
     <aside class="lb-panel wide" data-pane="how" hidden>
       <h2>How to play</h2>
       <div class="how-grid">
         <div class="keys-head kbd-only"><h3>Your keys</h3><p>Click a key, then press the new one. <kbd>Esc</kbd> cancels, <kbd>Backspace</kbd> clears it.</p><button class="btn ghost" id="keysReset" type="button">Reset keys</button></div>
         <div class="ctl p1 keymap kbd-only" id="keysP1"></div>
         <div class="ctl p2 keymap kbd-only" id="keysP2"></div>
-        <div class="ctl"><h4>Mouse, gamepad and touch</h4><p>Mouse: aim with the pointer, left button shoots, right button dashes, the wheel switches guns (or zooms the map while it's open). Gamepad: left stick moves, right stick aims, RT shoots, LB dashes, LT lets the rage out, Y picks up, d-pad left and right switch guns, Back opens the map. Touch: drag on your side to move, drag SHOOT to aim, tap DASH, SWAP and RAGE, and tap the minimap for the big map. Two players on one phone get a split screen.</p></div>
+        <div class="ctl"><h4>Mouse, gamepad and touch</h4><p>Mouse: aim with the pointer, left button shoots, right button dashes, the wheel switches guns (or zooms the map while it's open). Gamepad: left stick moves, right stick aims, RT shoots, LB dashes, Y picks up, d-pad left and right switch guns, Back opens the map. Touch: drag on your side to move, drag SHOOT to aim, tap DASH and SWAP, and tap the minimap for the big map. Two players on one phone get a split screen.</p></div>
         <div class="ctl"><h4>Royale modes</h4><p>Ride the comet over the map and press shoot to drop. Every shot costs your own mass, and misses become loot. Guns change how your mass flies. Stay inside the safe zone and away from the supermassive black hole, which grows as the match goes on.</p></div>
         <div class="ctl"><h4>Chests, rocks and first person</h4><p>Most loot is guns on the ground, and about a third comes in chests: stand next to one and press the pick-up key to burst it open for guns, mass and sometimes a power-up (Shield, Haste, Magnet or Rapid fire). Golden chests hold better guns, and supply drops float down under a beam of light. Walk into a big rock to climb it: shots from up there fly over cover and hit harder. Press V (or R3) for a first-person view; click the view to aim with the mouse. Every match has one twist, shown when it starts.</p></div>
-        <div class="ctl"><h4>RAGE MODE</h4><p>Hitting, getting hit and popping fill your rage meter (the RAGE card by DASH). When it's full, press Space (Player 2: Right Shift, gamepad: LT). For a few seconds you hit harder, take less, fire and run faster and shots cost half. Pops close together are called out (DOUBLE POP, RAMPAGE…), and ending someone's streak is a SHUTDOWN. Orange launch pads throw you into the air: land near enemies to ground pound them. Watch the ground for red meteor circles.</p></div>
         <div class="ctl"><h4>Party chaos</h4><p><b>Blob Bomb:</b> touch or shoot someone to pass the bomb before its fuse runs out. <b>Crown Rush:</b> grab the crown and hold it for 45 seconds. <b>Meteor Mayhem:</b> dodge the falling rocks, eat what they leave behind and be the last blob standing.</p></div>
+        <div class="ctl"><h4>More party modes</h4><p><b>Infection:</b> survivors last the clock; zombies touch survivors to turn them. <b>Horizon Sumo:</b> every hit raises your damage % and throws you further, so stay off the edge. <b>One Shot:</b> railguns, one hit pops, three lives.</p></div>
+        <div class="ctl"><h4>Score attack</h4><p><b>Juggernaut:</b> pop the giant to become it; only the giant scores. <b>King of the Hill:</b> stand in the glowing ring. <b>Gun Game:</b> every pop moves you up the gun ladder. <b>Bounty Hunt:</b> your target is worth 3. <b>Blob Ball:</b> dash, shove or shoot the ball into their goal.</p></div>
         <div class="ctl"><h4>Hide &amp; Seek</h4><p>First person in a maze. The seeker waits while hiders run, then hunts with the only gun. Hiders sprint and drop decoys (swap key). The seeker can pulse to see hiders through walls (swap key). Solo players can click the view to use the mouse to look.</p></div>
         <div class="ctl"><h4>Classic Duel</h4><p>The original one-screen 1v1. Same controls, first to 3 rounds.</p></div>
       </div>
@@ -581,7 +609,7 @@ kbd { font: 600 12px var(--f-mono); background: var(--ground); border: 1px solid
 
 <div id="modeSelect" class="ov" hidden>
   <div class="ov-card wide">
-    <div class="ov-head"><h2>Choose a mode</h2><button class="btn ghost" id="closeModes" type="button">Close</button></div>
+    <div class="ov-head"><h2>Choose a mode</h2><button class="btn" id="surpriseMode" type="button">Surprise me</button><button class="btn ghost" id="closeModes" type="button">Close</button></div>
     <div class="mode-grid" id="modeGrid"></div>
   </div>
 </div>

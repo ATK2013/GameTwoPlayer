@@ -124,7 +124,6 @@ S.sfx = {
   land() { noise(0.3, { freq: 600, to: 100, vol: 0.25 }); tone(90, 0.25, { vol: 0.2, to: 45 }); },
   warn() { for (let i = 0; i < 3; i++) tone(240 + i * 80, 0.18, { type: 'square', vol: 0.05, delay: i * 0.3 }); },
   victory() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.09, delay: i * 0.12 })); },
-  rage(g = 1) { noise(0.8, { type: 'bandpass', freq: 180, to: 1600, q: 1.1, vol: 0.4, gain: g }); tone(98, 0.8, { type: 'sawtooth', vol: 0.14, to: 49, gain: g }); tone(196, 0.55, { type: 'square', vol: 0.06, to: 740, delay: 0.05, gain: g }); [392, 523, 784].forEach((f, i) => tone(f, 0.2, { type: 'sawtooth', vol: 0.05, delay: 0.28 + i * 0.07, gain: g })); },
   streak(n = 1) { const b = 392 * Math.pow(1.12, Math.min(n, 6)); [1, 1.26, 1.5, 2].forEach((k, i) => tone(b * k, 0.17, { type: 'square', vol: 0.05, delay: i * 0.06 })); noise(0.25, { type: 'highpass', freq: 2000, vol: 0.12 }); tone(80, 0.3, { vol: 0.22, to: 40 }); },
   hitmark() { if (once('hm', 45)) tone(1600, 0.035, { type: 'square', vol: 0.028, to: 1150 }); },
   bounce(g = 1) { tone(170, 0.38, { type: 'sine', vol: 0.2, to: 760, gain: g }); tone(340, 0.28, { type: 'triangle', vol: 0.06, to: 1200, gain: g }); },
@@ -132,6 +131,8 @@ S.sfx = {
   tick(hi = 0, g = 1) { tone(hi ? 1320 : 880, 0.05, { type: 'square', vol: 0.06, gain: g }); },
   bomb(g = 1) { noise(1.3, { freq: 2600, to: 45, vol: 0.55, gain: g }); tone(52, 1.1, { vol: 0.42, to: 18, gain: g }); tone(320, 0.5, { type: 'sawtooth', vol: 0.09, to: 30, gain: g }); },
   crown(g = 1) { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.22, { type: 'triangle', vol: 0.07, delay: i * 0.06, gain: g })); },
+  goal() { noise(1.2, { type: 'bandpass', freq: 900, to: 1600, q: 0.6, vol: 0.3 }); tone(196, 0.5, { type: 'sawtooth', vol: 0.06, to: 392 }); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.18, { type: 'square', vol: 0.05, delay: 0.1 + i * 0.07 })); },
+  infect() { tone(70, 1.2, { type: 'sawtooth', vol: 0.14, to: 38 }); tone(105, 1.0, { type: 'square', vol: 0.05, to: 52, delay: 0.1 }); noise(0.9, { type: 'bandpass', freq: 400, to: 160, q: 2, vol: 0.2 }); },
   fanfare() {
     noise(0.35, { type: 'highpass', freq: 1800, vol: 0.22 }); tone(110, 0.3, { vol: 0.22, to: 50 });
     [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, { type: 'square', vol: 0.045, delay: 0.12 + i * 0.09 }));
@@ -159,11 +160,11 @@ S.ACTIONS = [
   { id: 'fire', name: 'Shoot' }, { id: 'dash', name: 'Dash' }, { id: 'swap', name: 'Pick up / swap' },
   { id: 'prev', name: 'Previous gun' }, { id: 'next', name: 'Next gun' },
   { id: 'slot1', name: 'Gun slot 1' }, { id: 'slot2', name: 'Gun slot 2' }, { id: 'slot3', name: 'Gun slot 3' },
-  { id: 'map', name: 'Open map' }, { id: 'view', name: 'First person view' }, { id: 'rage', name: 'Rage mode' },
+  { id: 'map', name: 'Open map' }, { id: 'view', name: 'First person view' },
 ];
 S.BIND_DEFAULT = [
-  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], fire: ['KeyF'], dash: ['KeyG', 'ShiftLeft'], swap: ['KeyR'], prev: ['KeyQ'], next: ['KeyE'], slot1: ['Digit1'], slot2: ['Digit2'], slot3: ['Digit3'], map: ['Tab'], view: ['KeyV'], rage: ['Space', 'KeyC'] },
-  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], fire: ['Period', 'Numpad1'], dash: ['Slash', 'Numpad2'], swap: ['Comma', 'Numpad3'], prev: ['Semicolon', 'Numpad4'], next: ['Quote', 'Numpad6'], slot1: [], slot2: [], slot3: [], map: ['Enter', 'NumpadEnter'], rage: ['ShiftRight', 'Numpad0'], view: ['Backslash', 'Numpad5'] },
+  { up: ['KeyW'], down: ['KeyS'], left: ['KeyA'], right: ['KeyD'], fire: ['KeyF'], dash: ['KeyG', 'ShiftLeft'], swap: ['KeyR'], prev: ['KeyQ'], next: ['KeyE'], slot1: ['Digit1'], slot2: ['Digit2'], slot3: ['Digit3'], map: ['Tab'], view: ['KeyV'] },
+  { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], fire: ['Period', 'Numpad1'], dash: ['Slash', 'Numpad2'], swap: ['Comma', 'Numpad3'], prev: ['Semicolon', 'Numpad4'], next: ['Quote', 'Numpad6'], slot1: [], slot2: [], slot3: [], map: ['Enter', 'NumpadEnter'], view: ['Backslash', 'Numpad5'] },
 ];
 // S.BIND is kept as the same object so other modules can hold on to it
 S.BIND = [{}, {}];
@@ -223,7 +224,7 @@ S.readKP = (i, opts = {}) => {
   let mx = (held(b.right) ? 1 : 0) - (held(b.left) ? 1 : 0);
   let my = (held(b.down) ? 1 : 0) - (held(b.up) ? 1 : 0);
   let fire = held(b.fire), dash = held(b.dash), swap = held(b.swap);
-  let prev = held(b.prev), next = held(b.next), map = held(b.map), view = held(b.view || []), rage = held(b.rage || []), s1 = held(b.slot1), s2 = held(b.slot2), s3 = held(b.slot3), zin = false, zout = false;
+  let prev = held(b.prev), next = held(b.next), map = held(b.map), view = held(b.view || []), s1 = held(b.slot1), s2 = held(b.slot2), s3 = held(b.slot3), zin = false, zout = false;
   if (i === 0) { zin = held(['Equal', 'NumpadAdd']); zout = held(['Minus', 'NumpadSubtract']); }
   let ax = 0, ay = 0;
   const pad = S.pads[i];
@@ -233,11 +234,11 @@ S.readKP = (i, opts = {}) => {
     const bt = n => !!(pad.buttons[n] && pad.buttons[n].pressed);
     fire = fire || bt(7) || bt(5) || bt(0); dash = dash || bt(4) || bt(1); swap = swap || bt(3);
     // d-pad left and right switch guns, Back/Select opens the map, d-pad up and down zoom it
-    prev = prev || bt(14); next = next || bt(15) || bt(2); map = map || bt(8); zin = zin || bt(12); zout = zout || bt(13); view = view || bt(11); rage = rage || bt(6) || bt(10);
+    prev = prev || bt(14); next = next || bt(15) || bt(2); map = map || bt(8); zin = zin || bt(12); zout = zout || bt(13); view = view || bt(11);
   }
-  return { mx, my, ax, ay, fire, dash, swap, prev, next, map, view, rage, s1, s2, s3, zin, zout, pad: !!pad };
+  return { mx, my, ax, ay, fire, dash, swap, prev, next, map, view, s1, s2, s3, zin, zout, pad: !!pad };
 };
-const EDGE = ['dash', 'swap', 'prev', 'next', 'map', 'view', 'rage', 's1', 's2', 's3', 'zin', 'zout'];
+const EDGE = ['dash', 'swap', 'prev', 'next', 'map', 'view', 's1', 's2', 's3', 'zin', 'zout'];
 S.edges = (i, inp) => {
   const pv = edgePrev[i];
   inp.fireP = inp.fire && !pv.fire; inp.fireR = !inp.fire && pv.fire;
